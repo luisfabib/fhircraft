@@ -7,9 +7,10 @@ from fhircraft.fhir.path.engine.comparison import *
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.filtering import *
 from fhircraft.fhir.path.engine.literals import Date, Quantity
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import PositiveInt, String
 
-env = {"%fhirRelease": "R4"}
+env = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
 
 # -------------
 # Where
@@ -18,17 +19,17 @@ env = {"%fhirRelease": "R4"}
 
 def test_where_returns_empty_for_empty_collection():
     collection = []
-    result = Where(LessThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)]))).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Where(
+        LessThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)]))
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
 def test_where_returns_valid_items_in_collection_where_true():
     collection = [FHIRPathCollectionItem(value=4), FHIRPathCollectionItem(value=1)]
-    result = Where(LessThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(3)]))).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Where(
+        LessThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(3)]))
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == [collection[1]]
 
 
@@ -44,7 +45,9 @@ def test_where_string_representation():
 
 def test_select_returns_empty_for_empty_collection():
     collection = []
-    result = Select(Invocation(This(), Element("field"))).evaluate(FHIRPathCollection(collection), env)
+    result = Select(Invocation(This(), Element("field"))).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -54,7 +57,9 @@ def test_select_returns_collection_of_projected_elements():
         FHIRPathCollectionItem(value=Resource(field=123)),
         FHIRPathCollectionItem(value=Resource(field=456)),
     ]
-    result = Select(Invocation(This(), Element("field"))).evaluate(FHIRPathCollection(collection), env)
+    result = Select(Invocation(This(), Element("field"))).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == 123
     assert result[1] == 456
 
@@ -71,7 +76,9 @@ def test_select_string_representation():
 
 def test_repeat_returns_empty_for_empty_collection():
     collection = []
-    result = Repeat(Invocation(This(), Element("field"))).evaluate(FHIRPathCollection(collection), env)
+    result = Repeat(Invocation(This(), Element("field"))).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -89,7 +96,9 @@ def test_repeat_returns_collection_of_nested_repeating_elements():
             )
         )
     ]
-    result = Repeat(Invocation(This(), Element("items"))).evaluate(FHIRPathCollection(collection), env)
+    result = Repeat(Invocation(This(), Element("items"))).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert [item.label for item in result] == [
         "1.1",
         "1.2",
@@ -134,7 +143,9 @@ def test_ofType_returns_filtered_collection_by_type(expected, type):
 
 def test_ofType_returns_empty_for_empty_collection():
     collection = []
-    result = OfType(TypeSpecifier("String")).evaluate(FHIRPathCollection(collection), env)
+    result = OfType(TypeSpecifier("String")).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 

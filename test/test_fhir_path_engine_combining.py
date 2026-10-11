@@ -2,6 +2,9 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.path.engine.core import FHIRPathCollectionItem, Element
 from fhircraft.fhir.path.engine.combining import *
 from dataclasses import dataclass
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment()
 
 
 @dataclass
@@ -12,8 +15,6 @@ class ComplexItem:
     def __hash__(self):
         return hash((self.id, self.value))
 
-
-env = dict()
 
 # -------------
 # Union

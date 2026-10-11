@@ -12,9 +12,9 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.literals import Quantity
 from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
-    _get_expression_context,
 )
 
 __all__ = [
@@ -77,7 +77,7 @@ class Addition(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         For Integer, Decimal, and quantity, adds the operands. For strings, concatenates the right
@@ -87,7 +87,7 @@ class Addition(FHIRMathOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -137,7 +137,7 @@ class Subtraction(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Subtracts the right operand from the left operand (supported for Integer, Decimal, and Quantity).
@@ -145,7 +145,7 @@ class Subtraction(FHIRMathOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -189,7 +189,7 @@ class Multiplication(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Multiplies both arguments (supported for Integer, Decimal, and Quantity). For multiplication
@@ -198,7 +198,7 @@ class Multiplication(FHIRMathOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -242,7 +242,7 @@ class Division(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Divides the left operand by the right operand (supported for Integer, Decimal, and Quantity).
@@ -253,7 +253,7 @@ class Division(FHIRMathOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -301,14 +301,14 @@ class Div(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Performs truncated division of the left operand by the right operand (supported for Integer and Decimal).
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -348,14 +348,14 @@ class Mod(FHIRMathOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Computes the remainder of the truncated division of its arguments (supported for Integer and Decimal).
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -400,14 +400,14 @@ class FHIRPathMathFunction(FHIRPathFunction):
         return collection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Computes the computed value based on its argument (supported for Integer, Decimal and Quantity values).
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -484,14 +484,14 @@ class Log(FHIRPathMathFunction):
         self.base = Literal(base) if not isinstance(base, FHIRPathNode) else base
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Computes the logarithm of the input value to the specified base.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -503,7 +503,7 @@ class Log(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = _get_expression_context(environment, value, index=0)
+        environment = environment.with_context(value, index=0)
         if (
             not isinstance(
                 base := self.base.single(collection, environment=environment),
@@ -533,13 +533,13 @@ class Power(FHIRPathMathFunction):
         )
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Computes the input value raised to the specified exponent.
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
         Returns:
             FHIRPathCollection: The output collection.
 
@@ -550,7 +550,7 @@ class Power(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = _get_expression_context(environment, value, index=0)
+        environment = environment.with_context(value, index=0)
 
         if not isinstance(
             exponent := self.exponent.single(collection, environment=environment),
@@ -579,14 +579,14 @@ class Round(FHIRPathMathFunction):
         )
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Rounds the input value to the specified precision.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -598,7 +598,7 @@ class Round(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = _get_expression_context(environment, value, index=0)
+        environment = environment.with_context(value, index=0)
         if (
             not isinstance(
                 precision := self.precision.single(collection, environment=environment),

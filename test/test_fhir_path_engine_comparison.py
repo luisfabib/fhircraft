@@ -2,6 +2,7 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 import pytest
 from collections import namedtuple
 
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import Quantity, Duration
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     String as FHIRString,
@@ -14,7 +15,7 @@ from fhircraft.fhir.path.engine.comparison import *
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem, Invocation
 
-env = dict()
+env = FHIRPathEnvironment.empty()
 
 # -------------
 # GreaterThan

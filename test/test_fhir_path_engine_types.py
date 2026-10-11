@@ -12,7 +12,6 @@ from fhircraft.fhir.path.engine.core import (
 from fhircraft.fhir.path.engine.literals import Date, Quantity
 from fhircraft.fhir.path.engine.types import Is, As, LegacyIs, LegacyAs
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
-    Code,
     String as FHIRString,
     Integer as FHIRInteger,
     Boolean as FHIRBoolean,
@@ -26,10 +25,11 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
     PositiveInt as FHIRPositiveInt,
     UnsignedInt as FHIRUnsignedInt,
 )
-from fhircraft.fhir.resources.datatypes.R4.core.observation import Observation
 from fhircraft.fhir.resources.datatypes.R4.core.practitioner import Practitioner
+from fhircraft.fhir.resources.datatypes.R4.complex import Narrative
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
-env = {"%fhirRelease": "R4"}
+env = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
 
 # -------------
 # Is
@@ -90,11 +90,19 @@ test_cases = (
     # FHIR Complex type checking
     (Date("@2024"), "FHIR.date", True),
     (Quantity(12, "g"), "FHIR.Quantity", True),
-    (Practitioner(gender="example"), "FHIR.Practitioner", True),
+    (
+        Practitioner(gender="example"),
+        "FHIR.Practitioner",
+        True,
+    ),
     # System Complex type checking
     (Date("@2024"), "System.Date", True),
     (Quantity(12, "g"), "System.Quantity", True),
-    (Practitioner(gender="example"), "System.Quantity", False),
+    (
+        Practitioner(gender="example"),
+        "System.Quantity",
+        False,
+    ),
     # FHIR primitive class instances — type checking via is/as
     (FHIRString(value="ABC"), "FHIR.string", True),
     (FHIRInteger(value=12), "FHIR.integer", True),
@@ -130,7 +138,9 @@ def test_is_returns_correct_boolean(left, type_specifier, expected):
 
 
 def test_is_returns_empty_for_empty_collection():
-    result = Is(Element("left"), TypeSpecifier("string")).evaluate(FHIRPathCollection([]), env)
+    result = Is(Element("left"), TypeSpecifier("string")).evaluate(
+        FHIRPathCollection([]), env
+    )
     assert result == []
 
 
@@ -143,7 +153,9 @@ def test_is_string_representation():
 @pytest.mark.parametrize("left, type_specifier, expected", test_cases)
 def test_legacy_is_returns_correct_boolean(left, type_specifier, expected):
     collection = [FHIRPathCollectionItem(value=left)]
-    result = LegacyIs(TypeSpecifier(type_specifier)).evaluate(FHIRPathCollection(collection), env)
+    result = LegacyIs(TypeSpecifier(type_specifier)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == expected
 
 
@@ -166,7 +178,9 @@ def test_legacy_is_string_representation():
 @pytest.mark.parametrize("expected, type_specifier, equal", test_cases)
 def test_as_returns_correct_boolean(expected, type_specifier, equal):
     collection = [FHIRPathCollectionItem(value=expected)]
-    result = As(This(), TypeSpecifier(type_specifier)).evaluate(FHIRPathCollection(collection), env)
+    result = As(This(), TypeSpecifier(type_specifier)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == expected if equal else result == []
 
 
@@ -184,7 +198,9 @@ def test_as_string_representation():
 @pytest.mark.parametrize("expected, type_specifier, equal", test_cases)
 def test_legacy_as_returns_correct_boolean(expected, type_specifier, equal):
     collection = [FHIRPathCollectionItem(value=expected)]
-    result = LegacyAs(TypeSpecifier(type_specifier)).evaluate(FHIRPathCollection(collection), env)
+    result = LegacyAs(TypeSpecifier(type_specifier)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == expected if equal else result == []
 
 

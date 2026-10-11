@@ -13,6 +13,7 @@ from fhircraft.fhir.path.engine.core import (
     Literal,
     FHIRPathCollection,
 )
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 from fhircraft.exceptions import FHIRPathRuntimeError
 
@@ -92,7 +93,7 @@ def _underline_error_in_fhir_path(text, error, error_position, line_number=None)
 def _evaluate_fhirpath_collection(
     fhir_path: Union["FHIRPathNode", "FHIRPathCollection"],
     collection: "FHIRPathCollection",
-    environment: dict,
+    environment: FHIRPathEnvironment,
 ) -> "FHIRPathCollection":
     """
     Evaluates a FHIRPath expression or collection against a given collection and environment, optionally creating new elements.
@@ -118,7 +119,7 @@ def _evaluate_left_right_expressions(
     left: Union["FHIRPathNode", "FHIRPathCollection"],
     right: Union["FHIRPathNode", "FHIRPathCollection"],
     collection: "FHIRPathCollection",
-    environment: dict,
+    environment: FHIRPathEnvironment,
 ) -> tuple[FHIRPathCollection, FHIRPathCollection]:
     """
     Evaluates the given left and right FHIRPath expressions or collections against the provided collection,
@@ -142,7 +143,7 @@ def _evaluate_and_prepare_collection_values(
     left: Union["FHIRPathNode", "FHIRPathCollection"],
     right: Union["FHIRPathNode", "FHIRPathCollection"],
     collection: "FHIRPathCollection",
-    environment: dict,
+    environment: FHIRPathEnvironment,
     prevent_all_empty: bool = True,
 ) -> tuple[Any | None, Any | None]:
     """
@@ -202,26 +203,3 @@ def _evaluate_and_prepare_collection_values(
     if isinstance(right_value, Literal):
         right_value = right_value.value
     return left_value, right_value
-
-
-def _get_expression_context(
-    environment: Dict[str, FHIRPathCollectionItem],
-    item: FHIRPathCollectionItem,
-    index: int,
-) -> dict:
-    """
-    Creates a new evaluation context for a FHIRPath expression by copying the existing environment
-    and adding the current item and index.
-
-    Args:
-        environment (Dict[str, FHIRPathCollectionItem]): The existing evaluation environment containing variable bindings.
-        item (FHIRPathCollectionItem): The current item being evaluated, to be added to the context as $this.
-        index (int): The index of the current item in the collection, to be added to the context as $index.
-
-    Returns:
-        dict: A new evaluation context dictionary containing the existing environment plus $this and $index.
-    """
-    context = environment.copy()
-    context["$this"] = item
-    context["$index"] = FHIRPathCollectionItem.wrap(index)
-    return context

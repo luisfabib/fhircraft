@@ -11,8 +11,9 @@ from fhircraft.fhir.path.engine.core import Element
 from fhircraft.fhir.path.engine.filtering import Where
 from fhircraft.fhir.path.engine.subsetting import First, Index, Tail
 from fhircraft.fhir.path.parser import FHIRPathParser
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
-env = {"%fhirRelease": "R5"}
+env = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
 parser = FHIRPathParser()
 
 
@@ -89,6 +90,7 @@ def test_targets__items_keep_accessor_through_subsetting():
         True,
     ]
     first = First().evaluate(names, env)
+    assert first._items
     assert first._items[0].accessor is not None
     assert first._items[0].accessor.index == 0
 
@@ -98,6 +100,7 @@ def test_targets__items_keep_accessor_through_where():
     names = Element("name").evaluate(wrap(patient), env)
     result = Where(parser.parse("family = 'B'")).evaluate(names, env)
     assert len(result) == 1
+    assert result._items
     assert result._items[0].accessor is not None
     assert result._items[0].accessor.index == 1
 

@@ -117,7 +117,7 @@ class Quantity(FHIRPathLiteralType):
         target_unit_clean = self.clean_unit_string(target_unit)
         try:
             converted = (self.value * self.registry_unit).to(target_unit_clean)
-            return Quantity(value=converted.magnitude, unit=target_unit)
+            return Quantity(value=converted.magnitude, unit=target_unit)  # type: ignore
         except Exception as e:
             raise ValueError(
                 f"Cannot convert from {self.unit} to {target_unit}: {str(e)}"

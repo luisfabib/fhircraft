@@ -13,6 +13,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
 )
 from fhircraft.fhir.path.engine.filtering import Repeat
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 
 class Children(FHIRPathFunction):
@@ -21,14 +22,14 @@ class Children(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns a collection with all immediate child nodes of all items in the input collection.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -54,7 +55,7 @@ class Descendants(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns a collection with all descendant nodes of all items in the input collection. The result does not include
@@ -62,7 +63,7 @@ class Descendants(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.

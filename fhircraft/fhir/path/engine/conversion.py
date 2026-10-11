@@ -22,8 +22,8 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     Literal,
 )
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.exceptions import FHIRPathRuntimeError
-from fhircraft.fhir.path.utils import _get_expression_context
 
 __all__ = [
     "Iif",
@@ -67,7 +67,7 @@ class Iif(FHIRPathFunction):
         self.otherwise_result = otherwise_result
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         This function acts as an immediate if, also known as a conditional operator.
@@ -81,7 +81,7 @@ class Iif(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -95,16 +95,15 @@ class Iif(FHIRPathFunction):
                 f"FHIRPath function {self.__str__()} expected a single-item collection, instead got a {len(collection)}-items collection."
             )
 
-        eval_context = lambda collection: _get_expression_context(
-            environment,
-            collection[0] if collection else FHIRPathCollectionItem.wrap(None),
-            0,
+        environment = environment.with_context(
+            item=collection[0] if collection else FHIRPathCollectionItem.wrap(None),
+            index=0,
         )
 
         criterion = self.criterion.single(
             collection,
             default=False,
-            environment=eval_context(collection),
+            environment=environment,
         )
         if not isinstance(criterion, bool):
             raise FHIRPathRuntimeError(
@@ -113,15 +112,13 @@ class Iif(FHIRPathFunction):
 
         if criterion:
             if isinstance(self.true_result, FHIRPathNode):
-                return self.true_result.evaluate(collection, eval_context(collection))
+                return self.true_result.evaluate(collection, environment)
             else:
                 return self.true_result
         else:
             if self.otherwise_result:
                 if isinstance(self.otherwise_result, FHIRPathNode):
-                    return self.otherwise_result.evaluate(
-                        collection, eval_context(collection)
-                    )
+                    return self.otherwise_result.evaluate(collection, environment)
                 else:
                     return self.otherwise_result
             else:
@@ -155,7 +152,7 @@ class ToBoolean(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single `Boolean` if:
@@ -169,7 +166,7 @@ class ToBoolean(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -203,7 +200,7 @@ class ConvertsToBoolean(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if the item can be converted to a Boolean, `False` otherwise.
@@ -211,7 +208,7 @@ class ConvertsToBoolean(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -237,7 +234,7 @@ class ToInteger(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single `Integer` if:
@@ -248,7 +245,7 @@ class ToInteger(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -281,7 +278,7 @@ class ConvertsToInteger(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if the item can be converted to an Integer, `False` otherwise.
@@ -289,7 +286,7 @@ class ConvertsToInteger(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -316,7 +313,7 @@ class ToDate(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single date if:
@@ -329,7 +326,7 @@ class ToDate(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -386,7 +383,7 @@ class ConvertsToDate(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -399,7 +396,7 @@ class ConvertsToDate(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -425,7 +422,7 @@ class ToDateTime(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single datetime if:
@@ -438,7 +435,7 @@ class ToDateTime(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -499,7 +496,7 @@ class ConvertsToDateTime(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -512,7 +509,7 @@ class ConvertsToDateTime(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -539,7 +536,7 @@ class ToDecimal(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single decimal if:
@@ -551,7 +548,7 @@ class ToDecimal(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -584,7 +581,7 @@ class ConvertsToDecimal(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -596,7 +593,7 @@ class ConvertsToDecimal(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -629,7 +626,7 @@ class ToQuantity(FHIRTypeConversionFunction):
             self.unit = None
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single quantity if:
@@ -642,7 +639,7 @@ class ToQuantity(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -695,7 +692,7 @@ class ConvertsToQuantity(FHIRTypeConversionFunction):
             self.unit = None
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -708,7 +705,7 @@ class ConvertsToQuantity(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -738,7 +735,7 @@ class ToString(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single string if:
@@ -750,7 +747,7 @@ class ToString(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -787,7 +784,7 @@ class ConvertsToString(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -799,7 +796,7 @@ class ConvertsToString(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -825,7 +822,7 @@ class ToTime(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return a single time if:
@@ -837,7 +834,7 @@ class ToTime(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -885,7 +882,7 @@ class ConvertsToTime(FHIRTypeConversionFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the input collection contains a single item, this function will return `True` if:
@@ -897,7 +894,7 @@ class ConvertsToTime(FHIRTypeConversionFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection

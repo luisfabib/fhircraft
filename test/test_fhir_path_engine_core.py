@@ -29,7 +29,9 @@ from fhircraft.fhir.path.engine.core import (
 
 from fhircraft.fhir.resources.datatypes.R5 import core, complex, primitive
 
-env = {"%fhirRelease": "R5"}
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
 
 
 class MockName(BaseModel):
@@ -164,11 +166,15 @@ class TestInvocation(TestCase):
         self.collection = [FHIRPathCollectionItem(self.resource)]
 
     def test_evaluate_invokes_method_on_each_item(self):
-        result = Invocation(Element("status"), Upper()).evaluate(FHIRPathCollection(self.collection), env)
+        result = Invocation(Element("status"), Upper()).evaluate(
+            FHIRPathCollection(self.collection), env
+        )
         assert result[0] == "ACTIVE"
 
     def test_evaluate_empty_collection_returns_empty_list(self):
-        result = Invocation(Element("status"), Upper()).evaluate(FHIRPathCollection([]), env)
+        result = Invocation(Element("status"), Upper()).evaluate(
+            FHIRPathCollection([]), env
+        )
         assert result == []
 
     def test_invocation_string_representation(self):
@@ -372,12 +378,16 @@ def test_element__evaluate_resolves_leading_underscore_extension_sibling():
     )
     assert len(result) == 1
     assert result[0] == {"id": "ext1"}
+    assert result._items
+    assert result._items[0].accessor is not None
     assert result._items[0].accessor.element == "status"
 
 
 def test_element__evaluate_handles_list_valued_fields_in_order():
     patient = MockPatient(name=[MockName(family="Doe"), MockName(family="Smith")])
-    result = Element("name").evaluate(FHIRPathCollection([FHIRPathCollectionItem(patient)]), env)
+    result = Element("name").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(patient)]), env
+    )
     assert [item.family for item in result] == ["Doe", "Smith"]
     assert [item.accessor.index for item in result._items if item.accessor] == [0, 1]
 
@@ -385,6 +395,9 @@ def test_element__evaluate_handles_list_valued_fields_in_order():
 def test_element__evaluate_sets_parent_and_element_on_children():
     collection = _collection_with_value(status="active")
     result = Element("status").evaluate(collection, env)
+    assert result._items
+    assert result._items[0].accessor is not None
+    assert result._items[0].accessor.parent is not None
     assert result._items[0].accessor.parent.get() is collection[0]
     assert result._items[0].accessor.element == "status"
     assert result._items[0].canonical_path.endswith("status")
@@ -409,7 +422,9 @@ def test_element__evaluate_skips_items_whose_value_is_none():
 
 def test_element__evaluate_missing_dict_key_yields_writable_target():
     resource = {}
-    result = Element("newField").evaluate(FHIRPathCollection([FHIRPathCollectionItem(resource)]), env)
+    result = Element("newField").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(resource)]), env
+    )
     assert len(result) == 0
     assert resource == {}
     result.set("x")
@@ -418,7 +433,9 @@ def test_element__evaluate_missing_dict_key_yields_writable_target():
 
 def test_element__evaluate_missing_model_field_yields_writable_target():
     patient = MockPatient()
-    result = Element("name").evaluate(FHIRPathCollection([FHIRPathCollectionItem(patient)]), env)
+    result = Element("name").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(patient)]), env
+    )
     assert len(result) == 0
     assert patient.name in (None, [])
     name = MockName(family="Doe")
@@ -428,7 +445,9 @@ def test_element__evaluate_missing_model_field_yields_writable_target():
 
 def test_element__evaluate_chains_through_missing_parents():
     patient = MockPatient()
-    collection = Element("name").evaluate(FHIRPathCollection([FHIRPathCollectionItem(patient)]), env)
+    collection = Element("name").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(patient)]), env
+    )
     result = Element("family").evaluate(collection, env)
     assert len(result) == 0
     assert not patient.name
@@ -437,12 +456,16 @@ def test_element__evaluate_chains_through_missing_parents():
 
 
 def test_element__evaluate_literal_has_no_writable_target():
-    result = Element("x").evaluate(FHIRPathCollection([FHIRPathCollectionItem("abc")]), env)
+    result = Element("x").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem("abc")]), env
+    )
     assert result == []
     assert result.targets == ()
 
 
 def test_element__evaluate_does_not_mutate_container():
     resource = {}
-    Element("newField").evaluate(FHIRPathCollection([FHIRPathCollectionItem(resource)]), env)
+    Element("newField").evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(resource)]), env
+    )
     assert resource == {}

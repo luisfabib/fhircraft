@@ -11,7 +11,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollectionItem,
     FHIRPathFunction,
 )
-from fhircraft.utils import ensure_list
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 
 class Union(FHIRPathFunction):
@@ -26,14 +26,14 @@ class Union(FHIRPathFunction):
         self.other_collection = other_collection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Merge the two collections into a single collection, eliminating any duplicate values.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -64,7 +64,7 @@ class Combine(FHIRPathFunction):
         self.other_collection = other_collection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Merge the input and other collections into a single collection without eliminating duplicate
@@ -73,7 +73,7 @@ class Combine(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.

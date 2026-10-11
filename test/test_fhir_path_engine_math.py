@@ -8,6 +8,7 @@ from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.literals import Quantity
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Quantity as R4_Quantity,
     Age as R4_Age,
@@ -19,7 +20,8 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
 )
 from fhircraft.fhir.path.engine.math import *
 
-env = dict()
+env = FHIRPathEnvironment.empty()
+
 
 # -------------
 # Addition
@@ -271,7 +273,9 @@ abs_cases = (
 def test_abs_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Abs()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Abs()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == expected
 
 
@@ -304,7 +308,9 @@ ceiling_cases = (
 def test_ceiling_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Ceiling()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Ceiling()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == expected
 
 
@@ -337,7 +343,9 @@ exp_cases = (
 def test_exp_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Exp()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Exp()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -374,7 +382,9 @@ floor_cases = (
 def test_floor_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Floor()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Floor()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -405,7 +415,9 @@ ln_cases = (
 def test_ln_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Ln()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Ln()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -436,7 +448,9 @@ log_cases = (
 def test_log_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Log(10)).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Log(10)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -457,7 +471,9 @@ def test_log_uses_evaluation_context():
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
         wraps=Literal(10).evaluate,
     ) as mock_evaluate:
-        Invocation(Element("value"), Log(10)).evaluate(FHIRPathCollection(collection), env)
+        Invocation(Element("value"), Log(10)).evaluate(
+            FHIRPathCollection(collection), env
+        )
         mock_evaluate.assert_called()
         assert mock_evaluate.call_args[0][1]["$this"] == value
 
@@ -466,7 +482,7 @@ def test_log_returns_correct_value_with_fhirpath():
     resource = namedtuple("Resource", ["value"])(value=5)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Log(EnvironmentVariable("%base"))).evaluate(
-        FHIRPathCollection(collection), {"%base": 10}
+        FHIRPathCollection(collection), FHIRPathEnvironment.from_environmental(base=10)
     )
     assert result[0] == pytest.approx(0.698970004, rel=1e-5)
 
@@ -493,7 +509,9 @@ power_cases = (
 def test_power_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Power(2)).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Power(2)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -514,7 +532,9 @@ def test_power_uses_evaluation_context():
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
         wraps=Literal(10).evaluate,
     ) as mock_evaluate:
-        Invocation(Element("value"), Power(10)).evaluate(FHIRPathCollection(collection), env)
+        Invocation(Element("value"), Power(10)).evaluate(
+            FHIRPathCollection(collection), env
+        )
         mock_evaluate.assert_called()
         assert mock_evaluate.call_args[0][1]["$this"] == value
 
@@ -524,7 +544,10 @@ def test_power_returns_correct_value_with_fhirpath():
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(
         Element("value"), Power(EnvironmentVariable("%exponent"))
-    ).evaluate(FHIRPathCollection(collection), {"%exponent": 2})
+    ).evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(exponent=2),
+    )
     assert result[0] == pytest.approx(25, rel=1e-5)
 
 
@@ -558,7 +581,9 @@ round_cases = (
 def test_round_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Round(1)).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Round(1)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -579,7 +604,9 @@ def test_round_uses_evaluation_context():
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
         wraps=Literal(10).evaluate,
     ) as mock_evaluate:
-        Invocation(Element("value"), Round(10)).evaluate(FHIRPathCollection(collection), env)
+        Invocation(Element("value"), Round(10)).evaluate(
+            FHIRPathCollection(collection), env
+        )
         mock_evaluate.assert_called()
         assert mock_evaluate.call_args[0][1]["$this"] == value
 
@@ -589,7 +616,10 @@ def test_round_returns_correct_value_with_fhirpath():
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(
         Element("value"), Round(EnvironmentVariable("%precision"))
-    ).evaluate(FHIRPathCollection(collection), {"%precision": 2})
+    ).evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(precision=2),
+    )
     assert result[0] == pytest.approx(5.56, rel=1e-5)
 
 
@@ -611,7 +641,9 @@ sqrt_cases = (
 def test_sqrt_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Sqrt()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Sqrt()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -648,7 +680,9 @@ truncate_cases = (
 def test_truncate_returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Truncate()).evaluate(FHIRPathCollection(collection), env)
+    result = Invocation(Element("value"), Truncate()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit

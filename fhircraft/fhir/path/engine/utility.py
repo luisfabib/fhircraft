@@ -20,6 +20,7 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.filtering import Select
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Time
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 
 logging.basicConfig(
@@ -43,7 +44,7 @@ class Trace(FHIRPathFunction):
         self.projection = projection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Adds a `String` representation of the input collection to the diagnostic log, using the `name` argument
@@ -55,7 +56,7 @@ class Trace(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             collection (FHIRPathCollection): The input collection.
@@ -79,7 +80,7 @@ class Now(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the current date and time, including timezone offset.
@@ -99,7 +100,7 @@ class TimeOfDay(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the current time.
@@ -114,11 +115,11 @@ class TimeOfDay(FHIRPathFunction):
 
 class Today(FHIRPathFunction):
     """
-    A representation of the FHIRPath [`Today()`](http://hl7.org/fhirpath/N1/#today-date) function.
+    A representation of the FHIRPath [`today()`](http://hl7.org/fhirpath/N1/#today-date) function.
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the current date.

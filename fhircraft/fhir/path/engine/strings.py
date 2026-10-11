@@ -17,9 +17,9 @@ from fhircraft.fhir.path.engine.core import (
     Literal,
 )
 from fhircraft.exceptions import FHIRPathException
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
-    _get_expression_context,
 )
 
 __all__ = [
@@ -100,7 +100,7 @@ class IndexOf(StringManipulationFunction):
         self.substring = substring
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the 0-based index of the first position substring is found in the input string,
@@ -110,7 +110,7 @@ class IndexOf(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -128,7 +128,7 @@ class IndexOf(StringManipulationFunction):
         # Get string value
         string_item = collection[0]
         # Update the evaluation context
-        environment = _get_expression_context(environment, item=string_item, index=0)
+        environment = environment.with_context(item=string_item, index=0)
         if not isinstance(
             substring := self.substring.single(collection, environment=environment),
             (str, StringBase),
@@ -159,7 +159,7 @@ class Substring(StringManipulationFunction):
         self.end: FHIRPathNode | None = Literal(end) if isinstance(end, int) else end
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the part of the string starting at position start (zero-based). If length is given, will
@@ -173,7 +173,7 @@ class Substring(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -189,9 +189,7 @@ class Substring(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Get start and end positions
         if not isinstance(
             (start := self.start.single(collection, environment=environment)),
@@ -247,7 +245,7 @@ class StartsWith(StringManipulationFunction):
         self.prefix = prefix
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true when the input string starts with the given prefix.
@@ -256,7 +254,7 @@ class StartsWith(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -272,9 +270,7 @@ class StartsWith(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Get prefix value
         if not isinstance(
             prefix := self.prefix.single(collection, environment=environment),
@@ -307,7 +303,7 @@ class EndsWith(StringManipulationFunction):
         self.suffix = suffix
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true when the input string ends with the given suffix.
@@ -316,7 +312,7 @@ class EndsWith(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -332,9 +328,7 @@ class EndsWith(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Get suffix value
         if not isinstance(
             suffix := self.suffix.single(collection, environment=environment),
@@ -367,7 +361,7 @@ class Contains(StringManipulationFunction):
         self.substring = substring
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true when the given substring is a substring of the input string.
@@ -376,7 +370,7 @@ class Contains(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -397,9 +391,7 @@ class Contains(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Get substring value
         if not isinstance(
             substring := self.substring.single(collection, environment=environment),
@@ -422,7 +414,7 @@ class Upper(StringManipulationFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the input string with all characters converted to upper case.
@@ -430,7 +422,7 @@ class Upper(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -452,7 +444,7 @@ class Lower(StringManipulationFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the input string with all characters converted to lower case.
@@ -460,7 +452,7 @@ class Lower(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -529,7 +521,7 @@ class Replace(StringManipulationFunction):
             )
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the input string with all instances of `pattern` replaced with `substitution`.
@@ -540,7 +532,7 @@ class Replace(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -555,9 +547,7 @@ class Replace(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Validate pattern and substitution
         if (
             len(self.substitution.evaluate(collection, environment=environment)) == 0
@@ -608,7 +598,7 @@ class Matches(StringManipulationFunction):
         self.regex = regex
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` when the value matches the given regular expression. Regular expressions
@@ -618,7 +608,7 @@ class Matches(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -633,9 +623,7 @@ class Matches(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Get regex value
         if len(self.regex.evaluate(collection, environment=environment)) == 0:
             return FHIRPathCollection()
@@ -676,7 +664,7 @@ class ReplaceMatches(StringManipulationFunction):
         self.substitution = substitution
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Matches the input using the regular expression in regex and replaces each match with the
@@ -685,7 +673,7 @@ class ReplaceMatches(StringManipulationFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -700,9 +688,7 @@ class ReplaceMatches(StringManipulationFunction):
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
         # Update the evaluation context
-        environment = _get_expression_context(
-            environment, item=FHIRPathCollectionItem.wrap(string_item), index=0
-        )
+        environment = environment.with_context(item=string_item, index=0)
         # Validate pattern and substitution
         if (
             len(self.regex.evaluate(collection, environment=environment)) == 0
@@ -739,14 +725,14 @@ class Length(StringManipulationFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the length of the input string. If the input collection is empty (`[]`), the result is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -767,14 +753,14 @@ class ToChars(StringManipulationFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the list of characters in the input string. If the input collection is empty (`[]`), the result is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -809,7 +795,7 @@ class Concatenation(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         For strings, will concatenate the strings, where an empty operand is taken to be the empty string.
@@ -820,7 +806,7 @@ class Concatenation(FHIRPathNode):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.

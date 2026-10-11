@@ -3,6 +3,8 @@ import warnings
 
 from typing import TYPE_CHECKING, Any, List, TypeVar, Union, Sequence
 
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
 __all__ = [
     "validate_element_constraint",
     "validate_model_constraint",
@@ -31,17 +33,18 @@ if TYPE_CHECKING:
     from fhircraft.fhir.resources.base import FHIRBaseModel, FHIRSliceModel
 
 T = TypeVar("T", bound=BaseModel)
+AnyT = TypeVar("AnyT", bound=Any)
 
 
 def _validate_FHIR_element_constraint(
-    value: Any,
+    value: AnyT,
     instance: Any,
     expression: str,
     human: str,
     key: str,
     severity: str,
     element: str | None = None,
-):
+) -> AnyT:
     """
     Validate FHIR element constraint against a FHIRPath expression.
 
@@ -98,9 +101,9 @@ def _validate_FHIR_element_constraint(
         return value
 
     environment = (
-        {"%fhirRelease": release}
+        FHIRPathEnvironment.from_environmental(fhirRelease=release)
         if (release := getattr(instance, "_fhir_release", None))
-        else {}
+        else FHIRPathEnvironment.empty()
     )
     for item in ensure_list(value):
         try:

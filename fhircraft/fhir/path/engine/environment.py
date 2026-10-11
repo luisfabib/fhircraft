@@ -8,10 +8,13 @@ __all__ = [
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
-    FHIRPathCollectionItem,
-    This,
 )
-from fhircraft.exceptions import FHIRPathException
+from fhircraft.fhir.path.environment import (
+    FHIRPathEnvironment,
+    FHIRPATH_ENV_PREFIX,
+    FHIRPATH_CONTEXT_PREFIX,
+)
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
 
 
 class FHIRPathVariable(FHIRPathNode):
@@ -36,6 +39,24 @@ class FHIRPathVariable(FHIRPathNode):
     def __hash__(self):
         return hash(self.variable)
 
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Evaluates the environmental or contextual variable within the given environment.
+
+        Args:
+            collection (FHIRPathCollection): The collection of items to be evaluated.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
+        """
+        value = environment.get(self.variable)
+        if value is None or value == []:
+            return FHIRPathCollection([])
+        return FHIRPathCollection([value])
+
 
 class EnvironmentVariable(FHIRPathVariable):
     """
@@ -43,33 +64,11 @@ class EnvironmentVariable(FHIRPathVariable):
     """
 
     def __init__(self, variable: str):
-        if not variable.startswith("%"):
-            raise ValueError(
-                f"FHIRPath environment variable names must start with '%', got '{variable}'"
+        if not variable.startswith(FHIRPATH_ENV_PREFIX):
+            raise FHIRPathException(
+                f"FHIRPath environment variable names must start with '{FHIRPATH_ENV_PREFIX}', got '{variable}'"
             )
         self.variable = variable
-
-    def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
-    ) -> FHIRPathCollection:
-        """
-        Evaluates the contextual variable within the given environment.
-
-        Args:
-            collection (FHIRPathCollection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
-
-        Returns:
-            collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
-        """
-        if self.variable not in environment:
-            raise FHIRPathException(
-                f"The {self.variable} variable is not defined within the current context."
-            )
-        value = environment[self.variable]
-        if value is None or value == []:
-            return FHIRPathCollection([])
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
 
 
 class ContextualVariable(FHIRPathNode):
@@ -80,26 +79,22 @@ class ContextualVariable(FHIRPathNode):
     variable: str
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Evaluates the contextual variable within the given environment.
 
         Args:
             collection (FHIRPathCollection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
         """
-        if self.variable not in environment:
-            raise FHIRPathException(
-                f"The {self.variable} variable is not defined within the current context."
-            )
-        value = environment[self.variable]
+        value = environment.get(self.variable)
         if value is None or value == []:
             return FHIRPathCollection([])
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
+        return FHIRPathCollection([value])
 
     def __str__(self):
         return self.variable
@@ -123,7 +118,7 @@ class ContextualThis(ContextualVariable):
     variable = "$this"
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Evaluates the contextual variable within the given environment. For `$this`, if the variable is not defined in the current context
@@ -132,16 +127,15 @@ class ContextualThis(ContextualVariable):
 
         Args:
             collection (FHIRPathCollection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
         """
-        if self.variable not in environment:
+        try:
+            return FHIRPathCollection([environment.get(self.variable)])
+        except FHIRPathEvaluationError:
             return collection
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(environment[self.variable])]
-        )
 
 
 class ContextualIndex(ContextualVariable):

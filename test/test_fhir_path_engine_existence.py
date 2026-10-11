@@ -5,7 +5,9 @@ from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.existence import *
 from fhircraft.fhir.path.engine.filtering import Where
 
-env = dict()
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment.empty()
 
 # -------------
 # Empty
@@ -23,9 +25,11 @@ def test_empty_returns_false_for_non_empty_collection():
     result = Empty().evaluate(FHIRPathCollection(collection), env)
     assert result == [False]
 
+
 def test_empty_string_representation():
     expression = Empty()
     assert str(expression) == "empty()"
+
 
 # -------------
 # Exists
@@ -48,14 +52,18 @@ def test_exists_returns_true_for_non_empty_collection():
 
 
 def test_exists_applies_criteria_correctly_and_returns_true_if_filtered_collection_has_elements():
-    criteria = Where(GreaterThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)])))
+    criteria = Where(
+        GreaterThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)]))
+    )
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
     result = Exists(criteria).evaluate(FHIRPathCollection(collection), env)
     assert result == [True]
 
 
 def test_exists_applies_criteria_correctly_and_returns_false_if_filtered_collection_is_empty():
-    criteria = Where(GreaterThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(9999)])))
+    criteria = Where(
+        GreaterThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(9999)]))
+    )
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
     result = Exists(criteria).evaluate(FHIRPathCollection(collection), env)
     assert result == [False]
@@ -65,6 +73,7 @@ def test_exists_string_representation():
     expression = Exists()
     assert str(expression) == "exists()"
 
+
 # -------------
 # All
 # -------------
@@ -72,7 +81,9 @@ def test_exists_string_representation():
 
 def test_all_returns_true_for_empty_collection():
     collection = []
-    result = All(FHIRPathCollection([FHIRPathCollectionItem.wrap(None)])).evaluate(FHIRPathCollection(collection), env)
+    result = All(FHIRPathCollection([FHIRPathCollectionItem.wrap(None)])).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [True]
 
 
@@ -128,6 +139,7 @@ def test_alltrue_string_representation():
     expression = AllTrue()
     assert str(expression) == "allTrue()"
 
+
 # -------------
 # AnyTrue
 # -------------
@@ -160,6 +172,7 @@ def test_anyTrue_returns_true_if_any_item_is_true():
 def test_anytrue_string_representation():
     expression = AnyTrue()
     assert str(expression) == "anyTrue()"
+
 
 # -------------
 # AllFalse
@@ -194,6 +207,7 @@ def test_allfalse_string_representation():
     expression = AllFalse()
     assert str(expression) == "allFalse()"
 
+
 # -------------
 # AnyFalse
 # -------------
@@ -227,6 +241,7 @@ def test_anyfalse_string_representation():
     expression = AnyFalse()
     assert str(expression) == "anyFalse()"
 
+
 # -------------
 # Count
 # -------------
@@ -257,7 +272,9 @@ def test_count_string_representation():
 def test_subsetOf_returns_false_when_other_collection_is_empty():
     other_collection = []
     collection = [FHIRPathCollectionItem(value=1)]
-    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [False]
 
 
@@ -267,7 +284,9 @@ def test_subsetOf_returns_true_when_all_items_in_input_collection_are_in_other_c
         FHIRPathCollectionItem(value=2),
     ]
     collection = [FHIRPathCollectionItem(value=1)]
-    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [True]
 
 
@@ -277,13 +296,16 @@ def test_subsetOf_returns_false_when_not_all_items_in_input_collection_are_in_ot
         FHIRPathCollectionItem(value=2),
     ]
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=3)]
-    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SubsetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [False]
 
 
 def test_subsetof_string_representation():
-    expression = SubsetOf(Element('other'))
+    expression = SubsetOf(Element("other"))
     assert str(expression) == "subsetOf(other)"
+
 
 # -------------
 # SupersetOf
@@ -293,14 +315,18 @@ def test_subsetof_string_representation():
 def test_supersetOf_returns_false_when_other_collection_is_empty():
     other_collection = []
     collection = [FHIRPathCollectionItem(value=1)]
-    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [True]
 
 
 def test_supersetOf_returns_true_when_all_items_in_other_collection_are_in_ipnut_collection():
     other_collection = [FHIRPathCollectionItem(value=1)]
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
-    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [True]
 
 
@@ -310,13 +336,16 @@ def test_supersetOf_returns_false_when_not_all_items_in_other_collection_are_in_
         FHIRPathCollectionItem(value=2),
     ]
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=3)]
-    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = SupersetOf(other=FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [False]
 
 
 def test_supersetof_string_representation():
-    expression = SupersetOf(Element('other'))
+    expression = SupersetOf(Element("other"))
     assert str(expression) == "supersetOf(other)"
+
 
 # -------------
 # Distinct
@@ -345,6 +374,7 @@ def test_disctinct_with_repeatition():
 def test_distinct_string_representation():
     expression = Distinct()
     assert str(expression) == "distinct()"
+
 
 # -------------
 # IsDistinct

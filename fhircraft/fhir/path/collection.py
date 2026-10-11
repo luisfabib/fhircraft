@@ -98,10 +98,14 @@ class FHIRPathCollection(list[Any]):
         *,
         targets: Iterable[ElementAccessor] | None = None,
     ) -> None:
-        wrapped_items = tuple(FHIRPathCollectionItem.wrap(item) for item in items)
-        super().__init__(item.value for item in wrapped_items)
-        self._items = wrapped_items
-        self._targets = None if targets is None else tuple(targets)
+        if isinstance(items, FHIRPathCollection):
+            self._items = items._items
+            self._targets = items._targets
+        else:
+            wrapped_items = tuple(FHIRPathCollectionItem.wrap(item) for item in items)
+            super().__init__(item.value for item in wrapped_items)
+            self._items = wrapped_items
+            self._targets = None if targets is None else tuple(targets)
 
     # -------------------------------------------------
     # Collection Utilities

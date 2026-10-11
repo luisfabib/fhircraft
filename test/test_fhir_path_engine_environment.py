@@ -4,7 +4,8 @@ import pytest
 from fhircraft.fhir.path.engine.environment import *
 from fhircraft.fhir.path.engine.core import Invocation, Element, FHIRPathCollectionItem
 from fhircraft.fhir.path.engine.filtering import Select
-from fhircraft.exceptions import FHIRPathException
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.base import FHIRBaseModel
 
 
@@ -35,15 +36,20 @@ class MockObservation(FHIRBaseModel):
 def test_env_variable_returns_value():
     value = 42
     collection = [FHIRPathCollectionItem(value="another-value")]
-    result = EnvironmentVariable("%variable").evaluate(FHIRPathCollection(collection), {"%variable": value})
+    result = EnvironmentVariable("%variable").evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(variable=value),
+    )
     result = result[0] if len(result) == 1 else result
     assert result == value
 
 
 def test_env_variable_raises_error_out_of_context():
     collection = [FHIRPathCollectionItem(value="another-value")]
-    with pytest.raises(FHIRPathException):
-        EnvironmentVariable("%variable").evaluate(FHIRPathCollection(collection), dict())
+    with pytest.raises(FHIRPathEvaluationError):
+        EnvironmentVariable("%variable").evaluate(
+            FHIRPathCollection(collection), FHIRPathEnvironment.empty()
+        )
 
 
 def test_env_variable_string_representation():
@@ -102,14 +108,18 @@ def test_default_ucum_variable_is_set():
 def test_contextual_this_returns_value():
     value = 42
     collection = [FHIRPathCollectionItem(value="another-value")]
-    result = ContextualThis().evaluate(FHIRPathCollection(collection), {"$this": value})
+    environment = FHIRPathEnvironment.empty()
+    environment.set_contextual("$this", value)
+    result = ContextualThis().evaluate(FHIRPathCollection(collection), environment)
     result = result[0] if len(result) == 1 else result
     assert result == value
 
 
 def test_contextual_this_fallback_value():
     collection = [FHIRPathCollectionItem(value="another-value")]
-    result = ContextualThis().evaluate(FHIRPathCollection(collection), dict())
+    result = ContextualThis().evaluate(
+        FHIRPathCollection(collection), FHIRPathEnvironment.empty()
+    )
     assert result == collection
 
 
@@ -125,7 +135,9 @@ def test_contextual_this_string_representation():
 def test_contextual_index_returns_value():
     value = 1
     collection = [FHIRPathCollectionItem(value="another-value")]
-    result = ContextualIndex().evaluate(FHIRPathCollection(collection), {"$index": value})
+    environment = FHIRPathEnvironment.empty()
+    environment.set_contextual("$index", value)
+    result = ContextualIndex().evaluate(FHIRPathCollection(collection), environment)
     result = result[0] if len(result) == 1 else result
     assert result == value
 
@@ -133,7 +145,9 @@ def test_contextual_index_returns_value():
 def test_contextual_index_raises_error_out_of_context():
     collection = [FHIRPathCollectionItem(value="another-value")]
     with pytest.raises(FHIRPathException):
-        ContextualIndex().evaluate(FHIRPathCollection(collection), dict())
+        ContextualIndex().evaluate(
+            FHIRPathCollection(collection), FHIRPathEnvironment.empty()
+        )
 
 
 def test_contextual_index_string_representation():
@@ -148,7 +162,9 @@ def test_contextual_index_string_representation():
 def test_contextual_total_returns_value():
     value = 1
     collection = [FHIRPathCollectionItem(value="another-value")]
-    result = ContextualTotal().evaluate(FHIRPathCollection(collection), {"$total": value})
+    environment = FHIRPathEnvironment.empty()
+    environment.set_contextual("$total", value)
+    result = ContextualTotal().evaluate(FHIRPathCollection(collection), environment)
     result = result[0] if len(result) == 1 else result
     assert result == value
 
@@ -156,7 +172,9 @@ def test_contextual_total_returns_value():
 def test_contextual_total_raises_error_out_of_context():
     collection = [FHIRPathCollectionItem(value="another-value")]
     with pytest.raises(FHIRPathException):
-        ContextualTotal().evaluate(FHIRPathCollection(collection), dict())
+        ContextualTotal().evaluate(
+            FHIRPathCollection(collection), FHIRPathEnvironment.empty()
+        )
 
 
 def test_contextual_total_string_representation():

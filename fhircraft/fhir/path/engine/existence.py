@@ -10,7 +10,7 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.filtering import Where
 from fhircraft.exceptions import FHIRPathException
-from fhircraft.fhir.path.utils import _get_expression_context
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 __all__ = [
     "Empty",
@@ -34,14 +34,14 @@ class Empty(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` if the input collection is empty (`{}`) and `False` otherwise.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -61,7 +61,7 @@ class Exists(FHIRPathFunction):
         self.criteria = criteria
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` if the collection has any elements, and `False` otherwise.
@@ -73,7 +73,7 @@ class Exists(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -105,7 +105,7 @@ class All(FHIRPathFunction):
         self.criteria = criteria
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` if for every element in the input collection, criteria evaluates to `True`.
@@ -113,7 +113,7 @@ class All(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -128,9 +128,7 @@ class All(FHIRPathFunction):
                             (
                                 self.criteria.single(
                                     [item],
-                                    environment=_get_expression_context(
-                                        environment, item, index
-                                    ),
+                                    environment=environment.with_context(item, index),
                                 )
                                 if isinstance(self.criteria, FHIRPathNode)
                                 else item.value == self.criteria
@@ -176,7 +174,7 @@ class AllTrue(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Takes a collection of Boolean values and returns `True` if all the items are `True`. If any
@@ -184,7 +182,7 @@ class AllTrue(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -198,7 +196,7 @@ class AnyTrue(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Takes a collection of Boolean values and returns `True` if any of the items are `True`.
@@ -206,7 +204,7 @@ class AnyTrue(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -220,7 +218,7 @@ class AllFalse(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Takes a collection of Boolean values and returns `True` if all the items are `False`.
@@ -228,7 +226,7 @@ class AllFalse(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -242,7 +240,7 @@ class AnyFalse(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Takes a collection of Boolean values and returns `True` if any of the items are `False`. If all
@@ -250,7 +248,7 @@ class AnyFalse(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -270,7 +268,7 @@ class SubsetOf(FHIRPathFunction):
         self.other = other
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` if all items in the input collection are members of the collection passed as the
@@ -278,7 +276,7 @@ class SubsetOf(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -319,7 +317,7 @@ class SupersetOf(FHIRPathFunction):
         self.other = other
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true if all items in the collection passed as the other argument are
@@ -327,7 +325,7 @@ class SupersetOf(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -362,7 +360,7 @@ class Count(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the integer count of the number of items in the input collection. Returns 0 when the input collection is empty.
@@ -370,7 +368,7 @@ class Count(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -384,7 +382,7 @@ class Distinct(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns a collection containing only the unique items in the input collection. If the input collection is empty (`[]`), the result is empty.
@@ -392,7 +390,7 @@ class Distinct(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -408,7 +406,7 @@ class IsDistinct(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `True` if all the items in the input collection are distinct.
@@ -416,7 +414,7 @@ class IsDistinct(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection

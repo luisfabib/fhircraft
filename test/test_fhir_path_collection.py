@@ -13,6 +13,7 @@ from fhircraft.fhir.path.collection import (
 )
 from fhircraft.fhir.path.engine.core import Element
 from fhircraft.fhir.path.engine.subsetting import Index
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 # --------------------------------------------------------------------------- #
 # Fixtures
@@ -71,7 +72,7 @@ def open_patient() -> OpenPatient:
     return OpenPatient(id="p1")
 
 
-ENV = {"%fhirRelease": "R5"}
+ENV = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
 
 
 def select(resource, *names) -> FHIRPathCollection:
