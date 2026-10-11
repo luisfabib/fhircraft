@@ -36,14 +36,16 @@ class FHIRPatch:
     def _apply(
         self,
         expression: str,
-        environment: dict | None,
+        environment_variables: dict | None,
         operation: Callable[[FHIRPathCollection], None],
         *,
         must_exist: bool = False,
     ) -> "FHIRPatch":
+        environment = self._model._generate_fhirpath_environment()
+        environment.update_environmental(**(environment_variables or {}))
+
         collection = parse_fhirpath(expression)._evaluate_wrapped(
-            self._model,
-            {**self._model._generate_fhirpath_environment(), **(environment or {})},
+            self._model, environment
         )
         if must_exist and not collection:
             raise FHIRPathEvaluationError(
@@ -58,23 +60,23 @@ class FHIRPatch:
             raise
         return self
 
-    def add(
-        self, expression: str, value: Any, environment: dict | None = None
-    ) -> "FHIRPatch":
+    def add(self, expression: str, value: Any, **environment_variables) -> "FHIRPatch":
         """Add *value* at the location: appended for repeating elements, assigned otherwise.
 
         The location need not exist yet; missing parents are created.
         """
-        return self._apply(expression, environment, lambda c: c.add(value))
+        return self._apply(expression, environment_variables, lambda c: c.add(value))
 
     def insert(
-        self, expression: str, value: Any, index: int, environment: dict | None = None
+        self, expression: str, value: Any, index: int, **environment_variables
     ) -> "FHIRPatch":
         """Insert *value* at position *index* of the repeating element addressed."""
-        return self._apply(expression, environment, lambda c: c.insert_at(value, index))
+        return self._apply(
+            expression, environment_variables, lambda c: c.insert_at(value, index)
+        )
 
     def replace(
-        self, expression: str, value: Any, environment: dict | None = None
+        self, expression: str, value: Any, **environment_variables
     ) -> "FHIRPatch":
         """Replace the value at every matched location.
 
@@ -82,10 +84,10 @@ class FHIRPatch:
             FHIRPathEvaluationError: If the expression matches nothing.
         """
         return self._apply(
-            expression, environment, lambda c: c.set(value), must_exist=True
+            expression, environment_variables, lambda c: c.set(value), must_exist=True
         )
 
-    def delete(self, expression: str, environment: dict | None = None) -> "FHIRPatch":
+    def delete(self, expression: str, **environment_variables) -> "FHIRPatch":
         """Delete every matched element.
 
         Raises:
@@ -93,7 +95,7 @@ class FHIRPatch:
                 element is required.
         """
         return self._apply(
-            expression, environment, lambda c: c.delete(), must_exist=True
+            expression, environment_variables, lambda c: c.delete(), must_exist=True
         )
 
     def move(
@@ -101,9 +103,9 @@ class FHIRPatch:
         expression: str,
         source: int,
         destination: int,
-        environment: dict | None = None,
+        **environment_variables,
     ) -> "FHIRPatch":
         """Move the entry at *source* to *destination* within the repeating element addressed."""
         return self._apply(
-            expression, environment, lambda c: c.move(source, destination)
+            expression, environment_variables, lambda c: c.move(source, destination)
         )

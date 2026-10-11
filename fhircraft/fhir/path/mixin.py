@@ -2,6 +2,7 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.path.engine.core import FHIRPathCollectionItem
 from fhircraft.fhir.path.patch import FHIRPatch
 from fhircraft.fhir.path.utils import parse_fhirpath
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 
 class FHIRPathMixin:
@@ -13,28 +14,26 @@ class FHIRPathMixin:
       FHIRPath-addressed patch operations (see `FHIRPatch`).
     """
 
-    def _generate_fhirpath_environment(self) -> dict:
-        environment = {}
+    def _generate_fhirpath_environment(self) -> FHIRPathEnvironment:
+        environment = FHIRPathEnvironment.empty()
         if release := getattr(self, "_fhir_release", None):
-            environment["%fhirRelease"] = FHIRPathCollectionItem.wrap(release)
+            environment.update_environmental(fhirRelease=release)
         return environment
 
-    def query(
-        self, expression: str, environment: dict | None = None
-    ) -> FHIRPathCollection:
+    def query(self, expression: str, **environment_variables) -> FHIRPathCollection:
         """
         Evaluate a FHIRPath expression against this model.
 
         Args:
             expression: FHIRPath expression to evaluate.
-            environment: Optional environment variables (e.g. ``%name``) for the evaluation.
+            environment_variables:
 
         Returns:
             The values matched by the expression; empty list if there are none.
         """
-        return parse_fhirpath(expression)._evaluate_wrapped(
-            self, {**self._generate_fhirpath_environment(), **(environment or {})}
-        )
+        environment = self._generate_fhirpath_environment()
+        environment.update_environmental(**environment_variables)
+        return parse_fhirpath(expression)._evaluate_wrapped(self, environment)
 
     @property
     def patch(self) -> FHIRPatch:

@@ -4,22 +4,20 @@ import pytest
 
 from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.patch import FHIRPatch
-from fhircraft.fhir.resources.datatypes import get_fhir_type
-
-Patient = get_fhir_type("Patient", "R5")
+from fhircraft import R5
 
 
 @pytest.fixture
 def patient():
-    return Patient(
+    return R5.Patient(
         gender="male",
         name=[
-            {"use": "official", "family": "Doe", "given": ["John"]},
-            {"use": "nickname", "family": "Smith"},
+            R5.HumanName(use="official", family="Doe", given=["John"]),
+            R5.HumanName(use="nickname", family="Smith"),
         ],
         telecom=[
-            {"system": "phone", "value": "555-0100"},
-            {"system": "fax", "value": "555-0199"},
+            R5.ContactPoint(system="phone", value="555-0100"),
+            R5.ContactPoint(system="fax", value="555-0199"),
         ],
     )
 
@@ -49,7 +47,7 @@ def test_query__accepts_environment_variables(patient):
 
     result = patient.query(
         "Patient.name.where(use = %use).family",
-        {"%use": FHIRPathCollectionItem.wrap("nickname")},
+        use="nickname",
     )
     assert result == ["Smith"]
 
@@ -81,7 +79,7 @@ def test_patch_add__creates_missing_parents(patient):
 
 
 def test_patch_add__assigns_single_valued_element():
-    patient = Patient()
+    patient = R5.Patient()
     patient.patch.add("Patient.birthDate", "1990-05-15")
     assert patient.query("Patient.birthDate") == ["1990-05-15"]
 
