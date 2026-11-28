@@ -14,10 +14,11 @@ from fhircraft.fhir.path.engine.core import This
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.subsetting import *
 
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4 import Coding, CodeableConcept
 
+env = FHIRPathEnvironment.empty()
 
-env = dict()
 
 # -------------
 # Indexing
@@ -334,7 +335,9 @@ def test_skip_returns_expected_collection_with_fhirpath():
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item3"),
     ]
-    result = Skip(EnvironmentVariable("%count")).evaluate(FHIRPathCollection(collection), {"%count": 2})
+    result = Skip(EnvironmentVariable("%count")).evaluate(
+        FHIRPathCollection(collection), FHIRPathEnvironment.from_environmental(count=2)
+    )
     assert result == [collection[-1]]
 
 
@@ -392,7 +395,9 @@ def test_take_returns_expected_collection_with_fhirpath():
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item3"),
     ]
-    result = Take(EnvironmentVariable("%count")).evaluate(FHIRPathCollection(collection), {"%count": 2})
+    result = Take(EnvironmentVariable("%count")).evaluate(
+        FHIRPathCollection(collection), FHIRPathEnvironment.from_environmental(count=2)
+    )
     assert result == collection[:2]
 
 
@@ -412,7 +417,9 @@ def test_intersection_returns_common_items_without_duplicates():
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item3"),
     ]
-    result = Intersect(FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = Intersect(FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item3"),
@@ -440,7 +447,9 @@ def test_exclude_returns_common_items_without_duplicates():
         FHIRPathCollectionItem(value="item1"),
         FHIRPathCollectionItem(value="item3"),
     ]
-    result = Exclude(FHIRPathCollection(other_collection)).evaluate(FHIRPathCollection(collection), env)
+    result = Exclude(FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item2"),

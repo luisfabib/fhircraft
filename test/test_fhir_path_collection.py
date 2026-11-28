@@ -13,6 +13,7 @@ from fhircraft.fhir.path.collection import (
 )
 from fhircraft.fhir.path.engine.core import Element
 from fhircraft.fhir.path.engine.subsetting import Index
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 # --------------------------------------------------------------------------- #
 # Fixtures
@@ -71,7 +72,7 @@ def open_patient() -> OpenPatient:
     return OpenPatient(id="p1")
 
 
-ENV = {"%fhirRelease": "R5"}
+ENV = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
 
 
 def select(resource, *names) -> FHIRPathCollection:
@@ -148,6 +149,17 @@ def test_collection__behaves_as_list(named_patient):
     assert isinstance(result, FHIRPathCollection)
     assert all(isinstance(value, HumanName) for value in result)
     assert all(isinstance(item, FHIRPathCollectionItem) for item in result._items)
+
+
+def test_collection__copy_preserves_values_and_targets(named_patient):
+    original = select(named_patient, "name")
+    copied = FHIRPathCollection(original)
+    assert list(copied) == list(original)
+    assert copied.first() is original.first()
+    assert copied.targets == original.targets
+    copied.append(HumanName(family="Other"))
+    assert len(original) == 2
+    assert len(copied) == 3
 
 
 def test_collection__indexing(named_patient):

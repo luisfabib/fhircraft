@@ -1,12 +1,13 @@
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.engine.literals import Date, Time, DateTime
 from fhircraft.fhir.path.engine.utility import *
-import datetime 
+import datetime
 import logging
 
-env = dict()
+env = FHIRPathEnvironment.empty()
 
 # -------------
 # Trace
@@ -35,7 +36,8 @@ def test_trace_logs_collection_with_fhirpath(caplog):
         FHIRPathCollectionItem(value="item2"),
     ]
     result = Trace(EnvironmentVariable("%name")).evaluate(
-        FHIRPathCollection(collection), {"%name": "DynamicTrace"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(name="DynamicTrace"),
     )
     assert result == collection
 

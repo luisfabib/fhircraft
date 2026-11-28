@@ -5,9 +5,11 @@ from pydantic import BaseModel
 
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.navigation import *
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import Element as El, Extension
 
-env = dict()
+env = FHIRPathEnvironment.empty()
+
 
 # -------------
 # Children

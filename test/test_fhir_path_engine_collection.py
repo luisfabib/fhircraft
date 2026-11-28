@@ -5,7 +5,9 @@ from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.collection import *
 from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem, Invocation
 
-env = dict()
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment()
 
 # -------------
 # Union
@@ -40,7 +42,9 @@ def test_in_returns_empty_if_left_empty():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = In(FHIRPathCollection([]), Element("right")).evaluate(FHIRPathCollection(collection), env)
+    result = In(FHIRPathCollection([]), Element("right")).evaluate(
+        FHIRPathCollection(collection), env
+    )
     result = result[0] if len(result) == 1 else result
     assert result == []
 
@@ -50,7 +54,9 @@ def test_in_returns_false_if_right_empty():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = In(FHIRPathCollection([FHIRPathCollectionItem(value="B")]), FHIRPathCollection([])).evaluate(FHIRPathCollection(collection), env)
+    result = In(
+        FHIRPathCollection([FHIRPathCollectionItem(value="B")]), FHIRPathCollection([])
+    ).evaluate(FHIRPathCollection(collection), env)
     result = result[0] if len(result) == 1 else result
     assert result == False
 
@@ -60,9 +66,9 @@ def test_in_checks_membership_correctly():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = In(FHIRPathCollection([FHIRPathCollectionItem(value="B")]), Element("right")).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = In(
+        FHIRPathCollection([FHIRPathCollectionItem(value="B")]), Element("right")
+    ).evaluate(FHIRPathCollection(collection), env)
     result = result[0] if len(result) == 1 else result
     assert result == True
 
@@ -82,7 +88,9 @@ def test_contains_returns_empty_if_right_empty():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Contains(Element("right"), FHIRPathCollection([])).evaluate(FHIRPathCollection(collection), env)
+    result = Contains(Element("right"), FHIRPathCollection([])).evaluate(
+        FHIRPathCollection(collection), env
+    )
     result = result[0] if len(result) == 1 else result
     assert result == []
 
@@ -92,7 +100,9 @@ def test_contains_returns_false_if_left_empty():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Contains(FHIRPathCollection([]), FHIRPathCollection([FHIRPathCollectionItem(value="B")])).evaluate(FHIRPathCollection(collection), env)
+    result = Contains(
+        FHIRPathCollection([]), FHIRPathCollection([FHIRPathCollectionItem(value="B")])
+    ).evaluate(FHIRPathCollection(collection), env)
     result = result[0] if len(result) == 1 else result
     assert result == False
 
@@ -102,9 +112,9 @@ def test_contains_checks_containership_correctly():
         left="A", right=["A", "B", "C"]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Contains(Element("right"), FHIRPathCollection([FHIRPathCollectionItem(value="B")])).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Contains(
+        Element("right"), FHIRPathCollection([FHIRPathCollectionItem(value="B")])
+    ).evaluate(FHIRPathCollection(collection), env)
     result = result[0] if len(result) == 1 else result
     assert result == True
 

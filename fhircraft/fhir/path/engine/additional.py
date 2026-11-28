@@ -44,14 +44,17 @@ from fhircraft.fhir.path.engine.equality import Equals
 from fhircraft.fhir.path.engine.filtering import Where
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.resources.datatypes.registry import get_fhir_type_by_url
 from fhircraft.fhir.resources.datatypes.utils import is_fhir_primitive
-from fhircraft.exceptions import FHIRPathWarning
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathWarning
 
 
-def _get_terminology_service(environment: dict) -> TerminologyService | None:
-    service = environment.get("%terminologyService")
+def _get_terminology_service(
+    environment: FHIRPathEnvironment,
+) -> TerminologyService | None:
+    service = environment.get("%terminologyService", None)
     if service is not None:
         return service
     return get_config().terminology_service
@@ -78,7 +81,7 @@ class Extension(FHIRPathFunction):
         self.url = url
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Filters the input collection for items named `extension` with the given `url`.
@@ -86,7 +89,7 @@ class Extension(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -124,7 +127,7 @@ class TypeChoice(FHIRPathNode):
         self.type_choice_name = type_choice_name
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         return FHIRPathCollection(
             FHIRPathCollectionItem(
@@ -158,7 +161,7 @@ class HasValue(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true if the input collection contains a single value which is a FHIR primitive, and it has a primitive
@@ -166,7 +169,7 @@ class HasValue(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -191,7 +194,7 @@ class GetValue(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Return the underlying system value for the FHIR primitive if the input collection contains a single
@@ -199,7 +202,7 @@ class GetValue(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -229,7 +232,7 @@ class Resolve(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         For each item in the collection, if it is a string that is a `uri` (or `canonical` or `url`), locate the target of the
@@ -241,7 +244,7 @@ class Resolve(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -270,9 +273,7 @@ class Resolve(FHIRPathFunction):
                 continue
             elif resource_url.startswith("#"):
                 # Internal reference
-                resource = EnvironmentVariable("%resource").single(
-                    [], environment=environment
-                )
+                resource = environment.get("%resource", None)
                 if not resource:
                     # If we can't find the resource in the environment, we can't resolve internal references, so we skip it
                     continue
@@ -490,7 +491,7 @@ class HtmlChecks(FHIRPathFunction):
             self.handle_starttag(tag, attrs)
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         When invoked on a single xhtml element returns true if the rules around HTML usage are met, and false if they are not.
@@ -498,7 +499,7 @@ class HtmlChecks(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: A collection containing a single boolean value indicating whether the XHTML content meets the rules.
@@ -561,7 +562,7 @@ class LowBoundary(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the low boundary of a quantity or range based on precision.
@@ -570,7 +571,7 @@ class LowBoundary(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -653,7 +654,7 @@ class HighBoundary(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the high boundary of a quantity or range based on precision.
@@ -662,7 +663,7 @@ class HighBoundary(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -748,14 +749,14 @@ class ElementDefinition(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the FHIR element definition information for each element in the input collection. If the input collection is empty, the return value will be empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -787,7 +788,7 @@ class Slice(FHIRPathFunction):
         self.name = name
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns the given slice as defined in the given structure definition. The structure
@@ -798,7 +799,7 @@ class Slice(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -826,14 +827,14 @@ class CheckModifiers(FHIRPathFunction):
         self.modifier = modifier
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         For each element in the input collection, verifies that there are no modifying extensions defined other than the ones given by the modifier argument (comma-separated string). If the check passes, the input collection is returned. Otherwise, an error is thrown, including if modifier is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -859,7 +860,7 @@ class ConformsTo(FHIRPathFunction):
         self.structure = structure
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns `true` if the single input element conforms to the profile specified by the `structure` argument, and false otherwise. If the input is not a single item, the structure is empty, or the structure cannot be resolved to a valid profile, the result is empty.
@@ -867,18 +868,18 @@ class ConformsTo(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
         """
         if len(collection) != 1:
             return FHIRPathCollection()
-        fhir_release: None = environment.get("%fhirRelease")
+        fhir_release = environment.get("%fhirRelease", None)
         if isinstance(fhir_release, FHIRPathCollectionItem):
-            fhir_release = fhir_release.value
+            fhir_release = fhir_release
         if not fhir_release or not isinstance(fhir_release, str):
-            raise FHIRPathException(
+            raise FHIRPathEvaluationError(
                 "The %fhirRelease environment variable is required for evaluating conformsTo()."
             )
         try:
@@ -913,7 +914,7 @@ class MemberOf(FHIRPathFunction):
         self.valueset = valueset
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         When invoked on a single code-valued element, returns true if the code is a member of the given valueset.
@@ -926,7 +927,7 @@ class MemberOf(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -938,12 +939,9 @@ class MemberOf(FHIRPathFunction):
         service = _get_terminology_service(environment)
         if service is None:
             return FHIRPathCollection()
-        release = environment.get("%fhirRelease")
-        if isinstance(release, FHIRPathCollectionItem):
-            release = release.value
-
+        release = environment.get(f"%fhirRelease", None)
         if not release or not isinstance(release, str):
-            raise FHIRPathException(
+            raise FHIRPathEvaluationError(
                 "The %fhirRelease environment variable is required for evaluating memberOf()."
             )
         codeable = collection[0]
@@ -988,11 +986,9 @@ def _evaluate_subsumtion(code, collection, environment, invert=False):
     service = _get_terminology_service(environment)
     if service is None:
         return FHIRPathCollection()
-    release = environment.get("%fhirRelease")
-    if isinstance(release, FHIRPathCollectionItem):
-        release = release.value
+    release = environment.get("%fhirRelease", None)
     if not release or not isinstance(release, str):
-        raise FHIRPathException(
+        raise FHIRPathEvaluationError(
             f"The %fhirRelease environment variable is required for evaluating {'subsumes()' if not invert else 'subsumedBy()'}."
         )
     given = code.evaluate(collection, environment=environment)
@@ -1063,7 +1059,7 @@ class Subsumes(FHIRPathFunction):
         self.code = code
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         When invoked on a Coding-valued element and the given code is Coding-valued, returns true if the source code is equivalent to the given code, or if the source code subsumes the given code (i.e. the source code is an ancestor of the given code in a subsumption hierarchy), and false otherwise.
@@ -1074,7 +1070,7 @@ class Subsumes(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -1103,7 +1099,7 @@ class SubsumedBy(FHIRPathFunction):
         self.code = code
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         When invoked on a Coding-valued element and the given code is Coding-valued, returns true if the source code is equivalent to the given code, or if the source code is subsumed by the given code (i.e. the given code is an ancestor of the source code in a subsumption hierarchy), and false otherwise.
@@ -1116,7 +1112,7 @@ class SubsumedBy(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -1147,7 +1143,7 @@ class Comparable(FHIRPathFunction):
         self.quantity = quantity
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         This function returns `true` if the engine executing the FHIRPath statement can compare
@@ -1158,7 +1154,7 @@ class Comparable(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -1167,7 +1163,9 @@ class Comparable(FHIRPathFunction):
             return FHIRPathCollection()
         elif len(collection) != 1:
             raise FHIRPathException("comparable() requires a singleton collection.")
-        query_quantity = self.quantity.single(collection, environment=environment)
+        query_quantity = self.quantity.evaluate(
+            collection, environment=environment
+        ).single()
         collection_value = collection[0]
         if (collection_value is None) or (query_quantity is None):
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])

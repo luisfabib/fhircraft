@@ -4,14 +4,18 @@ from unittest import result
 import pytest
 import sys
 
-from fhircraft.exceptions import FHIRPathWarning, FHIRPathException
+from fhircraft.exceptions import (
+    FHIRPathEvaluationError,
+    FHIRPathWarning,
+    FHIRPathException,
+)
 from fhircraft.fhir.path.engine.additional import *
 from fhircraft.fhir.path.engine.core import *
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity
 from fhircraft.fhir.resources.base import FHIRPrimitiveModel
-from fhircraft.fhir.resources.datatypes import get_fhir_type
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Coding as R4_Coding,
     CodeableConcept as R4_CodeableConcept,
@@ -31,7 +35,7 @@ from fhircraft.fhir.resources.datatypes.R5.complex import (
 )
 from fhircraft.fhir.resources.datatypes.R5.primitive import Integer
 
-env = dict()
+env = FHIRPathEnvironment.empty()
 
 
 @pytest.fixture
@@ -76,6 +80,13 @@ def terminology_service():
     return MockTerminologyService()
 
 
+@pytest.fixture
+def terminology_environment(terminology_service):
+    return FHIRPathEnvironment.from_environmental(
+        fhirRelease="R4", terminologyService=terminology_service
+    )
+
+
 # -------------
 # Extension
 # -------------
@@ -96,7 +107,9 @@ def test_extension_selects_correct_extension_by_url():
         ]
     )
     collection = [FHIRPathCollectionItem(value=resource)]
-    result = Extension("http://domain.org/extension2").evaluate(FHIRPathCollection(collection), env)
+    result = Extension("http://domain.org/extension2").evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result[0] == resource.extension[1]
 
 
@@ -503,7 +516,8 @@ def test_comparable_returns_empty_for_empty_collection():
 def test_comparable_same_units_with_fhirpath():
     collection = [FHIRPathCollectionItem(value=Quantity(value=10, unit="mg"))]
     result = Comparable(EnvironmentVariable("%quantity")).evaluate(
-        FHIRPathCollection(collection), {"%quantity": Quantity(value=12, unit="mg")}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(quantity=Quantity(value=12, unit="mg")),
     )
     assert result[0] == True
 
@@ -599,7 +613,10 @@ def test_resolve_with_internal_reference():
     contained_resource = {"id": "123", "resourceType": "Patient"}
     resource = {"contained": [contained_resource]}
     collection = [FHIRPathCollectionItem(value="#123")]
-    result = Resolve().evaluate(FHIRPathCollection(collection), {"%resource": resource})
+    result = Resolve().evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(resource=resource),
+    )
     assert result[0] == contained_resource
 
 
@@ -607,7 +624,10 @@ def test_resolve_with_unresolvable_internal_reference():
     contained_resource = {"id": "123", "resourceType": "Patient"}
     resource = {"contained": [contained_resource]}
     collection = [FHIRPathCollectionItem(value="#1234")]
-    result = Resolve().evaluate(FHIRPathCollection(collection), {"%resource": resource})
+    result = Resolve().evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(resource=resource),
+    )
     assert result == []
 
 
@@ -618,7 +638,10 @@ def test_resolve_ignores_non_reference_items():
         FHIRPathCollectionItem(value="#123"),
         FHIRPathCollectionItem(value=123),
     ]
-    result = Resolve().evaluate(FHIRPathCollection(collection), {"%resource": resource})
+    result = Resolve().evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(resource=resource),
+    )
     assert result[0] == contained_resource
 
 
@@ -630,7 +653,7 @@ def test_resolve_ignores_non_reference_items():
 def test_conformsto_returns_empty_for_empty_collection():
     collection = []
     result = ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-        FHIRPathCollection(collection), env
+        FHIRPathCollection(collection), FHIRPathEnvironment.empty()
     )
     assert result == []
 
@@ -638,16 +661,18 @@ def test_conformsto_returns_empty_for_empty_collection():
 def test_conformsto_returns_empty_for_non_singleton_collection():
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
     result = ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-        FHIRPathCollection(collection), env
+        FHIRPathCollection(collection), FHIRPathEnvironment.empty()
     )
     assert result == []
 
 
 def test_conformsto_raises_error_when_fhir_release_not_in_environment():
     collection = [FHIRPathCollectionItem(value={"resourceType": "Patient"})]
-    with pytest.raises(FHIRPathException, match="required for evaluating conformsTo"):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="required for evaluating conformsTo"
+    ):
         ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-            FHIRPathCollection(collection), {}
+            FHIRPathCollection(collection), FHIRPathEnvironment.empty()
         )
 
 
@@ -656,7 +681,8 @@ def test_conformsto_returns_true_for_conforming_resource():
         FHIRPathCollectionItem(value={"resourceType": "Patient", "gender": "female"})
     ]
     result = ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-        FHIRPathCollection(collection), {"%fhirRelease": "R4"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(fhirRelease="R4"),
     )
     assert result[0] == True
 
@@ -668,7 +694,8 @@ def test_conformsto_returns_false_for_non_conforming_resource():
         )
     ]
     result = ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-        FHIRPathCollection(collection), {"%fhirRelease": "R4"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(fhirRelease="R4"),
     )
     assert result[0] == False
 
@@ -679,7 +706,8 @@ def test_conformsto_returns_empty_for_unresolvable_structure_definition():
     ]
     with pytest.warns(FHIRPathWarning, match="Could not resolve structure definition"):
         result = ConformsTo("http://example.org/StructureDefinition/Unknown").evaluate(
-            FHIRPathCollection(collection), {"%fhirRelease": "R4"}
+            FHIRPathCollection(collection),
+            FHIRPathEnvironment.from_environmental(fhirRelease="R4"),
         )
     assert result == []
 
@@ -691,81 +719,76 @@ def test_conformsto_returns_empty_for_unresolvable_structure_definition():
 
 def test_memberof_returns_empty_for_empty_collection():
     collection = []
-    result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(FHIRPathCollection(collection), env)
+    result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
+        FHIRPathCollection(collection), FHIRPathEnvironment.empty()
+    )
     assert result == []
 
 
-def test_memberof_returns_false_for_invalid_code(terminology_service):
+def test_memberof_returns_false_for_invalid_code(terminology_environment):
     collection = [FHIRPathCollectionItem(value="invalid-code")]
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == False
 
 
-def test_memberof_returns_false_for_invalid_coding(terminology_service):
+def test_memberof_returns_false_for_invalid_coding(terminology_environment):
     collection = [FHIRPathCollectionItem(value=R4_Coding(code="invalid-code"))]
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == False
 
 
-def test_memberof_returns_false_for_invalid_codeableconcept(terminology_service):
+def test_memberof_returns_false_for_invalid_codeableconcept(terminology_environment):
     collection = [
         FHIRPathCollectionItem(
             value=R4_CodeableConcept(coding=[R4_Coding(code="invalid-code")])
         )
     ]
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == False
 
 
-def test_memberof_returns_true_for_valid_code(terminology_service):
+def test_memberof_returns_true_for_valid_code(terminology_environment):
     collection = [FHIRPathCollectionItem(value="valid-code")]
 
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == True
 
 
-def test_memberof_returns_true_for_valid_coding(terminology_service):
+def test_memberof_returns_true_for_valid_coding(terminology_environment):
     collection = [FHIRPathCollectionItem(value=R4_Coding(code="valid-code"))]
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == True
 
 
-def test_memberof_returns_true_for_valid_codeableconcept(terminology_service):
+def test_memberof_returns_true_for_valid_codeableconcept(terminology_environment):
     collection = [
         FHIRPathCollectionItem(
             value=R4_CodeableConcept(coding=[R4_Coding(code="valid-code")])
         )
     ]
     result = MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-        FHIRPathCollection(collection),
-        {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+        FHIRPathCollection(collection), terminology_environment
     )
     assert result[0] == True
 
 
-def test_memberof_returns_empty_for_unresolvable_valueset(terminology_service):
+def test_memberof_returns_empty_for_unresolvable_valueset(terminology_environment):
     collection = [FHIRPathCollectionItem(value="valid-code")]
     with pytest.warns(
         FHIRPathWarning, match="Error during terminology service call in memberOf()"
     ):
         result = MemberOf("http://example.org/ValueSet/Unknown").evaluate(
-            FHIRPathCollection(collection),
-            {"%fhirRelease": "R4", "%terminologyService": terminology_service},
+            FHIRPathCollection(collection), terminology_environment
         )
     assert result == []
 
@@ -774,9 +797,14 @@ def test_memberof_raises_error_when_fhir_release_not_in_environment(
     terminology_service,
 ):
     collection = [FHIRPathCollectionItem(value="example-code")]
-    with pytest.raises(FHIRPathException, match="required for evaluating memberOf"):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="required for evaluating memberOf"
+    ):
         MemberOf("http://example.org/ValueSet/ExampleVS").evaluate(
-            FHIRPathCollection(collection), {"%terminologyService": terminology_service}
+            FHIRPathCollection(collection),
+            FHIRPathEnvironment.from_environmental(
+                terminologyService=terminology_service
+            ),
         )
 
 
@@ -787,7 +815,9 @@ def test_memberof_raises_error_when_fhir_release_not_in_environment(
 
 def test_subsumes_returns_empty_for_empty_collection():
     collection = []
-    result = Subsumes(Element("example-code")).evaluate(FHIRPathCollection(collection), env)
+    result = Subsumes(Element("example-code")).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -799,11 +829,11 @@ def test_subsumes_returns_true_for_subsuming_code(terminology_service):
     ]
     result = Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+        ),
     )
     assert result[0] == True
 
@@ -814,11 +844,11 @@ def test_subsumes_returns_false_for_non_subsuming_code(terminology_service):
     ]
     result = Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="parent"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="parent"),
+        ),
     )
     assert result[0] == False
 
@@ -831,11 +861,11 @@ def test_subsumes_returns_empty_when_service_returns_none(terminology_service):
     ]
     result = Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+        ),
     )
     assert result == []
 
@@ -849,11 +879,11 @@ def test_subsumes_warns_and_returns_empty_when_service_raises(terminology_servic
     ):
         result = Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
             FHIRPathCollection(collection),
-            {
-                "%fhirRelease": "R4",
-                "%terminologyService": terminology_service,
-                "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-            },
+            FHIRPathEnvironment.from_environmental(
+                fhirRelease="R4",
+                terminologyService=terminology_service,
+                otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+            ),
         )
     assert result == []
 
@@ -866,13 +896,15 @@ def test_subsumes_raises_error_when_fhir_release_not_in_environment(
             value=R4_Coding(system="http://loinc.org", code="parent")
         )
     ]
-    with pytest.raises(FHIRPathException, match="required for evaluating subsumes"):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="required for evaluating subsumes"
+    ):
         Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
             FHIRPathCollection(collection),
-            {
-                "%terminologyService": terminology_service,
-                "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-            },
+            FHIRPathEnvironment.from_environmental(
+                terminologyService=terminology_service,
+                otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+            ),
         )
 
 
@@ -887,13 +919,11 @@ def test_subsumes_raises_error_for_different_code_systems(terminology_service):
     ):
         Subsumes(EnvironmentVariable("%otherCoding")).evaluate(
             FHIRPathCollection(collection),
-            {
-                "%fhirRelease": "R4",
-                "%terminologyService": terminology_service,
-                "%otherCoding": R4_Coding(
-                    system="http://snomed.info/sct", code="child"
-                ),
-            },
+            FHIRPathEnvironment.from_environmental(
+                fhirRelease="R4",
+                terminologyService=terminology_service,
+                otherCoding=R4_Coding(system="http://snomed.info/sct", code="child"),
+            ),
         )
 
 
@@ -904,7 +934,9 @@ def test_subsumes_raises_error_for_different_code_systems(terminology_service):
 
 def test_subsumedby_returns_empty_for_empty_collection():
     collection = []
-    result = SubsumedBy(Element("example-code")).evaluate(FHIRPathCollection(collection), env)
+    result = SubsumedBy(Element("example-code")).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -914,11 +946,11 @@ def test_subsumedby_returns_true_for_subsumed_code(terminology_service):
     ]
     result = SubsumedBy(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="parent"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="parent"),
+        ),
     )
     assert result[0] == True
 
@@ -931,11 +963,11 @@ def test_subsumedby_returns_false_for_non_subsumed_code(terminology_service):
     ]
     result = SubsumedBy(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+        ),
     )
     assert result[0] == False
 
@@ -948,11 +980,11 @@ def test_subsumedby_returns_empty_when_service_returns_none(terminology_service)
     ]
     result = SubsumedBy(EnvironmentVariable("%otherCoding")).evaluate(
         FHIRPathCollection(collection),
-        {
-            "%fhirRelease": "R4",
-            "%terminologyService": terminology_service,
-            "%otherCoding": R4_Coding(system="http://loinc.org", code="child"),
-        },
+        FHIRPathEnvironment.from_environmental(
+            fhirRelease="R4",
+            terminologyService=terminology_service,
+            otherCoding=R4_Coding(system="http://loinc.org", code="child"),
+        ),
     )
     assert result == []
 
@@ -963,13 +995,13 @@ def test_subsumedby_raises_error_when_fhir_release_not_in_environment(
     collection = [
         FHIRPathCollectionItem(value=R4_Coding(system="http://loinc.org", code="child"))
     ]
-    with pytest.raises(FHIRPathException, match="required for evaluating"):
+    with pytest.raises(FHIRPathEvaluationError, match="required for evaluating"):
         SubsumedBy(EnvironmentVariable("%otherCoding")).evaluate(
             FHIRPathCollection(collection),
-            {
-                "%terminologyService": terminology_service,
-                "%otherCoding": R4_Coding(system="http://loinc.org", code="parent"),
-            },
+            FHIRPathEnvironment.from_environmental(
+                terminologyService=terminology_service,
+                otherCoding=R4_Coding(system="http://loinc.org", code="parent"),
+            ),
         )
 
 
@@ -983,11 +1015,9 @@ def test_subsumedby_raises_error_for_different_code_systems(terminology_service)
     ):
         SubsumedBy(EnvironmentVariable("%otherCoding")).evaluate(
             FHIRPathCollection(collection),
-            {
-                "%fhirRelease": "R4",
-                "%terminologyService": terminology_service,
-                "%otherCoding": R4_Coding(
-                    system="http://snomed.info/sct", code="parent"
-                ),
-            },
+            FHIRPathEnvironment.from_environmental(
+                fhirRelease="R4",
+                terminologyService=terminology_service,
+                otherCoding=R4_Coding(system="http://snomed.info/sct", code="parent"),
+            ),
         )

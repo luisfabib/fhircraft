@@ -19,6 +19,7 @@ from fhircraft.fhir.path.engine.core import (
     This,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_fhirpath_collection
 
 
@@ -36,7 +37,7 @@ class FHIRTypesOperator(FHIRPathNode):
         self.left = left
 
     def _get_singleton_collection_value(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> Any:
         left_collection = _evaluate_fhirpath_collection(
             self.left, collection, environment
@@ -49,7 +50,9 @@ class FHIRTypesOperator(FHIRPathNode):
             )
         return left_collection[0]
 
-    def _validate_type_specifier(self, value: Any, environment: dict) -> bool:
+    def _validate_type_specifier(
+        self, value: Any, environment: FHIRPathEnvironment
+    ) -> bool:
         """
         Validates the type specifier against the known FHIR types.
         Raises an error if the type specifier is not valid.
@@ -109,7 +112,7 @@ class Is(FHIRTypesOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the left operand is a collection with a single item and the second operand is a type identifier,
@@ -120,7 +123,7 @@ class Is(FHIRTypesOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -158,8 +161,21 @@ class LegacyIs(FHIRPathFunction):
         self.type_specifier = type_specifier
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
+        """
+        Evaluates the legacy is() function, which is equivalent to using the is keyword with a type specifier.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
+        """
         return Is(This(), self.type_specifier).evaluate(collection, environment)
 
     def __str__(self):
@@ -176,7 +192,7 @@ class As(FHIRTypesOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         If the left operand is a collection with a single item and the second operand is an identifier,
@@ -187,7 +203,7 @@ class As(FHIRTypesOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -223,8 +239,21 @@ class LegacyAs(FHIRPathFunction):
         self.type_specifier: TypeSpecifier = type_specifier
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
+        """
+        Evaluates the legacy as() function, which is equivalent to using the as keyword with a type specifier.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
+        """
         return As(This(), self.type_specifier).evaluate(collection, environment)
 
     def __str__(self):

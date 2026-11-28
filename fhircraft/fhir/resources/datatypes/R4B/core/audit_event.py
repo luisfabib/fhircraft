@@ -171,8 +171,9 @@ class AuditEventEntity(BackboneElement):
         description="Descriptive text",
         default=None,
     )
-    query: Optional[fhir.base64Binary] = Field(
+    query_: Optional[fhir.base64Binary] = Field(
         description="Query parameters",
+        alias="query",
         default=None,
     )
     detail: Optional[ListType[AuditEventEntityDetail]] = Field(

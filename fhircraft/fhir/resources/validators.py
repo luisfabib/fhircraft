@@ -3,6 +3,9 @@ import warnings
 
 from typing import TYPE_CHECKING, Any, List, TypeVar, Union, Sequence
 
+from fhircraft.fhir.path.collection import FHIRPathCollection, FHIRPathCollectionItem
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
 __all__ = [
     "validate_element_constraint",
     "validate_model_constraint",
@@ -31,17 +34,18 @@ if TYPE_CHECKING:
     from fhircraft.fhir.resources.base import FHIRBaseModel, FHIRSliceModel
 
 T = TypeVar("T", bound=BaseModel)
+AnyT = TypeVar("AnyT", bound=Any)
 
 
 def _validate_FHIR_element_constraint(
-    value: Any,
+    value: AnyT,
     instance: Any,
     expression: str,
     human: str,
     key: str,
     severity: str,
     element: str | None = None,
-):
+) -> AnyT:
     """
     Validate FHIR element constraint against a FHIRPath expression.
 
@@ -97,16 +101,27 @@ def _validate_FHIR_element_constraint(
     if value is None:
         return value
 
-    environment = (
-        {"%fhirRelease": release}
-        if (release := getattr(instance, "_fhir_release", None))
-        else {}
-    )
+    environment = FHIRPathEnvironment.empty().with_fhir_environment(instance)
     for item in ensure_list(value):
+        item_environment = environment.copy()
+        item_environment.set_environmental("context", item)
+        item_resource = getattr(item, "_resource", None)
+        if item_resource is not None:
+            item_environment.set_environmental("resource", item_resource)
+            item_root = getattr(item, "_root_resource", None)
+            if item_root is not None:
+                item_environment.set_environmental("rootResource", item_root)
         try:
-            valid = parse_fhirpath(expression).single(
-                item, default=True, environment=environment
+            valid = (
+                parse_fhirpath(expression)
+                .evaluate(
+                    FHIRPathCollection([FHIRPathCollectionItem.wrap(item)]),
+                    environment=item_environment,
+                )
+                .single()
             )
+            if valid is None:
+                valid = True
         except (
             ValueError,
             FHIRPathLexingError,
