@@ -4,22 +4,21 @@ import pytest
 
 from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.patch import FHIRPatch
-from fhircraft.fhir.resources.datatypes import get_fhir_type
-
-Patient = get_fhir_type("Patient", "R5")
+from fhircraft.fhir.path import parse_fhirpath
+from fhircraft import R5
 
 
 @pytest.fixture
 def patient():
-    return Patient(
+    return R5.Patient(
         gender="male",
         name=[
-            {"use": "official", "family": "Doe", "given": ["John"]},
-            {"use": "nickname", "family": "Smith"},
+            R5.HumanName(use="official", family="Doe", given=["John"]),
+            R5.HumanName(use="nickname", family="Smith"),
         ],
         telecom=[
-            {"system": "phone", "value": "555-0100"},
-            {"system": "fax", "value": "555-0199"},
+            R5.ContactPoint(system="phone", value="555-0100"),
+            R5.ContactPoint(system="fax", value="555-0199"),
         ],
     )
 
@@ -49,7 +48,7 @@ def test_query__accepts_environment_variables(patient):
 
     result = patient.query(
         "Patient.name.where(use = %use).family",
-        {"%use": FHIRPathCollectionItem.wrap("nickname")},
+        use="nickname",
     )
     assert result == ["Smith"]
 
@@ -58,6 +57,44 @@ def test_query__does_not_mutate_model(patient):
     before = patient.model_dump()
     patient.query("Patient.address.line[3]")
     assert patient.model_dump() == before
+
+
+def test_query__initializes_fhir_context_without_output(patient, capsys):
+    patient.id = "patient-1"
+    capsys.readouterr()
+    assert patient.query("%resource.id") == ["patient-1"]
+    assert patient.query("%context.id") == ["patient-1"]
+    assert patient.query("%rootResource.id") == ["patient-1"]
+    assert capsys.readouterr().out == ""
+
+
+def test_query__uses_nearest_and_root_resource_for_contained_resource():
+    patient = R5.Patient(
+        id="outer",
+        contained=[R5.Patient(id="inner", gender="female")],
+        managingOrganization={"reference": "#inner"},  # type: ignore
+    )
+    assert patient.contained
+    contained = patient.contained[0]
+    assert contained.query("%context.id") == ["inner"]
+    assert contained.query("%resource.id") == ["inner"]
+    assert contained.query("%rootResource.id") == ["outer"]
+    assert patient.query("Patient.contained.select(%resource.id)") == ["outer"]
+
+
+def test_query__evaluates_collection_environment_values(patient):
+    assert patient.query("%items.count()", items=[1, 2]) == [2]
+    assert patient.query("%items.count()", items=[]) == [0]
+
+
+def test_query__allows_scalar_variable_named_environment(patient):
+    assert patient.query("%environment", environment="test") == ["test"]
+
+
+def test_patch__uses_resource_environment(patient):
+    patient.id = "patient-1"
+    patient.patch.replace("Patient.gender.where(%resource.id = 'patient-1')", "female")
+    assert patient.gender == "female"
 
 
 # --------------------------------------------------------------------------- #
@@ -81,7 +118,7 @@ def test_patch_add__creates_missing_parents(patient):
 
 
 def test_patch_add__assigns_single_valued_element():
-    patient = Patient()
+    patient = R5.Patient()
     patient.patch.add("Patient.birthDate", "1990-05-15")
     assert patient.query("Patient.birthDate") == ["1990-05-15"]
 

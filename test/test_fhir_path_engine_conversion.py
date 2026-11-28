@@ -42,7 +42,9 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
 )
 from datetime import datetime, date, time
 
-env = dict()
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment.empty()
 
 # ---------------------------
 # Iif()
@@ -51,15 +53,17 @@ env = dict()
 
 def test_iif_returns_empty_if_empty():
     collection = []
-    result = Iif(Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)])).evaluate(FHIRPathCollection(collection), env)
+    result = Iif(
+        Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap(1)])
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
 def test_iif_returns_value_if_criterion_is_true():
     collection = [FHIRPathCollectionItem(value=True)]
-    result = Iif(Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap("return_value")])).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Iif(
+        Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap("return_value")])
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == ["return_value"]
 
 
@@ -75,29 +79,33 @@ def test_iif_returns_value_if_criterion_is_false():
 
 def test_iif_returns_true_if_criterion_is_empty():
     collection = []
-    result = Iif(Empty(), FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Iif(
+        Empty(), FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == [True]
 
 
 def test_iif_returns_value_if_criterion_is_false_and_no_otherwise():
     collection = []
-    result = Iif(Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap("return_value")])).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Iif(
+        Exists(), FHIRPathCollection([FHIRPathCollectionItem.wrap("return_value")])
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
 def test_iif_returns_evaluated_value_if_criterion_is_true():
     collection = [FHIRPathCollectionItem(value=True)]
-    result = Iif(Exists(), Empty(), Exists()).evaluate(FHIRPathCollection(collection), env)
+    result = Iif(Exists(), Empty(), Exists()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [False]
 
 
 def test_iif_returns_evaluated_value_if_criterion_is_false():
     collection = []
-    result = Iif(Exists(), Empty(), Exists()).evaluate(FHIRPathCollection(collection), env)
+    result = Iif(Exists(), Empty(), Exists()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [False]
 
 

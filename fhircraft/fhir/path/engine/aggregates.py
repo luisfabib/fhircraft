@@ -13,7 +13,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollectionItem,
     FHIRPathFunction,
 )
-from fhircraft.fhir.path.utils import _get_expression_context
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 
 
@@ -41,7 +41,7 @@ class Aggregate(FHIRPathFunction):
             self.init = FHIRPathCollectionItem.wrap(init[0]).value
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Performs general-purpose aggregation by evaluating the aggregator expression for each element of the input collection.
@@ -52,21 +52,29 @@ class Aggregate(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
         """
-        context = environment.copy()
+        local_environment = environment.copy()
+        if isinstance(self.init, FHIRPathNode):
+            initial = self.init.evaluate(collection, local_environment).single()
+        else:
+            initial = self.init
+        local_environment.set_contextual("$total", initial)
         for index, item in enumerate(collection):
             # Set up the environment for evaluating the expression
-            context = _get_expression_context(context, item, index)
-            context["$total"] = context.get("$total", self.init if self.init else [])
+            local_environment = local_environment.with_context(item, index)
+
             # Update the total variable for the next iteration
-            context["$total"] = self.expression.single(
-                FHIRPathCollection([item]), environment=context
+            local_environment.set_contextual(
+                "$total",
+                self.expression.evaluate(
+                    FHIRPathCollection([item]), environment=local_environment
+                ).single(),
             )
-        result = context.get("$total")
+        result = local_environment.get("$total")
         if result is None:
             return FHIRPathCollection()
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(result)])
+        return FHIRPathCollection([result])

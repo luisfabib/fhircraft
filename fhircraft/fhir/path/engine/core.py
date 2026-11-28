@@ -10,6 +10,7 @@ from fhircraft.exceptions import (
     FHIRPathWarning,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 from fhircraft.fhir.path.accessors import RootAccessor
 from fhircraft.fhir.path.collection import (
@@ -57,7 +58,10 @@ class FHIRPathNode(ABC):
     """
 
     def trace(
-        self, data: Any, verbose: bool = False, environment: dict | None = None
+        self,
+        data: Any,
+        verbose: bool = False,
+        environment: FHIRPathEnvironment | None = None,
     ) -> List[str]:
         """
         Returns a trace of evaluation steps for debugging purposes.
@@ -90,20 +94,18 @@ class FHIRPathNode(ABC):
             trace_step(f"Created collection with {len(wrapped_data)} items")
 
             if verbose:
-                for i, item in enumerate(wrapped_data):
+                for i, item in enumerate(wrapped_data._items):
                     trace_step(
                         f"  Item {i}: {type(item.value).__name__} = {repr(item.value)[:50]}...",
                         1,
                     )
 
             # Evaluate and trace results
-            result_collection = self.evaluate(
-                wrapped_data, environment=environment or dict()
-            )
+            result_collection = self._evaluate_wrapped(wrapped_data, environment)
             trace_step(f"Evaluation completed: {len(result_collection)} results")
 
             if verbose:
-                for i, item in enumerate(result_collection):
+                for i, item in enumerate(result_collection._items):
                     trace_step(
                         f"  Result {i}: {type(item.value).__name__} = {repr(item.value)[:50]}...",
                         1,
@@ -218,7 +220,7 @@ class FHIRPathNode(ABC):
     def evaluate(
         self,
         collection: FHIRPathCollection,
-        environment: dict,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Evaluates the current object against the provided FHIRPathCollection.
@@ -236,7 +238,10 @@ class FHIRPathNode(ABC):
         raise NotImplementedError()
 
     def single(
-        self, data: Any, default: Any = None, environment: dict | None = None
+        self,
+        data: Any,
+        default: Any = None,
+        environment: FHIRPathEnvironment | None = None,
     ) -> Any:
         """
         Evaluates the FHIRPath expression and returns a single value.
@@ -244,16 +249,15 @@ class FHIRPathNode(ABC):
         Args:
             data: The data to evaluate the FHIRPath expression against.
             default: The default value to return if no matches are found.
-            environment: Optional map of additional variables to include in the evaluation context.
+            environment: Optional FHIRPath environment for the evaluation.
 
         Returns:
             Any: The single matching value.
 
         Raises:
-            FHIRPathException: If more than one value is found.
+            FHIRPathRuntimeError: If more than one value is found.
         """
-
-        collection = self._evaluate_wrapped(data, environment=environment)
+        collection = self._evaluate_wrapped(data, environment)
         values = collection
         if len(values) == 0:
             return default
@@ -265,18 +269,18 @@ class FHIRPathNode(ABC):
                 f"Use values() to retrieve multiple values or first() to get the first one."
             )
 
-    def count(self, data: Any, environment: dict | None = None) -> int:
+    def count(self, data: Any, environment: FHIRPathEnvironment | None = None) -> int:
         """
         Returns the number of values that match the FHIRPath expression.
 
         Args:
             data: The data to evaluate the FHIRPath expression against.
-            environment: Optional map of additional variables to include in the evaluation context.
+            environment: Optional FHIRPath environment for the evaluation.
 
         Returns:
             int: The number of matching values.
         """
-        return len(self._evaluate_wrapped(data, environment=environment))
+        return len(self._evaluate_wrapped(data, environment))
 
     def __init_subclass__(cls, **kwargs):
         """
@@ -297,46 +301,19 @@ class FHIRPathNode(ABC):
         super().__init_subclass__(**kwargs)
 
     def _evaluate_wrapped(
-        self, data: Any, environment: dict | None = None
+        self, data: Any, environment: FHIRPathEnvironment | None = None
     ) -> FHIRPathCollection:
-        # Determine %resource and %rootResource from parent tracking if available
-        resource = data
-        root_resource = data
-        fhir_release = getattr(data, "_fhir_release", None)
 
-        # Check if data has parent tracking attributes (from FHIRBaseModel)
-        if hasattr(data, "_resource") and hasattr(data, "_root_resource"):
-            res = getattr(data, "_resource", None)
-            root = getattr(data, "_root_resource", None)
-
-            # %resource: the immediate parent resource (not just any parent, but a resource type)
-            # If _resource is None, fallback to data itself
-            if res is not None:
-                resource = res
-
-            # %rootResource: the top-level resource
-            if root is not None:
-                root_resource = root
-
-        environment = {
-            "%ucum": FHIRPathCollectionItem.wrap("http://unitsofmeasure.org"),
-            "%context": FHIRPathCollectionItem.wrap(data),
-            "%resource": FHIRPathCollectionItem.wrap(resource),
-            "%rootResource": FHIRPathCollectionItem.wrap(root_resource),
-            "%fhirRelease": FHIRPathCollectionItem.wrap(fhir_release),
-        } | (environment or dict())
-        # Ensure that entrypoint is a list of FHIRPathCollectionItem instances
-        collection = FHIRPathCollection(
-            FHIRPathCollectionItem.wrap(item) for item in ensure_list(data)
+        collection = FHIRPathCollection.wrap(data)
+        context = collection[0] if len(collection) == 1 else list(collection)
+        base_environment = (
+            environment if environment is not None else FHIRPathEnvironment.empty()
         )
-        result = self.evaluate(collection, environment or dict())
-        return (
-            result
-            if isinstance(result, FHIRPathCollection)
-            else FHIRPathCollection(result)
-        )
+        return self.evaluate(collection, base_environment.with_fhir_environment(context))
 
-    def values(self, data: Any, environment: dict | None = None) -> list[Any]:
+    def values(
+        self, data: Any, environment: FHIRPathEnvironment | None = None
+    ) -> list[Any]:
         """Evaluate the expression against raw *data* and return the matching values.
 
         Intended for data that is not a Fhircraft model (dictionaries, JSON).
@@ -398,14 +375,14 @@ class Literal(FHIRPathNode):
     def evaluate(
         self,
         collection: FHIRPathCollection,
-        environment: dict,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Simply returns the input collection.
 
         Args:
             collection (FHIRPathCollection): The collection of values to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The collection containing the literal value.
@@ -458,7 +435,7 @@ class Element(FHIRPathNode):
         self.name = name
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """Navigate to the child element named `self.name` of every input item.
 
@@ -519,7 +496,7 @@ class Invocation(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Performs the evaluation of the Invocation by applying the left-hand side FHIRPath segment on the given collection to obtain a parent collection.
@@ -527,7 +504,7 @@ class Invocation(FHIRPathNode):
 
         Args:
             collection (FHIRPathCollection): The collection on which the evaluation is performed.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The resulting child collection after the evaluation process.
@@ -558,23 +535,23 @@ class Invocation(FHIRPathNode):
 
 class This(FHIRPathNode):
     """
-    A representation of a current element. Used for internal purposes and has no FHIRPath shorthand notation.
+    The current input collection, used internally rather than for FHIRPath `$this`.
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Simply returns the input collection.
 
         Args:
             collection (FHIRPathCollection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             collection (FHIRPathCollection): The output collection.
         """
-        return environment.get("this", collection)
+        return collection
 
     def __str__(self):
         return ""
@@ -602,17 +579,17 @@ class RootElement(FHIRPathNode):
         self.type = type
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Evaluate the input collection to assert that the entries are valid FHIR resources of the given type.
 
         Args:
-            collection (Collection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            collection (FHIRPathCollection): The collection of items to be evaluated.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
-            collection (Collection): The same collection after validation.
+            collection (FHIRPathCollection): The same collection after validation.
         """
         for resource in collection:
             # Check if resource is of valid type
@@ -663,7 +640,7 @@ class TypeSpecifier(FHIRPathNode):
         self.namespace: str | None = namespace
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Evaluate the input collection to assert that the entries are valid FHIR resources of the given type.
@@ -671,11 +648,11 @@ class TypeSpecifier(FHIRPathNode):
         variable `%fhirRelease`. If the variable is not present, it defaults to "R4" and will warn on usage.
 
         Args:
-            collection (Collection): The collection of items to be evaluated.
-            environment (dict): The environment context for the evaluation.
+            collection (FHIRPathCollection): The collection of items to be evaluated.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
-            collection (Collection): The same collection after validation.
+            collection (FHIRPathCollection): The same collection after validation.
         """
         from fhircraft.fhir.resources.datatypes.utils import get_fhir_type
         from fhircraft import SUPPORTED_FHIR_RELEASES

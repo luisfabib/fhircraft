@@ -7,6 +7,7 @@ from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.equality import *
 from fhircraft.fhir.path.engine.literals import *
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     String as FHIRString,
     Integer as FHIRInteger,
@@ -14,7 +15,7 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
     Decimal as FHIRDecimal,
 )
 
-env = dict()
+env = FHIRPathEnvironment.empty()
 
 # -------------
 # Equals
@@ -56,8 +57,12 @@ equals_boolean_logic_cases = (
 @pytest.mark.parametrize("left, right, expected", equals_boolean_logic_cases)
 def test_equals_returns_correct_boolean(left, right, expected):
     result = Equals(
-        FHIRPathCollection([FHIRPathCollectionItem(value=left)] if left is not None else []),
-        FHIRPathCollection([FHIRPathCollectionItem(value=right)] if right is not None else []),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=left)] if left is not None else []
+        ),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=right)] if right is not None else []
+        ),
     ).evaluate(FHIRPathCollection([]), env)
     if isinstance(expected, bool):
         expected = [FHIRPathCollectionItem(value=expected)]
@@ -72,8 +77,12 @@ def test_equals_string_representation():
 @pytest.mark.parametrize("left, right, expected", equals_boolean_logic_cases)
 def test_notequals_returns_correct_boolean(left, right, expected):
     result = NotEquals(
-        FHIRPathCollection([FHIRPathCollectionItem(value=left)] if left is not None else []),
-        FHIRPathCollection([FHIRPathCollectionItem(value=right)] if right is not None else []),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=left)] if left is not None else []
+        ),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=right)] if right is not None else []
+        ),
     ).evaluate(FHIRPathCollection([]), env)
     if isinstance(expected, bool):
         expected = [FHIRPathCollectionItem(value=not expected)]
@@ -136,8 +145,12 @@ equivalent_boolean_logic_cases = (
 @pytest.mark.parametrize("left, right, expected", equivalent_boolean_logic_cases)
 def test_equivalent_returns_correct_boolean(left, right, expected):
     result = Equivalent(
-        FHIRPathCollection([FHIRPathCollectionItem(value=left)] if left is not None else []),
-        FHIRPathCollection([FHIRPathCollectionItem(value=right)] if right is not None else []),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=left)] if left is not None else []
+        ),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=right)] if right is not None else []
+        ),
     ).evaluate(FHIRPathCollection([]), env)
     assert result == [expected]
 
@@ -150,8 +163,12 @@ def test_equivalent_string_representation():
 @pytest.mark.parametrize("left, right, expected", equivalent_boolean_logic_cases)
 def test_notequivalent_returns_correct_boolean(left, right, expected):
     result = NotEquivalent(
-        FHIRPathCollection([FHIRPathCollectionItem(value=left)] if left is not None else []),
-        FHIRPathCollection([FHIRPathCollectionItem(value=right)] if right is not None else []),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=left)] if left is not None else []
+        ),
+        FHIRPathCollection(
+            [FHIRPathCollectionItem(value=right)] if right is not None else []
+        ),
     ).evaluate(FHIRPathCollection([]), env)
     assert result != [FHIRPathCollectionItem(value=expected)]
 

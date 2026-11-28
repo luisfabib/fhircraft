@@ -129,6 +129,7 @@ Execute FHIRPath expressions directly on FHIR resource instances to extract, fil
 # Query patient data with FHIRPath
 family_names = patient.query("Patient.name.family")
 has_phone = patient.query("Patient.telecom.where(system='phone').exists()")[0]
+phone_numbers = patient.query("Patient.telecom.where(system = %kind).value", kind="phone")
 
 # Modify data using FHIRPatch operations addressed by FHIRPath
 patient.patch.replace("Patient.gender", "female")
@@ -197,4 +198,3 @@ Contributions are what make the open source community such an amazing place to l
 This project is distributed under the MIT License. See [LICENSE](https://github.com/luisfabib/fhircraft?tab=MIT-1-ov-file) for more information.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
-

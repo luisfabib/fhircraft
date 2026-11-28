@@ -1,5 +1,7 @@
 """The filtering module contains the object representations of the filtering-category FHIRPath functions."""
 
+from typing import Any
+
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -8,7 +10,7 @@ from fhircraft.fhir.path.engine.core import (
     TypeSpecifier,
 )
 from fhircraft.fhir.path.engine.types import As
-from fhircraft.fhir.path.utils import _get_expression_context
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 __all__ = [
     "Where",
@@ -30,7 +32,7 @@ class Where(FHIRPathFunction):
         self.expression = expression
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns a collection containing only those elements in the input collection for which
@@ -40,17 +42,17 @@ class Where(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection): The output collection.
         """
         expression_collection = [
             self.expression.evaluate(
-                FHIRPathCollection([item]),
-                _get_expression_context(environment, item, index),
+                FHIRPathCollection([value]),
+                environment.with_context(value, index),
             )
-            for index, item in enumerate(collection._items)
+            for index, value in enumerate(collection)
         ]
         checks = [
             bool(collection[0]) if len(collection) > 0 else False
@@ -85,7 +87,9 @@ class Select(FHIRPathFunction):
         self.projection = projection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Evaluates the projection expression for each item in the input collection. The result of each
@@ -97,7 +101,7 @@ class Select(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection): The output collection.
@@ -108,7 +112,7 @@ class Select(FHIRPathFunction):
                 for index, item in enumerate(collection._items)
                 for projected_item in self.projection.evaluate(
                     FHIRPathCollection([item]),
-                    _get_expression_context(environment, item, index),
+                    environment.with_context(item, index),
                 )._items
             ]
         )
@@ -138,7 +142,9 @@ class Repeat(FHIRPathFunction):
         self.projection = projection
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         A version of select that will repeat the projection and add it to the output collection, as
@@ -146,7 +152,7 @@ class Repeat(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection): The output collection.
@@ -159,7 +165,7 @@ class Repeat(FHIRPathFunction):
             for index, item in enumerate(input_collection._items):
                 new_collection = self.projection.evaluate(
                     FHIRPathCollection([item]),
-                    _get_expression_context(environment, item, index),
+                    environment.with_context(item, index),
                 )
                 output_collection.extend(new_collection._items)
                 if len(new_collection) > 0:
@@ -193,7 +199,9 @@ class OfType(FHIRPathFunction):
         self.type = _type
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Returns a collection that contains all items in the input collection that are of the given type
@@ -201,7 +209,7 @@ class OfType(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection): The output collection.

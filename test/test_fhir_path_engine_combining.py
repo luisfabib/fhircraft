@@ -2,6 +2,10 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.path.engine.core import FHIRPathCollectionItem, Element
 from fhircraft.fhir.path.engine.combining import *
 from dataclasses import dataclass
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path import parse_fhirpath
+
+env = FHIRPathEnvironment()
 
 
 @dataclass
@@ -12,8 +16,6 @@ class ComplexItem:
     def __hash__(self):
         return hash((self.id, self.value))
 
-
-env = dict()
 
 # -------------
 # Union
@@ -92,3 +94,14 @@ def test_combine_returns_combined_collection_with_complex_items():
 def test_combine_string_representation():
     expression = Combine(Element("other"))
     assert str(expression) == "combine(other)"
+
+
+def test_combining_functions_evaluate_argument_on_every_invocation():
+    for function in ("combine", "union"):
+        expression = parse_fhirpath(f"items.{function}(%other)")
+        for value in ("first", "second"):
+            result = expression.evaluate(
+                FHIRPathCollection([{"items": ["base"]}]),
+                FHIRPathEnvironment.from_environmental(other=value),
+            )
+            assert set(result) == {"base", value}

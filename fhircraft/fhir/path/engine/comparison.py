@@ -14,6 +14,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollection,
     FHIRPathCollectionItem,
 )
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_and_prepare_collection_values
 
 
@@ -57,7 +58,7 @@ class GreaterThan(FHIRComparisonOperator):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         The greater than operator (>) returns true if the first operand is strictly greater than the second.
@@ -65,7 +66,7 @@ class GreaterThan(FHIRComparisonOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -106,7 +107,7 @@ class LessThan(FHIRComparisonOperator):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         The less than operator (<) returns true if the first operand is strictly less than the second.
@@ -114,7 +115,7 @@ class LessThan(FHIRComparisonOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -155,7 +156,7 @@ class LessEqualThan(FHIRComparisonOperator):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         The less or equal operator (<=) returns true if the first operand is less than or equal to the second.
@@ -163,7 +164,7 @@ class LessEqualThan(FHIRComparisonOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.
@@ -204,7 +205,7 @@ class GreaterEqualThan(FHIRComparisonOperator):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         The greater or equal operator (>=) returns true if the first operand is greater than or equal to the second.
@@ -212,7 +213,7 @@ class GreaterEqualThan(FHIRComparisonOperator):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection.

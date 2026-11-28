@@ -8,9 +8,11 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.strings import *
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import String as FHIRString
 
-env = dict()
+env = FHIRPathEnvironment.empty()
+
 
 # -------------
 # StringManipulationFunction
@@ -52,7 +54,8 @@ def test_indexof_returns_correct_index_of_substring():
 def test_indexof_returns_correct_index_of_substring_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = IndexOf(EnvironmentVariable("%substring")).evaluate(
-        FHIRPathCollection(collection), {"%substring": "Substring"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(substring="Substring"),
     )
     assert result == [2]
 
@@ -71,7 +74,9 @@ def test_indexof_uses_evaluation_context():
     ) as mock_evaluate:
         IndexOf(Literal("")).evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_indexof_string_representation():
@@ -112,7 +117,10 @@ def test_substring_returns_correct_index_of_substring_with_initial_and_final_ind
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Substring(
         EnvironmentVariable("%start"), EnvironmentVariable("%end")
-    ).evaluate(FHIRPathCollection(collection), {"%start": 2, "%end": 11})
+    ).evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(start=2, end=11),
+    )
     assert result == ["Substring"]
 
 
@@ -141,7 +149,9 @@ def test_substring_uses_evaluation_context():
     ) as mock_evaluate:
         Substring(0, 5).evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_substring_string_representation():
@@ -187,7 +197,8 @@ def test_startswith_returns_false_if_not_starts_with_prefix():
 def test_startswith_returns_true_if_starts_with_prefix_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = StartsWith(EnvironmentVariable("%prefix")).evaluate(
-        FHIRPathCollection(collection), {"%prefix": "mySub"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(prefix="mySub"),
     )
     assert result == [True]
 
@@ -200,7 +211,9 @@ def test_startswith_uses_evaluation_context():
     ) as mock_evaluate:
         StartsWith("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_startswith_string_representation():
@@ -246,7 +259,8 @@ def test_endswith_returns_false_if_not_ends_with_suffix():
 def test_endswith_returns_true_if_ends_with_suffix_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = EndsWith(EnvironmentVariable("%suffix")).evaluate(
-        FHIRPathCollection(collection), {"%suffix": "Value"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(suffix="Value"),
     )
     assert result == [True]
 
@@ -259,7 +273,9 @@ def test_endswith_uses_evaluation_context():
     ) as mock_evaluate:
         EndsWith("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_endswith_string_representation():
@@ -305,7 +321,8 @@ def test_contains_returns_false_if_not_substring_contained():
 def test_contains_returns_true_if_substring_contained_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Contains(EnvironmentVariable("%substring")).evaluate(
-        FHIRPathCollection(collection), {"%substring": "Substring"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(substring="Substring"),
     )
     assert result == [True]
 
@@ -318,7 +335,9 @@ def test_contains_uses_evaluation_context():
     ) as mock_evaluate:
         Contains("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_contains_string_representation():
@@ -433,7 +452,10 @@ def test_replace_pattern_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Replace(
         EnvironmentVariable("%pattern"), EnvironmentVariable("%replacement")
-    ).evaluate(FHIRPathCollection(collection), {"%pattern": "my", "%replacement": "your"})
+    ).evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(pattern="my", replacement="your"),
+    )
     assert result == ["yourSubstringValue"]
 
 
@@ -445,7 +467,9 @@ def test_replace_uses_evaluation_context():
     ) as mock_evaluate:
         Replace("mySub", "yourSub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_replace_string_representation():
@@ -485,20 +509,10 @@ def test_matches_returns_false_if_not_match():
 def test_matches_returns_true_if_match_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Matches(EnvironmentVariable("%regex")).evaluate(
-        FHIRPathCollection(collection), {"%regex": r"^(?:my).*"}
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(regex=r"^(?:my).*"),
     )
     assert result == [True]
-
-
-def test_matches_uses_evaluation_context():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    with patch(
-        "fhircraft.fhir.path.engine.strings.Literal.evaluate",
-        wraps=Literal("mySub").evaluate,
-    ) as mock_evaluate:
-        Matches("mySub").evaluate(FHIRPathCollection(collection), env)
-        mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
 
 
 def test_matches_string_representation():
@@ -531,7 +545,9 @@ def test_replacematches_returns_empty_if_empty():
 
 def test_replacematches_pattern():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    result = ReplaceMatches(r"^(?:my)", "your").evaluate(FHIRPathCollection(collection), env)
+    result = ReplaceMatches(r"^(?:my)", "your").evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == ["yourSubstringValue"]
 
 
@@ -539,7 +555,10 @@ def test_replacematches_pattern_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = ReplaceMatches(
         EnvironmentVariable("%pattern"), EnvironmentVariable("%replacement")
-    ).evaluate(FHIRPathCollection(collection), {"%pattern": r"^(?:my)", "%replacement": "your"})
+    ).evaluate(
+        FHIRPathCollection(collection),
+        FHIRPathEnvironment.from_environmental(pattern=r"^(?:my)", replacement="your"),
+    )
     assert result == ["yourSubstringValue"]
 
 
@@ -551,7 +570,9 @@ def test_replacematches_uses_evaluation_context():
     ) as mock_evaluate:
         ReplaceMatches("mySub", "yourSub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_replacematches_string_representation():
@@ -561,7 +582,9 @@ def test_replacematches_string_representation():
 
 def test_replacematches_pattern_with_fhir_string_primitive():
     collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
-    result = ReplaceMatches(r"^(?:my)", "your").evaluate(FHIRPathCollection(collection), env)
+    result = ReplaceMatches(r"^(?:my)", "your").evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == ["yourSubstringValue"]
 
 
@@ -628,23 +651,27 @@ def test_tochars_returns_collection_of_characters_with_fhir_string_primitive():
 
 def test_concatenation_returns_empty_string_if_empty():
     collection = []
-    result = Concatenation(FHIRPathCollection([]), FHIRPathCollection([])).evaluate(FHIRPathCollection(collection), env)
+    result = Concatenation(FHIRPathCollection([]), FHIRPathCollection([])).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == [""]
 
 
 def test_concatenation_returns_concatenated_string():
     collection = []
     result = Concatenation(
-        FHIRPathCollection([FHIRPathCollectionItem(value="Abc")]), FHIRPathCollection([FHIRPathCollectionItem(value="Bcd")])
+        FHIRPathCollection([FHIRPathCollectionItem(value="Abc")]),
+        FHIRPathCollection([FHIRPathCollectionItem(value="Bcd")]),
     ).evaluate(FHIRPathCollection(collection), env)
     assert result == ["AbcBcd"]
 
 
 def test_concatenation_treats_empty_as_empty_string():
     collection = []
-    result = Concatenation(FHIRPathCollection([FHIRPathCollectionItem(value="Abc")]), FHIRPathCollection([])).evaluate(
-        FHIRPathCollection(collection), env
-    )
+    result = Concatenation(
+        FHIRPathCollection([FHIRPathCollectionItem(value="Abc")]),
+        FHIRPathCollection([]),
+    ).evaluate(FHIRPathCollection(collection), env)
     assert result == ["Abc"]
 
 

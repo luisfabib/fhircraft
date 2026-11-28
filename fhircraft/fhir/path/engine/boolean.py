@@ -18,13 +18,14 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 
 def _evaluate_boolean_expressions(
     left: FHIRPathNode | FHIRPathCollection,
     right: FHIRPathNode | FHIRPathCollection,
     collection: FHIRPathCollection,
-    environment: dict,
+    environment: FHIRPathEnvironment,
 ) -> tuple[bool | None, bool | None]:
     """
     Evaluates the boolean values of two FHIRPath expressions or collections within a given context.
@@ -94,14 +95,16 @@ class And(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Returns `True` if both operands evaluate to `True`, `False` if either operand evaluates to `False`, and the empty collection (`[]`) otherwise.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -162,14 +165,16 @@ class Or(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Returns `False` if both operands evaluate to `False`, `True` if either operand evaluates to `True`, and empty (`[]`) otherwise.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -230,14 +235,16 @@ class Xor(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Returns `True` if exactly one of the operands evaluates to `True`, `False` if either both operands evaluate to `True` or both operands evaluate to `False`, and the empty collection (`[]`) otherwise.
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -286,7 +293,9 @@ class Implies(FHIRPathNode):
         self.right = right
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         If the left operand evaluates to `True`, this operator returns the boolean evaluation of the right operand. If the
@@ -295,7 +304,7 @@ class Implies(FHIRPathNode):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
@@ -354,7 +363,9 @@ class Not(FHIRPathFunction):
     """
 
     def evaluate(
-        self, collection: FHIRPathCollection, environment: dict
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
         Returns `True` if the input collection evaluates to `False`, and `False` if it evaluates to `True`. Otherwise, the result is empty (`[]`):
@@ -362,7 +373,7 @@ class Not(FHIRPathFunction):
 
         Args:
             collection (FHIRPathCollection): The input collection.
-            environment (dict): The environment context for the evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
             FHIRPathCollection: The output collection
