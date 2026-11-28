@@ -94,20 +94,18 @@ class FHIRPathNode(ABC):
             trace_step(f"Created collection with {len(wrapped_data)} items")
 
             if verbose:
-                for i, item in enumerate(wrapped_data):
+                for i, item in enumerate(wrapped_data._items):
                     trace_step(
                         f"  Item {i}: {type(item.value).__name__} = {repr(item.value)[:50]}...",
                         1,
                     )
 
             # Evaluate and trace results
-            result_collection = self.evaluate(
-                wrapped_data, environment=environment or FHIRPathEnvironment.empty()
-            )
+            result_collection = self._evaluate_wrapped(wrapped_data, environment)
             trace_step(f"Evaluation completed: {len(result_collection)} results")
 
             if verbose:
-                for i, item in enumerate(result_collection):
+                for i, item in enumerate(result_collection._items):
                     trace_step(
                         f"  Result {i}: {type(item.value).__name__} = {repr(item.value)[:50]}...",
                         1,
@@ -251,19 +249,15 @@ class FHIRPathNode(ABC):
         Args:
             data: The data to evaluate the FHIRPath expression against.
             default: The default value to return if no matches are found.
-            environment: Optional map of additional variables to include in the evaluation context.
+            environment: Optional FHIRPath environment for the evaluation.
 
         Returns:
             Any: The single matching value.
 
         Raises:
-            FHIRPathException: If more than one value is found.
+            FHIRPathRuntimeError: If more than one value is found.
         """
-        environment = environment or FHIRPathEnvironment.empty()
-        collection = self.evaluate(
-            FHIRPathCollection.wrap(data),
-            environment=environment.with_fhir_environment(data),
-        )
+        collection = self._evaluate_wrapped(data, environment)
         values = collection
         if len(values) == 0:
             return default
@@ -281,18 +275,12 @@ class FHIRPathNode(ABC):
 
         Args:
             data: The data to evaluate the FHIRPath expression against.
-            environment: Optional map of additional variables to include in the evaluation context.
+            environment: Optional FHIRPath environment for the evaluation.
 
         Returns:
             int: The number of matching values.
         """
-        environment = environment or FHIRPathEnvironment.empty()
-        return len(
-            self.evaluate(
-                FHIRPathCollection.wrap(data),
-                environment=environment.with_fhir_environment(data),
-            )
-        )
+        return len(self._evaluate_wrapped(data, environment))
 
     def __init_subclass__(cls, **kwargs):
         """
@@ -316,30 +304,12 @@ class FHIRPathNode(ABC):
         self, data: Any, environment: FHIRPathEnvironment | None = None
     ) -> FHIRPathCollection:
 
-        data = [
-            item.value if isinstance(item, FHIRPathCollectionItem) else item
-            for item in ensure_list(data)
-        ]
-
-        # Check if data has parent tracking attributes (from FHIRBaseModel)
-        resource = getattr(data, "_resource", None)
-        root_resource = getattr(data, "_root_resource", None)
-        fhir_release = getattr(data, "_fhir_release", None)
-
-        environment = environment or FHIRPathEnvironment.empty()
-        environment.update_environmental(
-            ucum="http://unitsofmeasure.org",
-            context=data,
-            resource=resource or environment.get(f"%resource", None),
-            rootResource=root_resource or environment.get(f"%rootResource", None),
-            fhirRelease=fhir_release or environment.get(f"%fhirRelease", None),
+        collection = FHIRPathCollection.wrap(data)
+        context = collection[0] if len(collection) == 1 else list(collection)
+        base_environment = (
+            environment if environment is not None else FHIRPathEnvironment.empty()
         )
-        print("Evaluating with environment", environment)
-        # Ensure that entrypoint is a list of FHIRPathCollectionItem instances
-        collection = FHIRPathCollection(
-            FHIRPathCollectionItem.wrap(item) for item in data
-        )
-        return self.evaluate(collection, environment)
+        return self.evaluate(collection, base_environment.with_fhir_environment(context))
 
     def values(
         self, data: Any, environment: FHIRPathEnvironment | None = None
@@ -348,8 +318,7 @@ class FHIRPathNode(ABC):
 
         Intended for data that is not a Fhircraft model (dictionaries, JSON).
         """
-        environment = environment or FHIRPathEnvironment.empty()
-        return list(self.evaluate(data, environment.with_fhir_environment(data)))
+        return list(self._evaluate_wrapped(data, environment))
 
     def _invoke(self, invocation: "FHIRPathNode") -> "FHIRPathNode":
         """

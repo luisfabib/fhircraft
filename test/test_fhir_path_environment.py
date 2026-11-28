@@ -163,6 +163,43 @@ def test_get_contextual__raises_FHIRPathEvaluationError_when_missing():
         env.get("$missing")
 
 
+def test_missing_variable_error_does_not_expose_values():
+    env = FHIRPathEnvironment.from_environmental(resource={"secret": "sensitive-data"})
+    env.set_contextual("this", "context-secret")
+    with pytest.raises(FHIRPathEvaluationError) as error:
+        env.get("%missing")
+    assert "%missing" in str(error.value)
+    assert "sensitive-data" not in str(error.value)
+    with pytest.raises(FHIRPathEvaluationError) as error:
+        env.get("$missing")
+    assert "$missing" in str(error.value)
+    assert "context-secret" not in str(error.value)
+
+
+def test_update_environmental_skip_if_present_normalizes_names():
+    env = FHIRPathEnvironment.from_environmental(foo="original")
+    env.update_environmental(skip_if_present=True, foo="replacement", bar="new")
+    assert env.get("%foo") == "original"
+    assert env.get("%bar") == "new"
+
+
+def test_with_fhir_environment_preserves_explicit_values():
+    env = FHIRPathEnvironment.from_environmental(fhirRelease="R5", resource="provided")
+    result = env.with_fhir_environment("primitive")
+    assert result.get("%fhirRelease") == "R5"
+    assert result.get("%resource") == "provided"
+    assert "%context" not in env
+
+
+def test_with_fhir_environment_preserves_explicit_none_and_normalized_names():
+    env = FHIRPathEnvironment.from_environmental(resource=None, ucum=None)
+    env.update_environmental(skip_if_present=True, **{"%resource": "replacement"})
+    result = env.with_fhir_environment({"resourceType": "Patient", "id": "p"})
+    assert result.get("%resource") is None
+    assert result.get("%ucum") is None
+    assert result.get("%rootResource")["id"] == "p"
+
+
 # ---------------------------------------------------------------------------
 # update_environmental / update_contextual
 # ---------------------------------------------------------------------------

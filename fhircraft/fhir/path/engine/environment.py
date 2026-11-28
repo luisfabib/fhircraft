@@ -54,11 +54,11 @@ class FHIRPathVariable(FHIRPathNode):
             collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
         """
         value = environment.get(self.variable)
-        if value is None or value == []:
-            return FHIRPathCollection([])
+        if value is None:
+            return FHIRPathCollection()
         if isinstance(value, FHIRPathCollection):
             return value
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
+        return FHIRPathCollection.wrap(value)
 
 
 class EnvironmentVariable(FHIRPathVariable):
@@ -95,8 +95,8 @@ class ContextualVariable(FHIRPathNode):
             collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
         """
         value = environment.get(self.variable)
-        if value is None or value == []:
-            return FHIRPathCollection([])
+        if value is None:
+            return FHIRPathCollection()
         if isinstance(value, FHIRPathCollection):
             return value
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
@@ -139,6 +139,8 @@ class ContextualThis(ContextualVariable):
         """
         try:
             value = environment.get(self.variable)
+            if value is None:
+                return FHIRPathCollection()
             if isinstance(value, FHIRPathCollection):
                 return value
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])

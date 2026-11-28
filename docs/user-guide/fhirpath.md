@@ -108,13 +108,7 @@ patient_dict = {
 name_expr = parse_fhirpath("name.family") # (2)!
 
 # Evaluate against the dictionary data
-from fhircraft.fhir.path.collection import FHIRPathCollection
-from fhircraft.fhir.path.environment import FHIRPathEnvironment
-
-family_names = name_expr.evaluate(
-    FHIRPathCollection([patient_dict]),
-    FHIRPathEnvironment.empty().with_fhir_environment(patient_dict),
-) # (3)!
+family_names = name_expr.values(patient_dict) # (3)!
 assert family_names == ["Johnson"]
 ```
 
@@ -122,8 +116,10 @@ assert family_names == ["Johnson"]
 2. This parses the FHIRPath expression once and creates a reusable expression object.
 3. This evaluates the parsed expression against the dictionary data.
 The low-level `evaluate()` interface takes a `FHIRPathCollection` and a
-`FHIRPathEnvironment`. Currently, `values()` does not wrap raw dictionaries
-before evaluation; use `evaluate()` as shown above for dictionary data.
+`FHIRPathEnvironment`. The convenience methods `values()`, `single()`, and
+`count()` wrap raw input and initialize the FHIR environment automatically.
+For a dictionary with a `resourceType` key, `%resource` and `%rootResource`
+refer to that dictionary.
 
 ## Evaluating Expressions
 
@@ -277,7 +273,7 @@ print(patient.query("%fhirRelease").single()) # (5)!
 #> R5
 ```
 
-1. This accesses the current evaluation context (the patient).
+1. This accesses the current evaluation context (the name).
 2. This accesses the current resource being evaluated.
 3. This accesses the root resource in the evaluation hierarchy.
 4. This accesses the official UCUM units system URL.
@@ -290,20 +286,11 @@ Starting a new evaluation on a contained resource makes that resource
 `%resource` and its outer resource `%rootResource`. For element invariants,
 `%context` is the particular element being validated.
 
-!!! warning "Current model query and patch limitation"
-
-    The current `model.query()` and `model.patch` entry points initialize
-    `%context` as a list containing the model and do not infer `%resource` or
-    `%rootResource`. For expressions that need the resource variables, pass
-    them explicitly as keyword arguments, or evaluate a parsed expression with
-    `FHIRPathEnvironment.empty().with_fhir_environment(model)`. The parsed
-    expression's `single(model)` also initializes FHIR context from the model.
-
 ### Custom Environment Variables
 
-Pass custom environment variables as keyword arguments to `query()` or a
-patch operation. The keyword name is written without `%`; the expression
-uses the corresponding `%`-prefixed name.
+Pass custom environment variables as keyword arguments to `query()` or a patch operation. The keyword name is written without `%`; the expression uses the corresponding `%`-prefixed name. List-valued variables are FHIRPath collections. Explicitly supplied standard
+variables take precedence over inferred defaults; supplying `None` represents
+an empty value.
 
 ```python
 patient = fhir.Patient(name=[

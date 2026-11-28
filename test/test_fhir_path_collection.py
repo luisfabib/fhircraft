@@ -151,6 +151,17 @@ def test_collection__behaves_as_list(named_patient):
     assert all(isinstance(item, FHIRPathCollectionItem) for item in result._items)
 
 
+def test_collection__copy_preserves_values_and_targets(named_patient):
+    original = select(named_patient, "name")
+    copied = FHIRPathCollection(original)
+    assert list(copied) == list(original)
+    assert copied.first() is original.first()
+    assert copied.targets == original.targets
+    copied.append(HumanName(family="Other"))
+    assert len(original) == 2
+    assert len(copied) == 3
+
+
 def test_collection__indexing(named_patient):
     result = select(named_patient, "name")
     first_item = result[0]

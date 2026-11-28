@@ -44,6 +44,17 @@ def test_env_variable_returns_value():
     assert result == value
 
 
+def test_env_variable_preserves_collection_provenance():
+    items = FHIRPathCollection([FHIRPathCollectionItem(value="one")])
+    environment = FHIRPathEnvironment.from_environmental(variable=items)
+    assert EnvironmentVariable("%variable").evaluate(FHIRPathCollection(), environment) is items
+
+
+def test_contextual_this_keeps_list_valued_item_as_one_item():
+    environment = FHIRPathEnvironment.empty().with_context([1, 2], 0)
+    assert ContextualThis().evaluate(FHIRPathCollection(), environment) == [[1, 2]]
+
+
 def test_env_variable_raises_error_out_of_context():
     collection = [FHIRPathCollectionItem(value="another-value")]
     with pytest.raises(FHIRPathEvaluationError):

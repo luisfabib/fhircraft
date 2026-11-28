@@ -40,14 +40,14 @@ class FHIRPathEnvironment:
             if value is not PydanticUndefined:
                 return value
             raise FHIRPathEvaluationError(
-                f"FHIRPath environment variable '{key}' not found in current environment: {self._environmental}"
+                f"FHIRPath environment variable '{key}' not found in current environment"
             )
         elif key.startswith(FHIRPATH_CONTEXT_PREFIX):
             value = self._contextual.get(key, default)
             if value is not PydanticUndefined:
                 return value
             raise FHIRPathEvaluationError(
-                f"FHIRPath context variable '{key}' not found in current environment: {self._contextual}"
+                f"FHIRPath context variable '{key}' not found in current environment"
             )
         else:
             raise FHIRPathEvaluationError(
@@ -83,7 +83,12 @@ class FHIRPathEnvironment:
     ) -> None:
         """Update multiple environmental variables at once."""
         for key, value in variables.items():
-            if skip_if_present and key in self._environmental:
+            normalized_key = (
+                key
+                if key.startswith(FHIRPATH_ENV_PREFIX)
+                else f"{FHIRPATH_ENV_PREFIX}{key}"
+            )
+            if skip_if_present and normalized_key in self._environmental:
                 continue
             self.set_environmental(key, value)
 
@@ -123,10 +128,14 @@ class FHIRPathEnvironment:
         resource = getattr(item, "_resource", None)
         root_resource = getattr(item, "_root_resource", None)
         fhir_release = getattr(item, "_fhir_release", None)
+        if isinstance(item, dict) and item.get("resourceType"):
+            resource = item
+            root_resource = item
 
         # Create shallow copy of dicts, modify contextual
         new_env = self.copy()
         new_env.update_environmental(
+            skip_if_present=True,
             ucum="http://unitsofmeasure.org",
             context=item,
             resource=resource,

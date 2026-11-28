@@ -41,8 +41,9 @@ class FHIRPatch:
         *,
         must_exist: bool = False,
     ) -> "FHIRPatch":
+        variables = environment_variables if environment_variables is not None else {}
         environment = self._model._generate_fhirpath_environment()
-        environment.update_environmental(**(environment_variables or {}))
+        environment.update_environmental(**variables)
 
         collection = parse_fhirpath(expression)._evaluate_wrapped(
             self._model, environment

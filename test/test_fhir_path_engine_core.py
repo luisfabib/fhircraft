@@ -30,8 +30,37 @@ from fhircraft.fhir.path.engine.core import (
 from fhircraft.fhir.resources.datatypes.R5 import core, complex, primitive
 
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path import parse_fhirpath
 
 env = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
+
+
+def test_values_wraps_raw_dictionary():
+    assert parse_fhirpath("name.family").values({"name": [{"family": "Smith"}]}) == ["Smith"]
+
+
+def test_values_infers_raw_resource_and_preserves_caller_environment():
+    resource = {"resourceType": "Patient", "id": "p"}
+    environment = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
+    assert parse_fhirpath("%resource.id").values(resource, environment) == ["p"]
+    assert parse_fhirpath("%rootResource.id").values(resource, environment) == ["p"]
+    assert parse_fhirpath("%fhirRelease").values(resource, environment) == ["R5"]
+    assert list(environment) == ["%fhirRelease"]
+
+
+def test_trace_initializes_context_and_handles_verbose_values():
+    trace = parse_fhirpath("%resource.id").trace(
+        {"resourceType": "Patient", "id": "p"}, verbose=True
+    )
+    assert any("Evaluation completed: 1 results" in message for message in trace)
+    assert not any("ERROR during evaluation" in message for message in trace)
+
+
+def test_single_accepts_collection_and_preserves_explicit_release():
+    assert parse_fhirpath("count()").single(FHIRPathCollection([1, 2])) == 2
+    assert parse_fhirpath("%fhirRelease").single(
+        "value", environment=FHIRPathEnvironment.from_environmental(fhirRelease="R5")
+    ) == "R5"
 
 
 class MockName(BaseModel):

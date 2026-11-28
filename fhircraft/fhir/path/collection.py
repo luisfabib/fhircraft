@@ -100,12 +100,12 @@ class FHIRPathCollection(list[Any]):
     ) -> None:
         if isinstance(items, FHIRPathCollection):
             self._items = items._items
-            self._targets = items._targets
+            self._targets = items._targets if targets is None else tuple(targets)
         else:
             wrapped_items = tuple(FHIRPathCollectionItem.wrap(item) for item in items)
-            super().__init__(item.value for item in wrapped_items)
             self._items = wrapped_items
             self._targets = None if targets is None else tuple(targets)
+        super().__init__(item.value for item in self._items)
 
     @classmethod
     def wrap(cls, items: Any) -> "FHIRPathCollection":

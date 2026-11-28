@@ -58,14 +58,15 @@ class Aggregate(FHIRPathFunction):
             FHIRPathCollection: The output collection.
         """
         local_environment = environment.copy()
+        if isinstance(self.init, FHIRPathNode):
+            initial = self.init.evaluate(collection, local_environment).single()
+        else:
+            initial = self.init
+        local_environment.set_contextual("$total", initial)
         for index, item in enumerate(collection):
             # Set up the environment for evaluating the expression
             local_environment = local_environment.with_context(item, index)
 
-            local_environment.set_contextual(
-                "$total",
-                local_environment.get("$total", self.init if self.init else []),
-            )
             # Update the total variable for the next iteration
             local_environment.set_contextual(
                 "$total",

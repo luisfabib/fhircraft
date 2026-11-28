@@ -26,7 +26,7 @@ class FHIRPathMixin:
 
         Args:
             expression: FHIRPath expression to evaluate.
-            environment_variables:
+            environment_variables: FHIRPath environment variables passed by name, without their ``%`` prefixes.
 
         Returns:
             The values matched by the expression; empty list if there are none.
