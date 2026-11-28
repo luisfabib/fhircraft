@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ----------------- 
 
+## Unreleased
+
+### Added
+
+* Added `FHIRPathEnvironment` to manage environmental (`%`) and contextual (`$`) variables for FHIRPath evaluation.
+
+### Changed
+
+* `model.query()` and `model.patch` operations now accept environment variables as keyword arguments, such as `use="official"` for `%use`, instead of an `environment` dictionary.
+* Low-level FHIRPath evaluation uses `FHIRPathEnvironment` instead of a plain environment dictionary. Traversal preserves the original resource and context while contextual variables track each iteration.
+* Renamed the Python attribute `AuditEventEntity.query` to `query_` in R4, R4B, and R5 to avoid a collision with the FHIRPath `query()` method; its FHIR JSON alias remains `query`.
+
+### Fixed
+
+* Corrected FHIRPath type filtering within nested iteration and the context used for element invariant validation.
+
 ## v0.9.0 - 2026-09-06
 
 [GitHub Release](https://github.com/luisfabib/fhircraft/releases/tag/0.9.0) | [Full Changelog](https://github.com/luisfabib/fhircraft/compare/0.8.2...0.9.0)
