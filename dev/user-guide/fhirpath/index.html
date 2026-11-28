@@ -3303,11 +3303,15 @@
 <ol>
 <li>This works with raw dictionary data that matches FHIR structure.</li>
 <li>This parses the FHIRPath expression once and creates a reusable expression object.</li>
-<li>This evaluates the parsed expression against the dictionary data.</li>
-<li>This reuses the same parsed expression for multiple data items, improving performance.</li>
+<li>This evaluates the parsed expression against the dictionary data.
+The low-level <code>evaluate()</code> interface takes a <code>FHIRPathCollection</code> and a
+<code>FHIRPathEnvironment</code>. The convenience methods <code>values()</code>, <code>single()</code>, and
+<code>count()</code> wrap raw input and initialize the FHIR environment automatically.
+For a dictionary with a <code>resourceType</code> key, <code>%resource</code> and <code>%rootResource</code>
+refer to that dictionary.</li>
 </ol>
 <h2 id="evaluating-expressions">Evaluating Expressions<a class="headerlink" href="#evaluating-expressions" title="Permanent link">&para;</a></h2>
-<p>Healthcare data often contains fields with variable cardinality: a query may match no values, one value, or many. Call <code>model.query(expression, environment=None)</code> to evaluate an expression without modifying the model. It returns a <code>FHIRPathCollection</code>: a list-like result whose items are the matched values themselves, not wrapper objects. It compares and behaves like a regular Python list, so you can iterate over it, index it, slice it, or pass it to code that expects a list.</p>
+<p>Healthcare data often contains fields with variable cardinality: a query may match no values, one value, or many. Call <code>model.query(expression, **environment_variables)</code> to evaluate an expression without modifying the model. It returns a <code>FHIRPathCollection</code>: a list-like result whose items are the matched values themselves, not wrapper objects. It compares and behaves like a regular Python list, so you can iterate over it, index it, slice it, or pass it to code that expects a list.</p>
 <table>
 <thead>
 <tr>
@@ -3318,7 +3322,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>model.query(expression, environment=None)</code></td>
+<td><code>model.query(expression, **environment_variables)</code></td>
 <td>Get all values matching an expression</td>
 <td><code>FHIRPathCollection</code> (a list of values)</td>
 </tr>
@@ -3464,7 +3468,6 @@
 <p>FHIRPath supports <a href="https://hl7.org/fhirpath/N1/#environment-variables"><span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg></span> Environment Variables</a> that provide context during expression evaluation. Environment variables are prefixed with <code>%</code> and usually contain metadata or information from outside the evaluation context.</p>
 <h3 id="available-environment-variables">Available Environment Variables<a class="headerlink" href="#available-environment-variables" title="Permanent link">&para;</a></h3>
 <p>Fhircraft automatically provides several standard environment variables that give you access to contextual or external information during FHIRPath expression evaluation. These variables follow the FHIRPath specification and provide access to the current evaluation context, resource hierarchy, and system constants.</p>
-<p>Fhircraft automatically provides these environment variables in all FHIRPath evaluations that involve Fhircraft models (i.e. no unstructured dictionaries):</p>
 <table>
 <thead>
 <tr>
@@ -3476,17 +3479,17 @@
 <tbody>
 <tr>
 <td><code>%context</code></td>
-<td>The current node being evaluated in the expression</td>
-<td><code>CodeableConcept</code></td>
+<td>The original node on which the expression is evaluated</td>
+<td><code>HumanName</code></td>
 </tr>
 <tr>
 <td><code>%resource</code></td>
-<td>The current resource being evaluated</td>
+<td>The resource containing the original context, or the context itself if it is a resource</td>
 <td><code>Patient</code></td>
 </tr>
 <tr>
 <td><code>%rootResource</code></td>
-<td>The root resource in the evaluation hierarchy (typically same as <code>%resource</code> for simple queries)</td>
+<td>The root resource in the hierarchy (usually the same as <code>%resource</code>)</td>
 <td><code>Bundle</code></td>
 </tr>
 <tr>
@@ -3501,7 +3504,7 @@
 </tr>
 <tr>
 <td><code>%terminologyService</code></td>
-<td>An optional terminology service instance used by <code>memberOf()</code>, <code>subsumes()</code>, and <code>subsumedBy()</code></td>
+<td>An optional caller-supplied terminology service used by <code>memberOf()</code>, <code>subsumes()</code>, and <code>subsumedBy()</code></td>
 <td><em>(implementation object)</em></td>
 </tr>
 </tbody>
@@ -3528,26 +3531,49 @@
 </span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="c1">#&gt; R5</span>
 </span></code></pre></div>
 <ol>
-<li>This accesses the current evaluation context (the patient).</li>
+<li>This accesses the current evaluation context (the name).</li>
 <li>This accesses the current resource being evaluated.</li>
 <li>This accesses the root resource in the evaluation hierarchy.</li>
 <li>This accesses the official UCUM units system URL.</li>
 <li>This accesses the FHIR Release label of the patient resource.</li>
 </ol>
+<p>During a single evaluation, <code>%context</code>, <code>%resource</code>, and <code>%rootResource</code> stay
+fixed as the expression traverses children, including contained resources.
+Collection functions instead change <code>$this</code> and <code>$index</code> for their current item.
+Starting a new evaluation on a contained resource makes that resource
+<code>%resource</code> and its outer resource <code>%rootResource</code>. For element invariants,
+<code>%context</code> is the particular element being validated.</p>
 <h3 id="custom-environment-variables">Custom Environment Variables<a class="headerlink" href="#custom-environment-variables" title="Permanent link">&para;</a></h3>
-<p>You can define custom environment variables to pass additional context into your FHIRPath expressions. This is particularly useful when working with implementation guides that require specific variables for resource validation or when implementing packages with modular environment variables. Use the <code>environment</code> argument to pass custom variables or override built-in ones.</p>
-<p>For example, if working with a US-specific profile that requires a <code>%usZip</code> variable 
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">expr</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">expression</span><span class="o">=</span><span class="s2">"Patient.address.where(postalCode.matches(</span><span class="si">%u</span><span class="s2">sZip))"</span><span class="p">,</span> <span class="c1"># (1)!</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">environment</span><span class="o">=</span><span class="p">{</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>        <span class="s2">"</span><span class="si">%u</span><span class="s2">sZip"</span><span class="p">:</span> <span class="s2">"[0-9]</span><span class="si">{5}</span><span class="s2">(-[0-9]</span><span class="si">{4}</span><span class="s2">){0,1}"</span>  <span class="c1"># (2)!</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="p">}</span>  
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">)</span> 
-</span></code></pre></div></p>
-<ol>
-<li>This uses the custom environment variable in the expression.</li>
-<li>This defines custom environment variables with specific values.</li>
-</ol>
+<p>Pass custom environment variables as keyword arguments to <code>query()</code> or a patch operation. The keyword name is written without <code>%</code>; the expression uses the corresponding <code>%</code>-prefixed name. List-valued variables are FHIRPath collections. Explicitly supplied standard
+variables take precedence over inferred defaults; supplying <code>None</code> represents
+an empty value.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="p">{</span><span class="s2">"use"</span><span class="p">:</span> <span class="s2">"official"</span><span class="p">,</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Johnson"</span><span class="p">},</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="p">{</span><span class="s2">"use"</span><span class="p">:</span> <span class="s2">"nickname"</span><span class="p">,</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">},</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">])</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="k">assert</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where(use = %myUse).family"</span><span class="p">,</span> <span class="n">myUse</span><span class="o">=</span><span class="s2">"nickname"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Smith"</span><span class="p">]</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">patient</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="s2">"Patient.name.where(use = %myUse).family"</span><span class="p">,</span> <span class="s2">"Jones"</span><span class="p">,</span> <span class="n">myUse</span><span class="o">=</span><span class="s2">"nickname"</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="k">assert</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where(use = 'nickname').family"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Jones"</span><span class="p">]</span>
+</span></code></pre></div>
+<p>For low-level evaluation, create a <code>FHIRPathEnvironment</code> and pass it to
+<code>evaluate()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.collection</span><span class="w"> </span><span class="kn">import</span> <span class="n">FHIRPathCollection</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.environment</span><span class="w"> </span><span class="kn">import</span> <span class="n">FHIRPathEnvironment</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">env</span> <span class="o">=</span> <span class="n">FHIRPathEnvironment</span><span class="o">.</span><span class="n">from_environmental</span><span class="p">(</span><span class="n">myUse</span><span class="o">=</span><span class="s2">"official"</span><span class="p">)</span><span class="o">.</span><span class="n">with_fhir_environment</span><span class="p">(</span><span class="n">patient</span><span class="p">)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">result</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"name.where(use = %myUse).family"</span><span class="p">)</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">FHIRPathCollection</span><span class="p">([</span><span class="n">patient</span><span class="p">]),</span> <span class="n">env</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">assert</span> <span class="n">result</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Johnson"</span><span class="p">]</span>
+</span></code></pre></div>
+<p><code>set_environmental()</code> and <code>set_contextual()</code> accept names with or without
+their prefixes; <code>get()</code> requires the <code>%</code> or <code>$</code> prefix. <code>copy()</code> and
+<code>with_context()</code> return shallow copies, so their variable dictionaries are
+independent but referenced values are shared. Direct engine evaluation expects
+a <code>FHIRPathEnvironment</code>, not a plain dictionary.</p>
 <h2 id="contextual-variables">Contextual Variables<a class="headerlink" href="#contextual-variables" title="Permanent link">&para;</a></h2>
 <p>FHIRPath provides contextual variables that give you access to the current evaluation state during collection iteration. These variables start with <code>$</code> and are automatically managed by the FHIRPath engine as it processes collections and filters.They become particularly useful when working with collection functions like <code>where()</code>, <code>select()</code>, or <code>repeat()</code>.</p>
 <div class="admonition tip">
@@ -3588,19 +3614,19 @@
 <div class="admonition example">
 <p class="admonition-title">Using <code>$this</code> in Collection Filtering</p>
 <p>The <code>$this</code> variable refers to the current item when iterating through collections:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">name</span><span class="o">=</span><span class="p">[</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"John"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"official"</span><span class="p">},</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Johnny"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"nickname"</span><span class="p">},</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"J"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"usual"</span><span class="p">}</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="p">]</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">)</span> <span class="c1"># (1)!</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># Filter names using $this to reference the current name object</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="n">official_names</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where($this.use = 'official')"</span><span class="p">)</span> <span class="c1"># (2)!</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="c1"># Use $this for complex conditions</span>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">short_nicknames</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where($this.use = 'nickname' and $this.given.length() &lt;= 2)"</span><span class="p">)</span> <span class="c1"># (3)!</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="n">name</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"John"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"official"</span><span class="p">},</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Johnny"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"nickname"</span><span class="p">},</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>        <span class="p">{</span><span class="s2">"given"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"J"</span><span class="p">],</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"Smith"</span><span class="p">,</span> <span class="s2">"use"</span><span class="p">:</span> <span class="s2">"usual"</span><span class="p">}</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="p">]</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">)</span> <span class="c1"># (1)!</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># Filter names using $this to reference the current name object</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">official_names</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where($this.use = 'official')"</span><span class="p">)</span> <span class="c1"># (2)!</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="c1"># Use $this for complex conditions</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="n">short_nicknames</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.where($this.use = 'nickname' and $this.given.length() &lt;= 2)"</span><span class="p">)</span> <span class="c1"># (3)!</span>
 </span></code></pre></div>
 <ol>
 <li>This creates a patient with multiple name entries using different use codes.</li>
@@ -3611,19 +3637,19 @@
 <div class="admonition example">
 <p class="admonition-title">Using <code>$index</code> for Position-Based Logic</p>
 <p>The <code>$index</code> variable provides the zero-based position of the current item:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="n">telecom</span><span class="o">=</span><span class="p">[</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"phone"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"555-0123"</span><span class="p">},</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"email"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"john@example.com"</span><span class="p">},</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"phone"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"555-0456"</span><span class="p">}</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="p">]</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">)</span> <span class="c1"># (1)!</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># Get the first contact method using index</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">first_contact</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.telecom.where($index = 0)"</span><span class="p">)</span> <span class="c1"># (2)!</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="c1"># Get even-positioned items (0, 2, 4, etc.)</span>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="n">even_contacts</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.telecom.where($index mod 2 = 0)"</span><span class="p">)</span> <span class="c1"># (3)!</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="n">telecom</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"phone"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"555-0123"</span><span class="p">},</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"email"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"john@example.com"</span><span class="p">},</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>        <span class="p">{</span><span class="s2">"system"</span><span class="p">:</span> <span class="s2">"phone"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"555-0456"</span><span class="p">}</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="p">]</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">)</span> <span class="c1"># (1)!</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="c1"># Get the first contact method using index</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="n">first_contact</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.telecom.where($index = 0)"</span><span class="p">)</span> <span class="c1"># (2)!</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="c1"># Get even-positioned items (0, 2, 4, etc.)</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="n">even_contacts</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.telecom.where($index mod 2 = 0)"</span><span class="p">)</span> <span class="c1"># (3)!</span>
 </span></code></pre></div>
 <ol>
 <li>This creates a patient with multiple contact methods.</li>
@@ -3634,21 +3660,24 @@
 <div class="admonition example">
 <p class="admonition-title">Using <code>$total</code> in Aggregate Functions</p>
 <p>The <code>$total</code> variable is an accumulator used within the <code>aggregate()</code> function to build up results:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_fhirpath</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># Sum all values using $total as accumulator</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">total_sum</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate($this + $total, 0)"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">numbers</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (1)!</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">assert</span> <span class="n">total_sum</span> <span class="o">==</span> <span class="mi">15</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="c1"># Find minimum value using $total for comparison</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="n">min_value</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate(iif($total.empty(), $this, iif($this &lt; $total, $this, $total)))"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">numbers</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (2)!</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="k">assert</span> <span class="n">min_value</span> <span class="o">==</span> <span class="mi">1</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="c1"># Calculate average using $total accumulation</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="n">avg_calc</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate($total + $this, 0)"</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">numbers</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># (3)!</span>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="n">average</span> <span class="o">=</span> <span class="n">avg_calc</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">numbers</span><span class="p">)</span>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="k">assert</span> <span class="n">average</span> <span class="o">==</span> <span class="mf">3.0</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_fhirpath</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.collection</span><span class="w"> </span><span class="kn">import</span> <span class="n">FHIRPathCollection</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.environment</span><span class="w"> </span><span class="kn">import</span> <span class="n">FHIRPathEnvironment</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="c1"># Sum all values using $total as accumulator</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">numbers</span> <span class="o">=</span> <span class="n">FHIRPathCollection</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">env</span> <span class="o">=</span> <span class="n">FHIRPathEnvironment</span><span class="o">.</span><span class="n">empty</span><span class="p">()</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="n">total_sum</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate($this + $total, 0)"</span><span class="p">)</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">numbers</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span><span class="o">.</span><span class="n">single</span><span class="p">()</span> <span class="c1"># (1)!</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="k">assert</span> <span class="n">total_sum</span> <span class="o">==</span> <span class="mi">15</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="c1"># Find minimum value using $total for comparison</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="n">min_value</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate(iif($total.empty(), $this, iif($this &lt; $total, $this, $total)))"</span><span class="p">)</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">numbers</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span><span class="o">.</span><span class="n">single</span><span class="p">()</span> <span class="c1"># (2)!</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="k">assert</span> <span class="n">min_value</span> <span class="o">==</span> <span class="mi">1</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="c1"># Calculate average using $total accumulation</span>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="n">avg_calc</span> <span class="o">=</span> <span class="n">parse_fhirpath</span><span class="p">(</span><span class="s2">"aggregate($total + $this, 0)"</span><span class="p">)</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">numbers</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span><span class="o">.</span><span class="n">single</span><span class="p">()</span>  <span class="c1"># (3)!</span>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="n">average</span> <span class="o">=</span> <span class="n">avg_calc</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">numbers</span><span class="p">)</span>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="k">assert</span> <span class="n">average</span> <span class="o">==</span> <span class="mf">3.0</span>
 </span></code></pre></div>
 <ol>
 <li>This accumulates a sum, starting $total at 0 and adding each $this value to it.</li>
@@ -3705,20 +3734,20 @@
 <p>Some of these literal types support FHIRPath-specific aritmethical and comparison operations that aren't available in standard FHIR types, such as unit conversion between quantities with compatible UCUM units and partial dates/times.</p>
 <div class="admonition example">
 <p class="admonition-title">FHIRPath specific type operations</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.engine.literals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Quantity</span><span class="p">,</span> <span class="n">Date</span><span class="p">,</span> <span class="n">DateTime</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1"># FHIRPath Quantity with unit conversion</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">bp_systolic</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><span class="mi">120000</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">bp_kpa</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><span class="mi">120</span><span class="p">,</span> <span class="s2">"kPa"</span><span class="p">)</span> 
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># FHIRPath handles unit conversion automatically</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">bp_systolic</span> <span class="o">==</span> <span class="n">bp_kpa</span><span class="p">)</span>  <span class="c1"># (1)!</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="c1">#&gt; True</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="c1"># FHIRPath Date with partial precision</span>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="n">partial_date</span> <span class="o">=</span> <span class="n">Date</span><span class="p">(</span><span class="s2">"@2023-03"</span><span class="p">)</span>  <span class="c1"># (2)!</span>
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Year: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">year</span><span class="si">}</span><span class="s2">, Month: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">month</span><span class="si">}</span><span class="s2">, Day: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">day</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="c1">#&gt; Year: 2023, Month: 3, Day: None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.path.engine.literals</span><span class="w"> </span><span class="kn">import</span> <span class="n">Quantity</span><span class="p">,</span> <span class="n">Date</span><span class="p">,</span> <span class="n">DateTime</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1"># FHIRPath Quantity with unit conversion</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">bp_systolic</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><span class="mi">120000</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">bp_kpa</span> <span class="o">=</span> <span class="n">Quantity</span><span class="p">(</span><span class="mi">120</span><span class="p">,</span> <span class="s2">"kPa"</span><span class="p">)</span> 
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># FHIRPath handles unit conversion automatically</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">bp_systolic</span> <span class="o">==</span> <span class="n">bp_kpa</span><span class="p">)</span>  <span class="c1"># (1)!</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="c1">#&gt; True</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="c1"># FHIRPath Date with partial precision</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="n">partial_date</span> <span class="o">=</span> <span class="n">Date</span><span class="p">(</span><span class="s2">"@2023-03"</span><span class="p">)</span>  <span class="c1"># (2)!</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Year: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">year</span><span class="si">}</span><span class="s2">, Month: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">month</span><span class="si">}</span><span class="s2">, Day: </span><span class="si">{</span><span class="n">partial_date</span><span class="o">.</span><span class="n">day</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="c1">#&gt; Year: 2023, Month: 3, Day: None</span>
 </span></code></pre></div>
 <ol>
 <li>This demonstrates automatic unit conversion between mmHg and kPa.</li>
@@ -3728,22 +3757,22 @@
 <h3 id="type-namespaces">Type Namespaces<a class="headerlink" href="#type-namespaces" title="Permanent link">&para;</a></h3>
 <p>FHIRPath type specifiers support namespaces to distinguish between different type systems. 
 When no namespace is specified, FHIRPath defaults to the <code>FHIR</code> namespace. The namespace resolution uses the <code>%fhirRelease</code> environment variable to determine which FHIR version's types to use:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># These are equivalent - FHIR is the default namespace</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">is_patient_explicit</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient is FHIR.Patient"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (1)!</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">is_patient_implicit</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient is Patient"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (2)!</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Explicit namespace: </span><span class="si">{</span><span class="n">is_patient_explicit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="c1">#&gt; Explicit namespace: True</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Implicit namespace: </span><span class="si">{</span><span class="n">is_patient_implicit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="c1">#&gt; Implicit namespace: True</span>
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
-</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="c1"># Check for complex types with explicit namespace</span>
-</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="n">has_name</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.first() is FHIR.HumanName"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="c1"># (3)!</span>
-</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Has HumanName: </span><span class="si">{</span><span class="n">has_name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
-</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="c1"># Use namespace for primitive types</span>
-</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="n">birth_is_date</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.birthDate is FHIR.date"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="c1"># (4)!</span>
-</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Birth date is FHIR.date: </span><span class="si">{</span><span class="n">birth_is_date</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># These are equivalent - FHIR is the default namespace</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">is_patient_explicit</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient is FHIR.Patient"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (1)!</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">is_patient_implicit</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient is Patient"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="c1"># (2)!</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Explicit namespace: </span><span class="si">{</span><span class="n">is_patient_explicit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="c1">#&gt; Explicit namespace: True</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Implicit namespace: </span><span class="si">{</span><span class="n">is_patient_implicit</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="c1">#&gt; Implicit namespace: True</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="c1"># Check for complex types with explicit namespace</span>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="n">has_name</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.name.first() is FHIR.HumanName"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="c1"># (3)!</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Has HumanName: </span><span class="si">{</span><span class="n">has_name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="c1"># Use namespace for primitive types</span>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="n">birth_is_date</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.birthDate is FHIR.date"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="kc">True</span><span class="p">]</span> <span class="c1"># (4)!</span>
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Birth date is FHIR.date: </span><span class="si">{</span><span class="n">birth_is_date</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <ol>
 <li>This explicitly uses the FHIR namespace to check for Patient type.</li>
@@ -3751,22 +3780,20 @@ When no namespace is specified, FHIRPath defaults to the <code>FHIR</code> names
 <li>This checks if name is a FHIR HumanName type using explicit namespace.</li>
 <li>This checks if birth date is a FHIR date type using explicit namespace.</li>
 </ol>
-<div class="admonition warning">
-<p class="admonition-title">Limited namespace support</p>
-<p>Currently, Fhircraft only supports the <code>FHIR</code> namespace for FHIR data types.</p>
-</div>
+<p>Both <code>FHIR</code> and <code>System</code> type namespaces are supported. <code>FHIR</code> is the default
+when the namespace is omitted.</p>
 <h3 id="type-checking-in-fhirpath">Type Checking in FHIRPath<a class="headerlink" href="#type-checking-in-fhirpath" title="Permanent link">&para;</a></h3>
 <p>FHIRPath provides <code>is</code> and <code>as</code> operators for type checking and casting. These operators work with type specifiers that can optionally include namespaces:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"ID1234"</span><span class="p">)</span> <span class="c1"># (1)!</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is id"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1">#&gt; True</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is FHIR.id"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="c1">#&gt; True</span>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is FHIR.integer"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="c1">#&gt; False</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">patient</span> <span class="o">=</span> <span class="n">fhir</span><span class="o">.</span><span class="n">Patient</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">"ID1234"</span><span class="p">)</span> <span class="c1"># (1)!</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is id"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="c1">#&gt; True</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is FHIR.id"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="c1">#&gt; True</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"Patient.id is FHIR.integer"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="c1">#&gt; False</span>
 </span></code></pre></div>
 <h2 id="terminology-functions">Terminology Functions<a class="headerlink" href="#terminology-functions" title="Permanent link">&para;</a></h2>
 <p>Fhircraft implements the <a href="https://www.hl7.org/fhir/fhirpath.html#functions"><span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg></span> FHIR-specific FHIRPath terminology functions</a> — <code>memberOf()</code>, <code>subsumes()</code>, and <code>subsumedBy()</code>. These functions perform code-system lookups and value-set validation at query time, and they require a terminology service to be configured before they produce results.</p>
@@ -3774,30 +3801,30 @@ When no namespace is specified, FHIRPath defaults to the <code>FHIR</code> names
 <h3 id="providing-a-terminology-service">Providing a Terminology Service<a class="headerlink" href="#providing-a-terminology-service" title="Permanent link">&para;</a></h3>
 <p>You can supply a terminology service in two ways:</p>
 <p><strong>Global configuration</strong> — registers a default service used for all FHIRPath evaluations:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.terminology</span><span class="w"> </span><span class="kn">import</span> <span class="n">TerminologyService</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyTerminologyService</span><span class="p">:</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">validate_valueset_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">url</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>        <span class="c1"># Delegate to a real terminology server, e.g. HAPI FHIR</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>        <span class="o">...</span>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">codesystem_subsumes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">codeA</span><span class="p">,</span> <span class="n">codeB</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>        <span class="o">...</span>
-</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>
-</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">codesystem_lookup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>        <span class="o">...</span>
-</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>
-</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">validate_codesystem_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>        <span class="o">...</span>
-</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>
-</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="n">configure</span><span class="p">(</span><span class="n">terminology_service</span><span class="o">=</span><span class="n">MyTerminologyService</span><span class="p">())</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fhircraft.fhir.terminology</span><span class="w"> </span><span class="kn">import</span> <span class="n">TerminologyService</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyTerminologyService</span><span class="p">:</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">validate_valueset_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">url</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>        <span class="c1"># Delegate to a real terminology server, e.g. HAPI FHIR</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>        <span class="o">...</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">codesystem_subsumes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">codeA</span><span class="p">,</span> <span class="n">codeB</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>        <span class="o">...</span>
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">codesystem_lookup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>        <span class="o">...</span>
+</span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>
+</span><span id="__span-15-15"><a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">validate_codesystem_code</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">display</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-15-16"><a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>        <span class="o">...</span>
+</span><span id="__span-15-17"><a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>
+</span><span id="__span-15-18"><a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a><span class="n">configure</span><span class="p">(</span><span class="n">terminology_service</span><span class="o">=</span><span class="n">MyTerminologyService</span><span class="p">())</span>
 </span></code></pre></div>
 <p><strong>Per-evaluation via environment variable</strong> — passes a service only for a specific expression, overriding the global one:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">result</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>    <span class="s2">"Patient.gender.memberOf('http://hl7.org/fhir/ValueSet/administrative-gender')"</span><span class="p">,</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>    <span class="n">environment</span><span class="o">=</span><span class="p">{</span><span class="s2">"%terminologyService"</span><span class="p">:</span> <span class="n">MyTerminologyService</span><span class="p">()}</span>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">result</span> <span class="o">=</span> <span class="n">patient</span><span class="o">.</span><span class="n">query</span><span class="p">(</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>    <span class="s2">"Patient.gender.memberOf('http://hl7.org/fhir/ValueSet/administrative-gender')"</span><span class="p">,</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>    <span class="n">terminologyService</span><span class="o">=</span><span class="n">MyTerminologyService</span><span class="p">()</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="p">)</span>
 </span></code></pre></div>
 
 
