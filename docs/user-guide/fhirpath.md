@@ -108,22 +108,30 @@ patient_dict = {
 name_expr = parse_fhirpath("name.family") # (2)!
 
 # Evaluate against the dictionary data
-family_names = name_expr.values(patient_dict) # (3)!
+from fhircraft.fhir.path.collection import FHIRPathCollection
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+family_names = name_expr.evaluate(
+    FHIRPathCollection([patient_dict]),
+    FHIRPathEnvironment.empty().with_fhir_environment(patient_dict),
+) # (3)!
 assert family_names == ["Johnson"]
 ```
 
 1. This works with raw dictionary data that matches FHIR structure.
 2. This parses the FHIRPath expression once and creates a reusable expression object.
 3. This evaluates the parsed expression against the dictionary data.
-4. This reuses the same parsed expression for multiple data items, improving performance.
+The low-level `evaluate()` interface takes a `FHIRPathCollection` and a
+`FHIRPathEnvironment`. Currently, `values()` does not wrap raw dictionaries
+before evaluation; use `evaluate()` as shown above for dictionary data.
 
 ## Evaluating Expressions
 
-Healthcare data often contains fields with variable cardinality: a query may match no values, one value, or many. Call `model.query(expression, environment=None)` to evaluate an expression without modifying the model. It returns a `FHIRPathCollection`: a list-like result whose items are the matched values themselves, not wrapper objects. It compares and behaves like a regular Python list, so you can iterate over it, index it, slice it, or pass it to code that expects a list.
+Healthcare data often contains fields with variable cardinality: a query may match no values, one value, or many. Call `model.query(expression, **environment_variables)` to evaluate an expression without modifying the model. It returns a `FHIRPathCollection`: a list-like result whose items are the matched values themselves, not wrapper objects. It compares and behaves like a regular Python list, so you can iterate over it, index it, slice it, or pass it to code that expects a list.
 
 | Method | Purpose | Returns |
 |--------|---------|---------|
-| `model.query(expression, environment=None)` | Get all values matching an expression | `FHIRPathCollection` (a list of values) |
+| `model.query(expression, **environment_variables)` | Get all values matching an expression | `FHIRPathCollection` (a list of values) |
 
 A query with no matches returns an empty collection (`[]`). For example, `patient.query("Patient.gender")` is `[]` when gender is absent, and `patient.query("Patient.gender") == ["female"]` when it is present.
 
@@ -234,18 +242,17 @@ FHIRPath supports [:lucide-flame: Environment Variables](https://hl7.org/fhirpat
 
 ### Available Environment Variables
 
-Fhircraft automatically provides several standard environment variables that give you access to contextual or external information during FHIRPath expression evaluation. These variables follow the FHIRPath specification and provide access to the current evaluation context, resource hierarchy, and system constants.
 
-Fhircraft automatically provides these environment variables in all FHIRPath evaluations that involve Fhircraft models (i.e. no unstructured dictionaries):
+Fhircraft automatically provides several standard environment variables that give you access to contextual or external information during FHIRPath expression evaluation. These variables follow the FHIRPath specification and provide access to the current evaluation context, resource hierarchy, and system constants.
 
 | Variable | Description | Example Value |
 |----------|-------------|---------------|
-| `%context` | The current node being evaluated in the expression | `CodeableConcept` |
-| `%resource` | The current resource being evaluated | `Patient` |
-| `%rootResource` | The root resource in the evaluation hierarchy (typically same as `%resource` for simple queries) | `Bundle` |
+| `%context` | The original node on which the expression is evaluated | `HumanName` |
+| `%resource` | The resource containing the original context, or the context itself if it is a resource | `Patient` |
+| `%rootResource` | The root resource in the hierarchy (usually the same as `%resource`) | `Bundle` |
 | `%ucum` | The URL for the Unified Code for Units of Measure system | `http://unitsofmeasure.org` |
 | `%fhirRelease` | The FHIR release version of the node being evaluated in the expression | `R4B` |
-| `%terminologyService` | An optional terminology service instance used by `memberOf()`, `subsumes()`, and `subsumedBy()` | _(implementation object)_ |
+| `%terminologyService` | An optional caller-supplied terminology service used by `memberOf()`, `subsumes()`, and `subsumedBy()` | _(implementation object)_ |
 
 ```python
 patient = fhir.Patient(
@@ -274,24 +281,62 @@ print(patient.query("%fhirRelease").single()) # (5)!
 2. This accesses the current resource being evaluated.
 3. This accesses the root resource in the evaluation hierarchy.
 4. This accesses the official UCUM units system URL.
-4. This accesses the FHIR Release label of the patient resource.
+5. This accesses the FHIR Release label of the patient resource.
+
+During a single evaluation, `%context`, `%resource`, and `%rootResource` stay
+fixed as the expression traverses children, including contained resources.
+Collection functions instead change `$this` and `$index` for their current item.
+Starting a new evaluation on a contained resource makes that resource
+`%resource` and its outer resource `%rootResource`. For element invariants,
+`%context` is the particular element being validated.
+
+!!! warning "Current model query and patch limitation"
+
+    The current `model.query()` and `model.patch` entry points initialize
+    `%context` as a list containing the model and do not infer `%resource` or
+    `%rootResource`. For expressions that need the resource variables, pass
+    them explicitly as keyword arguments, or evaluate a parsed expression with
+    `FHIRPathEnvironment.empty().with_fhir_environment(model)`. The parsed
+    expression's `single(model)` also initializes FHIR context from the model.
 
 ### Custom Environment Variables
 
-You can define custom environment variables to pass additional context into your FHIRPath expressions. This is particularly useful when working with implementation guides that require specific variables for resource validation or when implementing packages with modular environment variables. Use the `environment` argument to pass custom variables or override built-in ones.
+Pass custom environment variables as keyword arguments to `query()` or a
+patch operation. The keyword name is written without `%`; the expression
+uses the corresponding `%`-prefixed name.
 
-For example, if working with a US-specific profile that requires a `%usZip` variable 
 ```python
-expr = patient.query(
-    expression="Patient.address.where(postalCode.matches(%usZip))", # (1)!
-    environment={
-        "%usZip": "[0-9]{5}(-[0-9]{4}){0,1}"  # (2)!
-    }  
-) 
+patient = fhir.Patient(name=[
+    {"use": "official", "family": "Johnson"},
+    {"use": "nickname", "family": "Smith"},
+])
+assert patient.query("Patient.name.where(use = %myUse).family", myUse="nickname") == ["Smith"]
+
+patient.patch.replace(
+    "Patient.name.where(use = %myUse).family", "Jones", myUse="nickname"
+)
+assert patient.query("Patient.name.where(use = 'nickname').family") == ["Jones"]
 ```
 
-1. This uses the custom environment variable in the expression.
-2. This defines custom environment variables with specific values.
+For low-level evaluation, create a `FHIRPathEnvironment` and pass it to
+`evaluate()`:
+
+```python
+from fhircraft.fhir.path.collection import FHIRPathCollection
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+
+env = FHIRPathEnvironment.from_environmental(myUse="official").with_fhir_environment(patient)
+result = parse_fhirpath("name.where(use = %myUse).family").evaluate(
+    FHIRPathCollection([patient]), env
+)
+assert result == ["Johnson"]
+```
+
+`set_environmental()` and `set_contextual()` accept names with or without
+their prefixes; `get()` requires the `%` or `$` prefix. `copy()` and
+`with_context()` return shallow copies, so their variable dictionaries are
+independent but referenced values are shared. Direct engine evaluation expects
+a `FHIRPathEnvironment`, not a plain dictionary.
 
 ## Contextual Variables
 
@@ -363,18 +408,21 @@ FHIRPath provides contextual variables that give you access to the current evalu
 
     ```python
     from fhircraft.fhir.path import parse_fhirpath
+    from fhircraft.fhir.path.collection import FHIRPathCollection
+    from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
     # Sum all values using $total as accumulator
-    numbers = [1, 2, 3, 4, 5]
-    total_sum = parse_fhirpath("aggregate($this + $total, 0)").values(numbers)[0] # (1)!
+    numbers = FHIRPathCollection([1, 2, 3, 4, 5])
+    env = FHIRPathEnvironment.empty()
+    total_sum = parse_fhirpath("aggregate($this + $total, 0)").evaluate(numbers, env).single() # (1)!
     assert total_sum == 15
 
     # Find minimum value using $total for comparison
-    min_value = parse_fhirpath("aggregate(iif($total.empty(), $this, iif($this < $total, $this, $total)))").values(numbers)[0] # (2)!
+    min_value = parse_fhirpath("aggregate(iif($total.empty(), $this, iif($this < $total, $this, $total)))").evaluate(numbers, env).single() # (2)!
     assert min_value == 1
 
     # Calculate average using $total accumulation
-    avg_calc = parse_fhirpath("aggregate($total + $this, 0)").values(numbers)[0]  # (3)!
+    avg_calc = parse_fhirpath("aggregate($total + $this, 0)").evaluate(numbers, env).single()  # (3)!
     average = avg_calc / len(numbers)
     assert average == 3.0
     ```
@@ -456,9 +504,8 @@ print(f"Birth date is FHIR.date: {birth_is_date}")
 3. This checks if name is a FHIR HumanName type using explicit namespace.
 4. This checks if birth date is a FHIR date type using explicit namespace.
 
-!!! warning "Limited namespace support"
-
-    Currently, Fhircraft only supports the `FHIR` namespace for FHIR data types.
+Both `FHIR` and `System` type namespaces are supported. `FHIR` is the default
+when the namespace is omitted.
 
 
 ### Type Checking in FHIRPath
@@ -516,6 +563,6 @@ configure(terminology_service=MyTerminologyService())
 ```python
 result = patient.query(
     "Patient.gender.memberOf('http://hl7.org/fhir/ValueSet/administrative-gender')",
-    environment={"%terminologyService": MyTerminologyService()}
+    terminologyService=MyTerminologyService()
 )
 ```
