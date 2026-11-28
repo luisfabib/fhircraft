@@ -1,5 +1,7 @@
 """The filtering module contains the object representations of the filtering-category FHIRPath functions."""
 
+from typing import Any
+
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -47,10 +49,10 @@ class Where(FHIRPathFunction):
         """
         expression_collection = [
             self.expression.evaluate(
-                FHIRPathCollection([item]),
-                environment.with_context(item, index),
+                FHIRPathCollection([value]),
+                environment.with_context(value, index),
             )
-            for index, item in enumerate(collection._items)
+            for index, value in enumerate(collection)
         ]
         checks = [
             bool(collection[0]) if len(collection) > 0 else False

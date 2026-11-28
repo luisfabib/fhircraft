@@ -100,10 +100,12 @@ class Iif(FHIRPathFunction):
             index=0,
         )
 
-        criterion = self.criterion.single(
-            collection,
-            default=False,
-            environment=environment,
+        criterion = (
+            self.criterion.evaluate(
+                collection,
+                environment=environment,
+            ).single()
+            or False
         )
         if not isinstance(criterion, bool):
             raise FHIRPathRuntimeError(

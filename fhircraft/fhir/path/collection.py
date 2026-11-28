@@ -107,6 +107,10 @@ class FHIRPathCollection(list[Any]):
             self._items = wrapped_items
             self._targets = None if targets is None else tuple(targets)
 
+    @classmethod
+    def wrap(cls, items: Any) -> "FHIRPathCollection":
+        return cls(ensure_list(items))
+
     # -------------------------------------------------
     # Collection Utilities
     # -------------------------------------------------

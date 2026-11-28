@@ -8,9 +8,29 @@ from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.filtering import *
 from fhircraft.fhir.path.engine.literals import Date, Quantity
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path.utils import parse_fhirpath
+from fhircraft.fhir.resources.base import FHIRBaseModel
+from fhircraft.fhir.resources.datatypes.R4.core import DomainResource
 from fhircraft.fhir.resources.datatypes.R4.primitive import PositiveInt, String
+from fhircraft.fhir.resources.datatypes.R5.core.canonical_resource import (
+    CanonicalResource,
+)
 
 env = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+
+
+class MockContainedResource(FHIRBaseModel):
+    _kind = "resource"
+    _type = "Contained"
+    id: str
+
+
+class MockResourceWithContained(FHIRBaseModel):
+    _kind = "resource"
+    _type = "Resource"
+    id: str
+    content: list[MockContainedResource]
+
 
 # -------------
 # Where
@@ -31,6 +51,43 @@ def test_where_returns_valid_items_in_collection_where_true():
         LessThan(This(), FHIRPathCollection([FHIRPathCollectionItem.wrap(3)]))
     ).evaluate(FHIRPathCollection(collection), env)
     assert result == [collection[1]]
+
+
+def test_where_preserves_original_fhir_environment_for_contained_resource():
+    contained = DomainResource(id="contained", language="en")
+    other_contained = DomainResource(id="other", language="en")
+    resource = CanonicalResource.model_construct(
+        id="root",
+        contained=[contained, other_contained],
+        language="en",
+    )
+    assert parse_fhirpath("%resource").single(resource) is resource
+    result = parse_fhirpath(
+        "contained.where(%resource.id = 'root' and %context.id = 'root' "
+        "and %rootResource.id = 'root' and id = 'contained')"
+    ).single(resource)
+
+    assert result is contained
+    assert parse_fhirpath(
+        "contained.where(%resource.id = 'root' and %context.id = 'root' "
+        "and $index = 1)"
+    ).single(resource) is other_contained
+    assert parse_fhirpath("%resource").single(contained) is contained
+    assert parse_fhirpath("%rootResource").single(contained) is resource
+    assert parse_fhirpath("%context").single(contained) is contained
+
+
+def test_where_preserves_fhir_environment_for_primitive_values():
+    contained = DomainResource(id="contained", language="en")
+    resource = CanonicalResource.model_construct(id="root", contained=[contained])
+
+    result = parse_fhirpath(
+        "contained.id.where(%resource.id = 'root' and %context.id = 'root' "
+        "and %fhirRelease = 'R5' "
+        "and $this = 'contained' and $index = 0)"
+    ).single(resource)
+
+    assert result == "contained"
 
 
 def test_where_string_representation():
@@ -147,6 +204,14 @@ def test_ofType_returns_empty_for_empty_collection():
         FHIRPathCollection(collection), env
     )
     assert result == []
+
+
+def test_ofType_uses_input_items_not_enclosing_context():
+    result = OfType(TypeSpecifier("System.Integer")).evaluate(
+        FHIRPathCollection([42, "not an integer", 7]),
+        env.with_context("outer", 0),
+    )
+    assert result == [42, 7]
 
 
 def test_ofType_string_representation():

@@ -69,9 +69,9 @@ class Aggregate(FHIRPathFunction):
             # Update the total variable for the next iteration
             local_environment.set_contextual(
                 "$total",
-                self.expression.single(
+                self.expression.evaluate(
                     FHIRPathCollection([item]), environment=local_environment
-                ),
+                ).single(),
             )
         result = local_environment.get("$total")
         if result is None:

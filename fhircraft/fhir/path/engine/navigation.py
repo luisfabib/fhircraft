@@ -35,16 +35,19 @@ class Children(FHIRPathFunction):
             FHIRPathCollection: The output collection.
         """
         children_collection = []
-        for item in collection._items:
-            if isinstance(item.value, BaseModel):
-                fields = type(item.value).model_fields
-            elif isinstance(item.value, dict):
-                fields = list(item.value.keys())
+        for value in collection:
+            if isinstance(value, BaseModel):
+                fields = type(value).model_fields
+            elif isinstance(value, dict):
+                fields = list(value.keys())
             else:
                 fields = []
             for field in fields:
                 children_collection.extend(
-                    Element(field).evaluate(FHIRPathCollection([item]), environment)
+                    Element(field).evaluate(
+                        FHIRPathCollection([value]),
+                        environment,
+                    )
                 )
         return FHIRPathCollection(children_collection)
 

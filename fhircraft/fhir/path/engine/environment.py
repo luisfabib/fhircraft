@@ -5,6 +5,7 @@ __all__ = [
     "ContextualTotal",
 ]
 
+from fhircraft.fhir.path.collection import FHIRPathCollectionItem
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -55,7 +56,9 @@ class FHIRPathVariable(FHIRPathNode):
         value = environment.get(self.variable)
         if value is None or value == []:
             return FHIRPathCollection([])
-        return FHIRPathCollection([value])
+        if isinstance(value, FHIRPathCollection):
+            return value
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
 
 
 class EnvironmentVariable(FHIRPathVariable):
@@ -94,7 +97,9 @@ class ContextualVariable(FHIRPathNode):
         value = environment.get(self.variable)
         if value is None or value == []:
             return FHIRPathCollection([])
-        return FHIRPathCollection([value])
+        if isinstance(value, FHIRPathCollection):
+            return value
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
 
     def __str__(self):
         return self.variable
@@ -133,7 +138,11 @@ class ContextualThis(ContextualVariable):
             collection (FHIRPathCollection): A list of FHIRPathCollectionItem instances after evaluation.
         """
         try:
-            return FHIRPathCollection([environment.get(self.variable)])
+            value = environment.get(self.variable)
+            if isinstance(value, FHIRPathCollection):
+                return value
+            return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
+
         except FHIRPathEvaluationError:
             return collection
 

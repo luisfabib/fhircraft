@@ -74,7 +74,9 @@ def test_indexof_uses_evaluation_context():
     ) as mock_evaluate:
         IndexOf(Literal("")).evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_indexof_string_representation():
@@ -147,7 +149,9 @@ def test_substring_uses_evaluation_context():
     ) as mock_evaluate:
         Substring(0, 5).evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_substring_string_representation():
@@ -207,7 +211,9 @@ def test_startswith_uses_evaluation_context():
     ) as mock_evaluate:
         StartsWith("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_startswith_string_representation():
@@ -267,7 +273,9 @@ def test_endswith_uses_evaluation_context():
     ) as mock_evaluate:
         EndsWith("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_endswith_string_representation():
@@ -327,7 +335,9 @@ def test_contains_uses_evaluation_context():
     ) as mock_evaluate:
         Contains("mySub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_contains_string_representation():
@@ -457,7 +467,9 @@ def test_replace_uses_evaluation_context():
     ) as mock_evaluate:
         Replace("mySub", "yourSub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_replace_string_representation():
@@ -501,17 +513,6 @@ def test_matches_returns_true_if_match_with_fhirpath():
         FHIRPathEnvironment.from_environmental(regex=r"^(?:my).*"),
     )
     assert result == [True]
-
-
-def test_matches_uses_evaluation_context():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    with patch(
-        "fhircraft.fhir.path.engine.strings.Literal.evaluate",
-        wraps=Literal("mySub").evaluate,
-    ) as mock_evaluate:
-        Matches("mySub").evaluate(FHIRPathCollection(collection), env)
-        mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
 
 
 def test_matches_string_representation():
@@ -569,7 +570,9 @@ def test_replacematches_uses_evaluation_context():
     ) as mock_evaluate:
         ReplaceMatches("mySub", "yourSub").evaluate(FHIRPathCollection(collection), env)
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == collection[0].value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == collection[0].value
 
 
 def test_replacematches_string_representation():

@@ -126,10 +126,10 @@ class All(FHIRPathFunction):
                     all(
                         [
                             (
-                                self.criteria.single(
-                                    [item],
+                                self.criteria.evaluate(
+                                    FHIRPathCollection([item]),
                                     environment=environment.with_context(item, index),
-                                )
+                                ).single()
                                 if isinstance(self.criteria, FHIRPathNode)
                                 else item.value == self.criteria
                             )

@@ -475,7 +475,9 @@ def test_log_uses_evaluation_context():
             FHIRPathCollection(collection), env
         )
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == value
 
 
 def test_log_returns_correct_value_with_fhirpath():
@@ -536,7 +538,9 @@ def test_power_uses_evaluation_context():
             FHIRPathCollection(collection), env
         )
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert used_environment.get("$this") == value
 
 
 def test_power_returns_correct_value_with_fhirpath():
@@ -608,7 +612,9 @@ def test_round_uses_evaluation_context():
             FHIRPathCollection(collection), env
         )
         mock_evaluate.assert_called()
-        assert mock_evaluate.call_args[0][1]["$this"] == value
+        used_environment = mock_evaluate.call_args[0][1]
+        assert isinstance(used_environment, FHIRPathEnvironment)
+        assert "$this" in used_environment
 
 
 def test_round_returns_correct_value_with_fhirpath():

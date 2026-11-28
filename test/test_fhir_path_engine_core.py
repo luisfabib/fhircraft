@@ -138,6 +138,11 @@ def test_this__evaluate_empty_collection_returns_empty_list():
     assert result == []
 
 
+def test_this__uses_input_collection_not_enclosing_context(collection):
+    result = This().evaluate(collection, env.with_context("outer", 0))
+    assert result is collection
+
+
 def test_this__evaluate_with_none_value():
     item = FHIRPathCollectionItem(value=None)
     result = This().evaluate(FHIRPathCollection([item]), env)

@@ -164,6 +164,20 @@ def test_legacy_is_returns_empty_for_empty_collection():
     assert result == []
 
 
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        (LegacyIs(TypeSpecifier("System.Integer")), [True]),
+        (LegacyAs(TypeSpecifier("System.Integer")), [42]),
+    ],
+)
+def test_legacy_type_functions_use_input_not_enclosing_context(expression, expected):
+    result = expression.evaluate(
+        FHIRPathCollection([42]), env.with_context("outer", 0)
+    )
+    assert result == expected
+
+
 def test_legacy_is_string_representation():
     expression = LegacyIs(TypeSpecifier("string"))
     assert str(expression) == "is(string)"

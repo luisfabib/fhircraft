@@ -218,7 +218,7 @@ class Skip(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         if not isinstance(
-            num := self.num.single(collection, environment=environment), int
+            num := self.num.evaluate(collection, environment=environment).single(), int
         ):
             raise FHIRPathException(
                 "Skip() argument must evaluate to an integer number."
@@ -255,7 +255,7 @@ class Take(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         if not isinstance(
-            num := self.num.single(collection, environment=environment), int
+            num := self.num.evaluate(collection, environment=environment).single(), int
         ):
             raise FHIRPathException(
                 "Take() argument must evaluate to an integer number."

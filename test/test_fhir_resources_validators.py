@@ -6,6 +6,7 @@ from pydantic_core import PydanticCustomError
 from typing import List, Optional
 
 from fhircraft.config import override_config
+from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     boolean,
     integer,
@@ -378,7 +379,9 @@ def test__validate_FHIR_element_constraint__none_value_returns_none(mock_fhirpat
 def test__validate_FHIR_element_constraint__valid_expression_returns_value(
     mock_fhirpath,
 ):
-    mock_fhirpath.return_value.single.return_value = True
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection(
+        [True]
+    )
 
     result = _validate_FHIR_element_constraint(
         "test_value", Mock(), "some.expr", "Human", "key-1", "error"
@@ -389,10 +392,51 @@ def test__validate_FHIR_element_constraint__valid_expression_returns_value(
 
 
 @patch("fhircraft.fhir.path.parse_fhirpath")
+def test__validate_FHIR_element_constraint__context_is_each_item(mock_fhirpath):
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection([True])
+    resource = Mock()
+    instance = Mock(_resource=resource, _root_resource=resource, _fhir_release="R4")
+    values = ["first", "second"]
+
+    assert _validate_FHIR_element_constraint(
+        values, instance, "some.expr", "Human", "key-1", "error"
+    ) == values
+
+    calls = mock_fhirpath.return_value.evaluate.call_args_list
+    assert len(calls) == 2
+    for call, value in zip(calls, values):
+        environment = call.kwargs["environment"]
+        assert environment.get("%context") == value
+        assert environment.get("%resource") is resource
+        assert environment.get("%rootResource") is resource
+        assert environment.get("%fhirRelease") == "R4"
+
+
+@patch("fhircraft.fhir.path.parse_fhirpath")
+def test__validate_FHIR_element_constraint__contained_resource_context(mock_fhirpath):
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection([True])
+    root = Mock()
+    instance = Mock(_resource=root, _root_resource=root, _fhir_release="R4")
+    contained = Mock(_root_resource=root)
+    contained._resource = contained
+
+    _validate_FHIR_element_constraint(
+        contained, instance, "some.expr", "Human", "key-1", "error"
+    )
+
+    environment = mock_fhirpath.return_value.evaluate.call_args.kwargs["environment"]
+    assert environment.get("%context") is contained
+    assert environment.get("%resource") is contained
+    assert environment.get("%rootResource") is root
+
+
+@patch("fhircraft.fhir.path.parse_fhirpath")
 def test__validate_FHIR_element_constraint__invalid_expression_raises_on_error(
     mock_fhirpath,
 ):
-    mock_fhirpath.return_value.single.return_value = False
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection(
+        [False]
+    )
 
     with pytest.raises(PydanticCustomError, match=r"\[key-1\]"):
         _validate_FHIR_element_constraint(
@@ -404,7 +448,9 @@ def test__validate_FHIR_element_constraint__invalid_expression_raises_on_error(
 def test__validate_FHIR_element_constraint__invalid_expression_warns_on_warning(
     mock_fhirpath,
 ):
-    mock_fhirpath.return_value.single.return_value = False
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection(
+        [False]
+    )
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -421,7 +467,9 @@ def test__validate_FHIR_element_constraint__invalid_expression_warns_on_warning(
 def test__validate_FHIR_element_constraint__lenient_mode_converts_error_to_warning(
     mock_fhirpath,
 ):
-    mock_fhirpath.return_value.single.return_value = False
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection(
+        [False]
+    )
 
     with override_config(validation_mode="lenient"):
         with warnings.catch_warnings(record=True) as caught:
@@ -455,7 +503,9 @@ def test__validate_FHIR_element_constraint__fhirpath_exception_emits_warning(
 def test__validate_FHIR_element_constraint__element_prefix_in_error_message(
     mock_fhirpath,
 ):
-    mock_fhirpath.return_value.single.return_value = False
+    mock_fhirpath.return_value.evaluate.return_value = FHIRPathCollection(
+        [False]
+    )
 
     with pytest.raises(PydanticCustomError) as exc_info:
         _validate_FHIR_element_constraint(

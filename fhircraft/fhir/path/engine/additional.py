@@ -1163,7 +1163,9 @@ class Comparable(FHIRPathFunction):
             return FHIRPathCollection()
         elif len(collection) != 1:
             raise FHIRPathException("comparable() requires a singleton collection.")
-        query_quantity = self.quantity.single(collection, environment=environment)
+        query_quantity = self.quantity.evaluate(
+            collection, environment=environment
+        ).single()
         collection_value = collection[0]
         if (collection_value is None) or (query_quantity is None):
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])

@@ -259,8 +259,11 @@ class FHIRPathNode(ABC):
         Raises:
             FHIRPathException: If more than one value is found.
         """
-
-        collection = self._evaluate_wrapped(data, environment=environment)
+        environment = environment or FHIRPathEnvironment.empty()
+        collection = self.evaluate(
+            FHIRPathCollection.wrap(data),
+            environment=environment.with_fhir_environment(data),
+        )
         values = collection
         if len(values) == 0:
             return default
@@ -283,7 +286,13 @@ class FHIRPathNode(ABC):
         Returns:
             int: The number of matching values.
         """
-        return len(self._evaluate_wrapped(data, environment=environment))
+        environment = environment or FHIRPathEnvironment.empty()
+        return len(
+            self.evaluate(
+                FHIRPathCollection.wrap(data),
+                environment=environment.with_fhir_environment(data),
+            )
+        )
 
     def __init_subclass__(cls, **kwargs):
         """
@@ -306,44 +315,31 @@ class FHIRPathNode(ABC):
     def _evaluate_wrapped(
         self, data: Any, environment: FHIRPathEnvironment | None = None
     ) -> FHIRPathCollection:
-        # Determine %resource and %rootResource from parent tracking if available
-        resource = data
-        root_resource = data
-        fhir_release = getattr(data, "_fhir_release", None)
+
+        data = [
+            item.value if isinstance(item, FHIRPathCollectionItem) else item
+            for item in ensure_list(data)
+        ]
 
         # Check if data has parent tracking attributes (from FHIRBaseModel)
-        if hasattr(data, "_resource") and hasattr(data, "_root_resource"):
-            res = getattr(data, "_resource", None)
-            root = getattr(data, "_root_resource", None)
-
-            # %resource: the immediate parent resource (not just any parent, but a resource type)
-            # If _resource is None, fallback to data itself
-            if res is not None:
-                resource = res
-
-            # %rootResource: the top-level resource
-            if root is not None:
-                root_resource = root
+        resource = getattr(data, "_resource", None)
+        root_resource = getattr(data, "_root_resource", None)
+        fhir_release = getattr(data, "_fhir_release", None)
 
         environment = environment or FHIRPathEnvironment.empty()
         environment.update_environmental(
             ucum="http://unitsofmeasure.org",
             context=data,
-            resource=resource,
-            rootResource=root_resource,
-            fhirRelease=fhir_release,
-            skip_if_present=True,
+            resource=resource or environment.get(f"%resource", None),
+            rootResource=root_resource or environment.get(f"%rootResource", None),
+            fhirRelease=fhir_release or environment.get(f"%fhirRelease", None),
         )
+        print("Evaluating with environment", environment)
         # Ensure that entrypoint is a list of FHIRPathCollectionItem instances
         collection = FHIRPathCollection(
-            FHIRPathCollectionItem.wrap(item) for item in ensure_list(data)
+            FHIRPathCollectionItem.wrap(item) for item in data
         )
-        result = self.evaluate(collection, environment)
-        return (
-            result
-            if isinstance(result, FHIRPathCollection)
-            else FHIRPathCollection(result)
-        )
+        return self.evaluate(collection, environment)
 
     def values(
         self, data: Any, environment: FHIRPathEnvironment | None = None
@@ -352,9 +348,8 @@ class FHIRPathNode(ABC):
 
         Intended for data that is not a Fhircraft model (dictionaries, JSON).
         """
-        return list(
-            self._evaluate_wrapped(data, environment or FHIRPathEnvironment.empty())
-        )
+        environment = environment or FHIRPathEnvironment.empty()
+        return list(self.evaluate(data, environment.with_fhir_environment(data)))
 
     def _invoke(self, invocation: "FHIRPathNode") -> "FHIRPathNode":
         """
@@ -571,7 +566,7 @@ class Invocation(FHIRPathNode):
 
 class This(FHIRPathNode):
     """
-    A representation of a current element. Used for internal purposes and has no FHIRPath shorthand notation.
+    The current input collection, used internally rather than for FHIRPath `$this`.
     """
 
     def evaluate(
@@ -587,8 +582,7 @@ class This(FHIRPathNode):
         Returns:
             collection (FHIRPathCollection): The output collection.
         """
-        this = environment.get("$this", None)
-        return FHIRPathCollection([this]) if this is not None else collection
+        return collection
 
     def __str__(self):
         return ""

@@ -1,8 +1,7 @@
 """FHIRPath environment management utilities."""
 
 from __future__ import annotations
-from dataclasses import field
-from typing import Any, Dict, Iterator, Mapping, Self
+from typing import Any, Dict, Iterator
 
 from pydantic_core import PydanticUndefined
 
@@ -115,6 +114,27 @@ class FHIRPathEnvironment:
         new_env.set_contextual("$index", index)
         return new_env
 
+    def with_fhir_environment(self, item: Any) -> "FHIRPathEnvironment":
+        """
+        Return a new environment with FHIR-specific variables for an evaluation.
+        Does not mutate self. Traversal preserves these variables.
+        """
+
+        resource = getattr(item, "_resource", None)
+        root_resource = getattr(item, "_root_resource", None)
+        fhir_release = getattr(item, "_fhir_release", None)
+
+        # Create shallow copy of dicts, modify contextual
+        new_env = self.copy()
+        new_env.update_environmental(
+            ucum="http://unitsofmeasure.org",
+            context=item,
+            resource=resource,
+            rootResource=root_resource,
+            fhirRelease=fhir_release,
+        )
+        return new_env
+
     # -- Factory methods ----------------------------------------------------------
     def copy(self) -> "FHIRPathEnvironment":
         """Create a copy of the current environment."""
@@ -160,7 +180,6 @@ class FHIRPathEnvironment:
         yield from self._contextual.keys()
 
     def __repr__(self) -> str:
-        return (
-            f"FHIRPathEnvironment(env={len(self._environmental)}, "
-            f"ctx={len(self._contextual)})"
-        )
+        envs = {k: type(v).__name__ for k, v in self._environmental.items()}
+        ctxs = {k: type(v).__name__ for k, v in self._contextual.items()}
+        return f"FHIRPathEnvironment(env={envs}, " f"ctx={ctxs})"
