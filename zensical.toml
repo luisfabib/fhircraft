@@ -89,6 +89,10 @@ nav = [
 extra_css = [
   "assets/css/extra.css",
   "assets/css/mkdocstrings.css",
+  "assets/css/landing.css",
+]
+extra_javascript = [
+  "assets/js/landing.js",
 ]
 
 [project.theme]
