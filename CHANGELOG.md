@@ -5,11 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+----------------- 
+
+## v0.10.0 - 2026-11-28
+
+[GitHub Release](https://github.com/luisfabib/fhircraft/releases/tag/0.10.0) | [Full Changelog](https://github.com/luisfabib/fhircraft/compare/0.9.0...0.10.0)
+
+FHIRPath gets a friendlier interface for working with FHIR resources. Use `query()` to find values and `patch.*` to add, replace, delete, insert, or move elements directly on your models. Queries and validation are more reliable, with fixes to resource context, custom variables, collections, and unit conversion.
+
+### Added
+
+* Implemented FHIRPatch operations for adding, inserting, replacing, deleting, and moving resource elements ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Added a new interface for performing FHIRPatch operations on FHIR models through `patch.add`, `patch.delete`,`patch.replace`, `patch.insert`, and `patch.move` ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Implemented a new `FHIRPathEnvironment` cklass for managing environmental (`%`) and contextual (`$`) variables in low-level FHIRPath evaluations ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+
+
+### Changed 
+
+* Changed FHIRPath queries on all Pydantic FHIR models to use `.query(expression)`, which now returns a `FHIRPathCollection` ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Renamed the `FHIRPath` abstract class to `FHIRPathNode` for clarity (internal) ([#431](https://github.com/luisfabib/fhircraft/pull/431)) 
+* Improved the typing of the FHIRPath engine allowing the removal of some superfluous checks and code ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Commented out the mike@git+https://github.com/squidfunk/mike.git line in the docs extra dependencies in pyproject.toml, so it is no longer installed by default as a dev dependency ([#429](https://github.com/luisfabib/fhircraft/pull/429))
+* Model queries and patch operations accept custom environment variables as keyword arguments, such as `myEnvVar="abc123"` for `%myEnvVar` ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Changed low-level evaluation to use the new `FHIRPathEnvironment` instead of a plain dictionary ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Renamed the Python attribute `AuditEventEntity.query` to `query_` in R4, R4B, and R5 to avoid a collision with the model's `query()` method, while retaining the `query` JSON alias ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+
+### Fixed 
+
+* Fix error caused by alias in UCUM to Pint mapping after Pint upgrade ([#433](https://github.com/luisfabib/fhircraft/pull/433))
+* Fixed `%context`, `%resource`, and `%rootResource` initialization and propagation for model queries, patches, contained resources, and invariant validation ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Fixed explicit environment bindings being overwritten by inferred defaults and corrected list-valued variables to behave as FHIRPath collections ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Fixed raw dictionary evaluation through `values()`, copied collections, repeated `combine()` and `union()` evaluations, and aggregate initialization with falsey values or empty input ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Fixed nested type filtering and element invariant context, including affected FHIR resource examples ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+* Prevented missing-variable errors from exposing environment values and removed unsolicited query output ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+  
+### Removed
+
+* Removed the legacy `fhirpath_*` query and update methods. Use `query()` and `patch.*` instead ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Removed the `create` optional argument in the (mostly) internal `FHIRPathNode.evaluate` calls ([#431](https://github.com/luisfabib/fhircraft/pull/431))
+* Removed the old dictionary-based `environment` argument from FHIRPath methods; callers should pass variables as keyword arguments ([#432](https://github.com/luisfabib/fhircraft/pull/432))
+
+
+----------------- 
+
+
 ## v0.9.0 - 2026-09-06
 
 [GitHub Release](https://github.com/luisfabib/fhircraft/releases/tag/0.9.0) | [Full Changelog](https://github.com/luisfabib/fhircraft/compare/0.8.2...0.9.0)
 
-Version `v0.9.0` represents the (probably) final major release candidate milestone before fhircraft `v1.0.0`. This release focuses on stabilizing the public API footprint, unifying error handling, overhaul of core architecture, and polishing user and developer experience. It introduces several major breaking changes such as the re-introduction of the FHIR minimal cardinality translation into Pydantic field requiredness.
+This release focuses on stabilizing the public API footprint, unifying error handling, overhaul of core architecture, and polishing user and developer experience. It introduces several major breaking changes such as the re-introduction of the FHIR minimal cardinality translation into Pydantic field requiredness.
 
 ### Added
 * Added a pluggable terminology service configuration and wired it into global config handling ([#396](https://github.com/luisfabib/fhircraft/pull/396), closes [#306](https://github.com/luisfabib/fhircraft/issues/306))
