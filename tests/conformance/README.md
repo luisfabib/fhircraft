@@ -112,6 +112,28 @@ full tracebacks. Rerun and investigate failures, check existing issues, and
 edit or split drafts before publishing. Identically named upstream cases can
 have different expressions. An all-passing run produces an empty JSON list.
 
+## Scheduled GitHub Actions run
+
+The FHIRPath conformance workflow runs weekly on Monday at 04:23 UTC and can
+also be started manually on the default branch. It downloads the pinned
+corpora, runs the complete suite, and checks that every case/input combination
+is present before generating a ledger, matrix, and JSON issue drafts. Expected
+test failures do not stop report generation; interrupted or incomplete runs do.
+
+The workflow uploads those three files in the `fhirpath-conformance-matrix`
+Actions artifact. It removes older artifacts with that name only after the new
+upload succeeds. Artifacts are subject to GitHub's retention limit (configured
+for 90 days, or the repository's lower maximum), even if no subsequent run
+occurs.
+
+For each draft the workflow finds an open issue with the exact title, ignoring
+pull requests. It creates a new issue if none exists; otherwise it adds the
+draft body as a comment only if no existing comment has exactly that body.
+Both `conformance` and `bot:issue` labels are applied, creating missing labels
+as needed. Duplicate open issue titles stop publication for manual resolution.
+Draft grouping does not prove a shared root cause, and publication does not
+close issues whose failures disappear.
+
 ## Sources and licenses
 
 * [FHIR/fhir-test-cases](https://github.com/FHIR/fhir-test-cases) supplies the
