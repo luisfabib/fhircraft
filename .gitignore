@@ -1,4 +1,5 @@
 /data/**
+/tests/conformance/corpora/upstream/
 /experimental/**
 /ca-certificates/**
 pip-proxy.sh

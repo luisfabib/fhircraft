@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from fhircraft.fhir.resources.datatypes import get_fhir_type
 
-CORE_EXAMPLES_DIRECTORY = f"test/unit/fixtures/fhir-examples"
+CORE_EXAMPLES_DIRECTORY = f"tests/unit/fixtures/fhir-examples"
 
 
 def _get_core_example_filenames(version):

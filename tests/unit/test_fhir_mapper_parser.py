@@ -1136,7 +1136,7 @@ def test_parser_declarations_ordering(parser, s1, s2, s3, s4, s5):
     assert parsed_map == expected_map
 
 
-EXAMPLES_DIRECTORY = "test/unit/fixtures/fhir-mapping-language/R5"
+EXAMPLES_DIRECTORY = "tests/unit/fixtures/fhir-mapping-language/R5"
 directories = (
     ("tutorial1"),
     ("tutorial2"),

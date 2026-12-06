@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "corpora" / "manifest.json"
 UPSTREAM = ROOT / "corpora" / "upstream"
 MARKER = ".fhircraft-corpus.json"
-FETCH_COMMAND = "python -m test.conformance.fetch"
+FETCH_COMMAND = "python -m tests.conformance.corpora.fetch"
 
 
 @dataclass(frozen=True)
