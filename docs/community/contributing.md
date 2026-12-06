@@ -192,7 +192,7 @@ tests/
 └── conformance/                       # Pinned corpora and future conformance tests
 ```
 
-See the [conformance guide](../../tests/conformance/README.md) for corpus setup.
+See the [conformance guide](./conformance-testing.md) for corpus setup.
 
 **Writing tests:**
 
