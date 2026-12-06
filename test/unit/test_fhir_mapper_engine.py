@@ -38,7 +38,7 @@ from fhircraft.fhir.resources.datatypes.R5.complex import (
 )
 from fhircraft.fhir.resources.definitions import StructureDefinitionRegistry
 
-EXAMPLES_DIRECTORY = "test/static/fhir-mapping-language/R5"
+EXAMPLES_DIRECTORY = "test/unit/fixtures/fhir-mapping-language/R5"
 
 
 @pytest.mark.parametrize(

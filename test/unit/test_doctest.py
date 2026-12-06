@@ -25,7 +25,10 @@ def mock_load_package(self, package_name, version=None):
         if package_name == "hl7.fhir.us.mcode":
             # Load the local mcode cancer patient profile
             test_files_dir = (
-                Path(__file__).parent.parent / "static" / "fhir-profiles-definitions"
+                Path(__file__).parent.parent
+                / "unit"
+                / "fixtures"
+                / "fhir-profiles-definitions"
             )
             mcode_file = test_files_dir / "mcode-cancer-patient.json"
             with open(mcode_file, "r") as f:
@@ -34,7 +37,10 @@ def mock_load_package(self, package_name, version=None):
         elif package_name == "hl7.fhir.us.core":
             # Load the local mcode cancer patient profile
             test_files_dir = (
-                Path(__file__).parent.parent / "static" / "fhir-profiles-definitions"
+                Path(__file__).parent.parent
+                / "unit"
+                / "fixtures"
+                / "fhir-profiles-definitions"
             )
             mcode_file = test_files_dir / "us-core-patient.json"
             with open(mcode_file, "r") as f:
@@ -104,7 +110,8 @@ def mock_load_file(filepath):
         # Return contents of the test Patient resource
         test_file = (
             Path(__file__).parent.parent
-            / "static"
+            / "unit"
+            / "fixtures"
             / "fhir-profiles-examples"
             / "Patient-cancer-patient-jenny-m.json"
         )
@@ -116,7 +123,8 @@ def mock_load_file(filepath):
     ]:
         test_file = (
             Path(__file__).parent.parent
-            / "static"
+            / "unit"
+            / "fixtures"
             / "fhir-mapping-language"
             / "patient-mapping-example.json"
         )

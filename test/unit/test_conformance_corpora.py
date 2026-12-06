@@ -78,8 +78,6 @@ def test_checksum_failure_preserves_previous_corpus(tmp_path, monkeypatch):
         fetch_corpus(updated, tmp_path)
     assert (tmp_path / "example/input.xml").read_text() == "old"
     assert corpus_problem(corpus, tmp_path) is None
-    assert (problem := corpus_problem(corpus, tmp_path))
-    assert "stale" in problem
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,7 @@
 
 This directory prepares reproducible inputs for future FHIRPath, round-trip,
 and validator conformance tests. The existing tests live in `test/unit/` and
-their shared fixtures remain in `test/static/`.
+their shared fixtures remain in `test/unit/fixtures/`.
 
 | Directory | Purpose |
 | --- | --- |

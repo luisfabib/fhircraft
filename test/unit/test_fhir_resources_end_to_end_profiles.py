@@ -15,10 +15,10 @@ from fhircraft.fhir.resources.factory import (
 from fhircraft.fhir.resources.generator import CodeGenerator
 
 VERSIONS = ["R4B", "R5"]
-CORE_EXAMPLES_DIRECTORY = f"test/static/fhir-core-examples"
-CORE_DEFINITIONS_DIRECTORY = f"test/static/fhir-core-definitions"
-PROFILES_EXAMPLES_DIRECTORY = f"test/static/fhir-profiles-examples"
-PROFILES_DEFINTIONS_DIRECTORY = f"test/static/fhir-profiles-definitions"
+CORE_EXAMPLES_DIRECTORY = f"test/unit/fixtures/fhir-core-examples"
+CORE_DEFINITIONS_DIRECTORY = f"test/unit/fixtures/fhir-core-definitions"
+PROFILES_EXAMPLES_DIRECTORY = f"test/unit/fixtures/fhir-profiles-examples"
+PROFILES_DEFINTIONS_DIRECTORY = f"test/unit/fixtures/fhir-profiles-definitions"
 
 
 def _get_core_example_filenames(prefix, version):
