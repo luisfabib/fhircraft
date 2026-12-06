@@ -126,7 +126,7 @@ This installs:
 pytest --version
 
 # Run a quick test to ensure everything works
-pytest test/test_config.py -v
+pytest test/unit/test_config.py -v
 ```
 
 ### 2. Create a Feature Branch
@@ -188,16 +188,17 @@ def validate_fhir_resource(resource: dict, resource_type: str) -> bool:
 
 ```
 test/
-├── test_fhir_path_engine.py          # FHIRPath functionality
-├── test_fhir_mapper.py                # Mapping language
-├── test_fhir_resources_factory.py     # Resource construction
-└── test_*.py                          # Other test modules
+├── unit/                              # Existing test modules
+├── static/                            # Shared test fixtures
+└── conformance/                       # Pinned corpora and future conformance tests
 ```
+
+See the [conformance guide](../../test/conformance/README.md) for corpus setup.
 
 **Writing tests:**
 
 ```python
-# test/test_my_feature.py
+# test/unit/test_my_feature.py
 import pytest
 from fhircraft.fhir.resources.datatypes.R5 import Patient
 
@@ -219,7 +220,7 @@ def test_patient_creation_validates_gender():
 pytest
 
 # Run specific test file
-pytest test/test_fhir_resources_factory.py
+pytest test/unit/test_fhir_resources_factory.py
 
 # Run with verbose output
 pytest -v
@@ -376,7 +377,7 @@ Some documentation includes doctest examples. Test them with:
 
 ```bash
 # Run doctest tests
-pytest test/test_doctest.py -v
+pytest test/unit/test_doctest.py -v
 ```
 
 ### 6. Submit Documentation Changes

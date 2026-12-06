@@ -123,7 +123,7 @@ def test_configure__validation_mode():
 
 
 def test_configure__disabled_constraints():
-    configure(disabled_fhir_constraints={"dom-6", "sdf-0"})
+    configure(disabled_fhir_constraints=("dom-6", "sdf-0"))
 
     config = get_config()
     assert config.disabled_fhir_constraints == frozenset({"dom-6", "sdf-0"})
@@ -133,7 +133,7 @@ def test_configure__multiple_options():
     configure(
         disable_validation_warnings=True,
         validation_mode="lenient",
-        disabled_fhir_constraints={"dom-6"},
+        disabled_fhir_constraints=("dom-6",),
     )
 
     config = get_config()

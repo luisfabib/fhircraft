@@ -12,7 +12,7 @@ from fhircraft.fhir.resources.datatypes.R5.core import (
     Procedure,
     Condition,
 )
-from .mktestdocs import check_md_file
+from ..mktestdocs import check_md_file
 
 # Store original methods before patching
 _original_factory_build = FHIRModelFactory.build
@@ -25,7 +25,7 @@ def mock_load_package(self, package_name, version=None):
         if package_name == "hl7.fhir.us.mcode":
             # Load the local mcode cancer patient profile
             test_files_dir = (
-                Path(__file__).parent / "static" / "fhir-profiles-definitions"
+                Path(__file__).parent.parent / "static" / "fhir-profiles-definitions"
             )
             mcode_file = test_files_dir / "mcode-cancer-patient.json"
             with open(mcode_file, "r") as f:
@@ -34,7 +34,7 @@ def mock_load_package(self, package_name, version=None):
         elif package_name == "hl7.fhir.us.core":
             # Load the local mcode cancer patient profile
             test_files_dir = (
-                Path(__file__).parent / "static" / "fhir-profiles-definitions"
+                Path(__file__).parent.parent / "static" / "fhir-profiles-definitions"
             )
             mcode_file = test_files_dir / "us-core-patient.json"
             with open(mcode_file, "r") as f:
@@ -103,7 +103,7 @@ def mock_load_file(filepath):
     if filepath == "patient.json" or filepath == "my_fhir_patient.json":
         # Return contents of the test Patient resource
         test_file = (
-            Path(__file__).parent
+            Path(__file__).parent.parent
             / "static"
             / "fhir-profiles-examples"
             / "Patient-cancer-patient-jenny-m.json"
@@ -115,7 +115,7 @@ def mock_load_file(filepath):
         "https://example.org/fhir/StructureMap/PatientMapping",
     ]:
         test_file = (
-            Path(__file__).parent
+            Path(__file__).parent.parent
             / "static"
             / "fhir-mapping-language"
             / "patient-mapping-example.json"
@@ -127,7 +127,7 @@ def mock_load_file(filepath):
     ):
         # Return contents of the test Patient structure definition
         test_file = (
-            Path(__file__).parent.parent
+            Path(__file__).parent.parent.parent
             / "fhircraft"
             / "fhir"
             / "resources"

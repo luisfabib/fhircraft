@@ -357,7 +357,7 @@ def test_lowboundary_r4_quantity():
 
 def test_lowboundary_r4_age():
     """Test low boundary for Quantity objects"""
-    from test.test_fhir_path_engine_conversion import Quantity
+    from test.unit.test_fhir_path_engine_conversion import Quantity
 
     quantity = R4_Age(value=42, unit="a", system="http://unitsofmeasure.org", code="a")
     collection = [FHIRPathCollectionItem(value=quantity)]
@@ -470,7 +470,7 @@ def test_highboundary_r4_quantity():
 
 def test_highboundary_r4_age():
     """Test high boundary for Quantity objects"""
-    from test.test_fhir_path_engine_conversion import Quantity
+    from test.unit.test_fhir_path_engine_conversion import Quantity
 
     quantity = R4_Age(value=42, unit="a", system="http://unitsofmeasure.org", code="a")
     collection = [FHIRPathCollectionItem(value=quantity)]
