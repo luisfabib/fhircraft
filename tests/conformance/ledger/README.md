@@ -25,3 +25,8 @@ archive is written to a sibling `runs/` directory. To analyze the latest run,
 use `python -m tests.conformance.report`; pass a snapshot path to analyze an
 archived run. See the [conformance README](../README.md#analyze-a-run) for
 filtering and output options.
+
+To draft issues for recorded failures, use
+`python -m tests.conformance.issues -o issue-drafts.json`. See
+[draft issues from failures](../README.md#draft-issues-from-failures) for
+format options and review limitations.

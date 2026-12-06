@@ -90,6 +90,28 @@ not imply that a reference validator was run. The command exits successfully
 when the report is generated, even if the run contains failed cases; malformed
 or missing ledgers produce an error and nonzero exit status.
 
+## Draft issues from failures
+
+Generate a JSON list of issue drafts from the latest run:
+
+```shell
+python -m tests.conformance.issues -o issue-drafts.json
+```
+
+Each item has `title` and `body` fields. Supply an archived ledger path to use
+another run, or `--format markdown` for a readable combined document. Only
+`failed` results are included; expected failures, skips, passes, and unexpected
+passes are not. No issues are published or checked against GitHub.
+
+Drafts group failures by upstream suite, splitting large groups into parts.
+The grouping is for triage, not a claim that failures share a root cause.
+Each recorded failure has its own row with its release, case, input kind,
+expression, expectations, input, and recorded failure summary. The ledger may
+be incomplete, and its summaries generally do not contain actual results or
+full tracebacks. Rerun and investigate failures, check existing issues, and
+edit or split drafts before publishing. Identically named upstream cases can
+have different expressions. An all-passing run produces an empty JSON list.
+
 ## Sources and licenses
 
 * [FHIR/fhir-test-cases](https://github.com/FHIR/fhir-test-cases) supplies the
