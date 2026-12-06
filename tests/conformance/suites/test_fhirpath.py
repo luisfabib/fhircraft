@@ -1,0 +1,58 @@
+"""Run the pinned HL7 FHIRPath test cases against Fhircraft."""
+
+import pytest
+
+from fhircraft.exceptions import FHIRPathException
+from .fhirpath import (
+    assert_case_outputs,
+    evaluate_case,
+    is_optional_mode,
+    load_case_input,
+    load_fhirpath_cases,
+)
+
+_CASES = load_fhirpath_cases()
+_PARAMETERS = []
+for _case in _CASES:
+    _marks = ()
+    if is_optional_mode(_case):
+        _marks = pytest.mark.xfail(
+            reason=f"FHIRPath suite mode {_case.mode!r} requires optional host features",
+            strict=True,
+        )
+    for _input_kind in ("model", "dict"):
+        _PARAMETERS.append(
+            pytest.param(
+                _case,
+                _input_kind,
+                id=f"{_case.case_id}[{_input_kind}]",
+                marks=_marks,
+            )
+        )
+
+
+@pytest.mark.parametrize(("case", "input_kind"), _PARAMETERS)
+def test_fhirpath_specification(case, input_kind):
+    resource = load_case_input(case)
+    if case.invalid is not None:
+        try:
+            actual = evaluate_case(case, input_kind, resource)
+        except FHIRPathException:
+            return
+        pytest.fail(
+            f"{case.case_id}\n"
+            f"Expression: {case.expression}\n"
+            f"Expected: FHIRPathException for invalid={case.invalid!r}\n"
+            f"Actual: evaluation returned {actual!r} without an exception."
+        )
+
+    try:
+        actual = evaluate_case(case, input_kind, resource)
+    except FHIRPathException as error:
+        pytest.fail(
+            f"{case.case_id}\n"
+            f"Expression: {case.expression}\n"
+            f"Expected: {case.outputs!r} without an exception\n"
+            f"Actual: {type(error).__name__}: {error}"
+        )
+    assert_case_outputs(case, actual)

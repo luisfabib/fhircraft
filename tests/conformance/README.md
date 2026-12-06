@@ -36,14 +36,26 @@ Archive layouts are preserved: notably, the R4B JSON archive contains an
 additional `examples-json/` directory. FHIR example filenames can differ
 between XML and JSON.
 
-Normal `pytest` discovers `tests/unit/` and `tests/conformance/`. There are
-no conformance cases yet, so the existing suite does not require a download.
-When future conformance tests are selected, the conformance-scoped fixture
-checks the pinned corpora and fails with the download command if they are
-missing or stale. Unit-only runs (`pytest tests/unit`) do not require corpora.
-Future loaders that read corpora during collection should call
-`tests.conformance.corpora.require_corpora()` before reading them, since
-fixtures run after collection.
+Normal `pytest` discovers `tests/unit/` and `tests/conformance/`. The FHIRPath
+specification suite can be run with:
+
+```shell
+pytest tests/conformance/suites/test_fhirpath.py
+```
+
+It evaluates each pinned R4, R4B, and R5 case against both release-specific
+models and raw dictionaries. Failed comparisons include the expression and
+expected and actual values. Cases without declared outputs are run as
+evaluation-only checks. Optional host modes (`custom`, `cda`, `html`, and `tx`)
+are reported as expected failures because they depend on functions or services
+outside the FHIRPath engine.
+
+The suite requires the pinned corpora to be present. Its conformance-scoped
+fixture checks them and reports the download command if they are missing or
+stale. Unit-only runs (`pytest tests/unit`) do not require corpora. Loaders that
+read corpora during collection call `tests.conformance.corpora.require_corpora()`
+before parsing files, since fixtures run after collection. Per-case persistence
+and report generation are reserved for the follow-up reporting work.
 
 This layout intentionally differs from the original proposals in
 [#437](https://github.com/luisfabib/fhircraft/issues/437) and

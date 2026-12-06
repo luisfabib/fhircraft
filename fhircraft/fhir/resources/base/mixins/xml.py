@@ -5,6 +5,7 @@ Keeps all XML (de)serialization logic — including the FHIR XML namespace const
 namespace registration side-effect — in one place.
 """
 
+from html import escape as html_escape
 import xml.etree.ElementTree as xml
 from typing import Any, TYPE_CHECKING, Type, TypeVar
 
@@ -18,7 +19,36 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound="FHIRXMLMixin")
 
 XML_NAMESPACE = "http://hl7.org/fhir"
+XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 xml.register_namespace("", XML_NAMESPACE)  # Register as the default FHIR XML namespace
+
+
+def _serialize_xhtml(element: xml.Element) -> str:
+    def serialize(node: xml.Element, is_root: bool = False) -> str:
+        if not isinstance(node.tag, str):
+            return ""
+
+        name = node.tag.split("}", 1)[-1]
+        attributes = []
+        for key, value in node.attrib.items():
+            if key.startswith("{"):
+                namespace, local_name = key[1:].split("}", 1)
+                key = (
+                    f"xml:{local_name}"
+                    if namespace == "http://www.w3.org/XML/1998/namespace"
+                    else local_name
+                )
+            attributes.append(f' {key}="{html_escape(value, quote=True)}"')
+        if is_root:
+            attributes.append(f' xmlns="{XHTML_NAMESPACE}"')
+
+        content = [html_escape(node.text or "", quote=False)]
+        for child in node:
+            content.append(serialize(child))
+            content.append(html_escape(child.tail or "", quote=False))
+        return f"<{name}{''.join(attributes)}>{''.join(content)}</{name}>"
+
+    return serialize(element, is_root=True)
 
 
 class FHIRXMLMixin:
@@ -170,6 +200,11 @@ class FHIRXMLMixin:
                 continue
 
             field_type = next(get_all_models_from_field(field_info), None)
+            if field == "div" and field_type is None:
+                child = element.find(f"{{{XHTML_NAMESPACE}}}div")
+                if child is not None:
+                    deserialized_data[field] = _serialize_xhtml(child)
+                continue
             if field_type is not None and not issubclass(field_type, FHIRBaseModel):
                 continue
 
