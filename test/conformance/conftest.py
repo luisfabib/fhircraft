@@ -1,6 +1,6 @@
 import pytest
 
-from test.conformance.corpora import require_corpora
+from test.conformance.corpora.corpus import require_corpora
 
 
 @pytest.fixture(scope="session", autouse=True)

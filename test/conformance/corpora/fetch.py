@@ -4,7 +4,7 @@ import sys
 import urllib.error
 import zipfile
 
-from .corpora import fetch_corpus, load_manifest
+from .corpus import fetch_corpus, load_manifest
 
 
 def main() -> int:

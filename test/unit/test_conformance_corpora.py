@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from test.conformance.corpora import (
+from test.conformance.corpora.corpus import (
     MARKER,
     Corpus,
     corpus_problem,
@@ -183,10 +183,10 @@ def test_conformance_guard_is_scoped_and_explains_missing_corpora(tmp_path):
     (unit / "test_unit.py").write_text("def test_unit(): pass\n")
     (conformance / "test_future.py").write_text("def test_future(): pass\n")
     (conformance / "conftest.py").write_text(
-        "import test.conformance.tests.conftest as guard\n"
-        "from test.conformance.tests.conftest import conformance_corpora\n"
+        "import test.conformance.conftest as guard\n"
+        "from test.conformance.conftest import conformance_corpora\n"
         "def missing():\n"
-        "    raise ValueError('example is missing. Run `python -m test.conformance.fetch`.')\n"
+        "    raise ValueError('example is missing. Run `python -m test.conformance.corpora.fetch`.')\n"
         "guard.require_corpora = missing\n"
     )
     env = dict(os.environ, PYTHONPATH=str(project))
@@ -200,10 +200,10 @@ def test_conformance_guard_is_scoped_and_explains_missing_corpora(tmp_path):
     )
     assert full_run.returncode != 0
     assert "example is missing" in full_run.stdout
-    assert "python -m test.conformance.fetch" in full_run.stdout
+    assert "python -m test.conformance.corpora.fetch" in full_run.stdout
     (conformance / "conftest.py").write_text(
-        "import test.conformance.tests.conftest as guard\n"
-        "from test.conformance.tests.conftest import conformance_corpora\n"
+        "import test.conformance.conftest as guard\n"
+        "from test.conformance.conftest import conformance_corpora\n"
         "guard.require_corpora = lambda: None\n"
     )
     ready_run = subprocess.run(
