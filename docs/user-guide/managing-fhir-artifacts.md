@@ -47,7 +47,7 @@ from fhircraft import FHIRModelFactory
 factory = FHIRModelFactory(fhir_release="R4")
 
 # Read a structure definition file into a dictionary
-with open("test/static/fhir-profiles-definitions/us-core-patient.json", "r") as file:
+with open("tests/unit/fixtures/fhir-profiles-definitions/us-core-patient.json", "r") as file:
     definition_dict = json.load(file)
 
 # Register the definition from the dictionary

@@ -87,15 +87,13 @@ include = [
     'CHANGELOG.md',
     'LICENSE',
     '/fhircraft',
-    '/test',
+    '/tests',
 ]
+exclude = ['/tests/conformance/corpora/upstream']
 
 [tool.pytest.ini_options]
-python_files = [
-    "**/test/test_*.py",
-]
+python_files = ['test_*.py']
 markers = [
     "integration",
 ]
-testpaths = ['test']
-
+testpaths = ['tests/unit', 'tests/conformance']

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "corpora": [
+    {
+      "name": "fhir-test-cases",
+      "version": "1.9.0",
+      "url": "https://github.com/FHIR/fhir-test-cases/releases/download/1.9.0/testcases.zip",
+      "sha256": "ee3c893ed36cab7343d0a53e292e2adcf07b6a082a5dafdf7646a2bd4c6b17c2",
+      "strip_prefix": "fhir-test-cases/",
+      "destination": "fhir-test-cases",
+      "license": "Apache 2.0",
+      "required": ["r4/fhirpath/tests-fhir-r4.xml", "r4b/fhirpath/tests-fhir-r4b.xml", "r5/fhirpath/tests-fhir-r5.xml", "validator/manifest.json", "LICENSE.txt"]
+    },
+    {
+      "name": "fhir-r4-xml",
+      "version": "4.0.1",
+      "url": "https://hl7.org/fhir/R4/examples.zip",
+      "sha256": "e569e7580fb742ff138f77d7d863395bb2460afb0e39d5cced2fbff3be9790a6",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R4/xml",
+      "license": "FHIR license CC0",
+      "required": ["patient-example(example).xml"]
+    },
+    {
+      "name": "fhir-r4-json",
+      "version": "4.0.1",
+      "url": "https://hl7.org/fhir/R4/examples-json.zip",
+      "sha256": "5b3da7fe910fcd20470d63365317bde3b230118844b8adf77e629fc55ebe2f28",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R4/json",
+      "license": "FHIR license CC0",
+      "required": ["patient-example.json"]
+    },
+    {
+      "name": "fhir-r4b-xml",
+      "version": "4.3.0",
+      "url": "https://hl7.org/fhir/R4B/examples.zip",
+      "sha256": "20af569983e16520d62dbaec781291adb50e815f69e2d8fbb0e46a05a7c3c020",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R4B/xml",
+      "license": "FHIR license CC0",
+      "required": ["patient-example(example).xml"]
+    },
+    {
+      "name": "fhir-r4b-json",
+      "version": "4.3.0",
+      "url": "https://hl7.org/fhir/R4B/examples-json.zip",
+      "sha256": "9cd3f998f230032f5760ba097f394a1f7bafebea13bd5b2b26f7359344e3cf17",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R4B/json",
+      "license": "FHIR license CC0",
+      "required": ["examples-json/patient-example.json"]
+    },
+    {
+      "name": "fhir-r5-xml",
+      "version": "5.0.0",
+      "url": "https://hl7.org/fhir/R5/examples.zip",
+      "sha256": "65bb7d27a07a7e3801aa898a6d7d102e80b496122cc35b2e1a8f0bfd1dc90d5d",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R5/xml",
+      "license": "FHIR license CC0",
+      "required": ["patient-example(example).xml"]
+    },
+    {
+      "name": "fhir-r5-json",
+      "version": "5.0.0",
+      "url": "https://hl7.org/fhir/R5/examples-json.zip",
+      "sha256": "a6937601b88ec9d187afb93c7c4d7a4902c8591439c6baaa1d50981c29328921",
+      "strip_prefix": "",
+      "destination": "fhir-examples/R5/json",
+      "license": "FHIR license CC0",
+      "required": ["patient-example.json"]
+    }
+  ]
+}

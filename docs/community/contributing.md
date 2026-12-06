@@ -126,7 +126,7 @@ This installs:
 pytest --version
 
 # Run a quick test to ensure everything works
-pytest test/test_config.py -v
+pytest tests/unit/test_config.py -v
 ```
 
 ### 2. Create a Feature Branch
@@ -187,17 +187,17 @@ def validate_fhir_resource(resource: dict, resource_type: str) -> bool:
 **Test file structure:**
 
 ```
-test/
-├── test_fhir_path_engine.py          # FHIRPath functionality
-├── test_fhir_mapper.py                # Mapping language
-├── test_fhir_resources_factory.py     # Resource construction
-└── test_*.py                          # Other test modules
+tests/
+├── unit/                              # Existing test modules and fixtures/
+└── conformance/                       # Pinned corpora and future conformance tests
 ```
+
+See the [conformance guide](./conformance-testing.md) for corpus setup.
 
 **Writing tests:**
 
 ```python
-# test/test_my_feature.py
+# tests/unit/test_my_feature.py
 import pytest
 from fhircraft.fhir.resources.datatypes.R5 import Patient
 
@@ -219,7 +219,7 @@ def test_patient_creation_validates_gender():
 pytest
 
 # Run specific test file
-pytest test/test_fhir_resources_factory.py
+pytest tests/unit/test_fhir_resources_factory.py
 
 # Run with verbose output
 pytest -v
@@ -236,20 +236,55 @@ pytest --cov=fhircraft --cov-report=html
 - Mock external dependencies (network calls, file I/O)
 - Aim for high code coverage (>80%)
 
-### 5. Run the Test Suite
+### 5. Run the Unit Tests
 
-Before submitting, ensure all tests pass:
+From the repository root, run the unit test suite before submitting:
 
 ```bash
-# Run full test suite
-pytest
+# Run unit tests only
+pytest tests/unit
 
-# Check for any warnings
-pytest -v --tb=short
+# Run a specific test file
+pytest tests/unit/test_fhir_resources_factory.py
 
-# Run tests for specific Python version (if using pyenv/tox)
-python3.10 -m pytest
+# Show verbose results and shorter tracebacks
+pytest tests/unit -v --tb=short
+
+# Run with a specific supported Python version
+python3.11 -m pytest tests/unit
 ```
+
+Unit tests do not require the conformance corpora. Install the development dependencies in the environment you
+use to run them.
+
+**Configure and run conformance tests:**
+
+1. From the repository root, download the pinned corpora using Python 3.11 or
+   newer and an internet connection:
+
+   ```bash
+   python -m tests.conformance.corpora.fetch
+   ```
+
+   The command verifies the downloads and reuses existing complete corpora.
+   Allow approximately 205 MiB for downloads and 1.3 GiB for extracted data,
+   plus temporary space.
+
+2. Run the conformance tests separately, or run both suites:
+
+   ```bash
+   # Run conformance tests only
+   pytest tests/conformance
+
+   # Run both unit and conformance tests
+   pytest
+   ```
+
+The conformance directory currently contains no test cases, so the
+conformance-only command reports that no tests were collected. Once cases are
+added, selecting them without the required corpora will fail with a message
+showing the download command. See the [conformance guide](./conformance-testing.md)
+for corpus details, licensing, and version updates.
 
 ### 6. Commit Your Changes
 
@@ -376,7 +411,7 @@ Some documentation includes doctest examples. Test them with:
 
 ```bash
 # Run doctest tests
-pytest test/test_doctest.py -v
+pytest tests/unit/test_doctest.py -v
 ```
 
 ### 6. Submit Documentation Changes
@@ -483,3 +518,5 @@ To publish a new release:
 ---
 
 Thank you for contributing to Fhircraft! Your efforts help make healthcare interoperability more accessible to Python developers worldwide.
+
+
