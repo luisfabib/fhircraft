@@ -12,7 +12,7 @@ from fhircraft.fhir.resources.datatypes.R5.core import (
     Procedure,
     Condition,
 )
-from ..mktestdocs import check_md_file
+from .mktestdocs import check_md_file
 
 # Store original methods before patching
 _original_factory_build = FHIRModelFactory.build
