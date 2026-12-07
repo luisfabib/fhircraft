@@ -680,6 +680,8 @@
       
         
       
+        
+      
     
     
     
@@ -944,6 +946,35 @@
     
   
   Error Handling
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/conformance/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
 
     
   </span>
@@ -2600,6 +2631,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#exec-2--analyze-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Analyze a run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exec-2--draft-issues-from-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Draft issues from failures
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exec-2--scheduled-github-actions-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Scheduled GitHub Actions run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#exec-2--sources-and-licenses" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2650,8 +2714,8 @@
 
 
 <p><h1 id="exec-2--conformance-test-foundation">Conformance test foundation<a class="headerlink" href="#exec-2--conformance-test-foundation" title="Permanent link">&para;</a></h1>
-<p>This directory prepares reproducible inputs for future FHIRPath, round-trip,
-and validator conformance tests. The existing tests live in <code>tests/unit/</code> and
+<p>This directory prepares reproducible inputs for FHIRPath, round-trip, and
+validator conformance tests. The existing unit tests live in <code>tests/unit/</code> and
 their shared fixtures remain in <code>tests/unit/fixtures/</code>.</p>
 <table>
 <thead>
@@ -2675,7 +2739,7 @@ their shared fixtures remain in <code>tests/unit/fixtures/</code>.</p>
 </tr>
 <tr>
 <td><code>ledger/</code></td>
-<td>Reserved for results and reporting</td>
+<td>Machine-readable conformance run results and archives</td>
 </tr>
 </tbody>
 </table>
@@ -2698,19 +2762,82 @@ Release examples are under <code>corpora/upstream/fhir-examples/&lt;release&gt;/
 Archive layouts are preserved: notably, the R4B JSON archive contains an
 additional <code>examples-json/</code> directory. FHIR example filenames can differ
 between XML and JSON.</p>
-<p>Normal <code>pytest</code> discovers <code>tests/unit/</code> and <code>tests/conformance/</code>. There are
-no conformance cases yet, so the existing suite does not require a download.
-When future conformance tests are selected, the conformance-scoped fixture
-checks the pinned corpora and fails with the download command if they are
-missing or stale. Unit-only runs (<code>pytest tests/unit</code>) do not require corpora.
-Future loaders that read corpora during collection should call
-<code>tests.conformance.corpora.require_corpora()</code> before reading them, since
-fixtures run after collection.</p>
-<p>This layout intentionally differs from the original proposals in
-<a href="https://github.com/luisfabib/fhircraft/issues/437">#437</a> and
-<a href="https://github.com/luisfabib/fhircraft/issues/440">#440</a>. Their future
-commands should be coordinated around <code>tests/conformance/</code> and, subject
-to the report implementation, <code>python -m tests.conformance.report</code>.</p>
+<p>Normal <code>pytest</code> discovers <code>tests/unit/</code> and <code>tests/conformance/</code>. The FHIRPath
+specification suite can be run with:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest<span class="w"> </span>tests/conformance/suites/test_fhirpath.py
+</span></code></pre></div>
+<p>It evaluates each pinned R4, R4B, and R5 case against both release-specific
+models and raw dictionaries. Failed comparisons include the expression and
+expected and actual values. Cases without declared outputs are run as
+evaluation-only checks. Optional host modes (<code>custom</code>, <code>cda</code>, <code>html</code>, and <code>tx</code>)
+are reported as expected failures because they depend on functions or services
+outside the FHIRPath engine.</p>
+<p>Each run that executes FHIRPath cases writes a machine-readable ledger to
+<code>tests/conformance/ledger/latest.json</code> and archives the same snapshot under
+<code>tests/conformance/ledger/runs/</code>. The ledger records each case/input-kind
+outcome, duration, expression, expected outputs, failure summary, and the
+Fhircraft, pytest, corpus, and validator versions. Override the latest-ledger
+path with <code>--conformance-ledger PATH</code>; the archive is stored alongside it in a
+<code>runs/</code> directory. Generated ledger files are ignored by Git.</p>
+<p>The suite requires the pinned corpora to be present. Its conformance-scoped
+fixture checks them and reports the download command if they are missing or
+stale. Unit-only runs (<code>pytest tests/unit</code>) do not require corpora. Loaders that
+read corpora during collection call <code>tests.conformance.corpora.require_corpora()</code>
+before parsing files, since fixtures run after collection.</p>
+<h2 id="exec-2--analyze-a-run">Analyze a run<a class="headerlink" href="#exec-2--analyze-a-run" title="Permanent link">&para;</a></h2>
+<p>Render the most recent ledger as a Markdown suite-by-release matrix:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.conformance.report
+</span></code></pre></div>
+<p>The command analyzes saved outcomes; it does not rerun tests. Rows represent
+the upstream FHIRPath case groups stored as <code>suite</code> in the ledger. Pass an
+archived ledger path to inspect a particular run; add
+<code>--input-kind model</code> or <code>--input-kind dict</code> to filter results, and <code>-o matrix.md</code>
+to write a Markdown file instead of printing it. Each cell reports passed and
+recorded counts, a pass rate over passed, failed, and unexpected-pass results,
+and counts for failures, expected failures, unexpected passes, and skips.
+Expected failures and skips are excluded from the rate. Each input kind counts
+as a separate result. Missing cells indicate no recorded results, not a pass.
+The ledger may represent a filtered or interrupted test run; do not treat it
+as proof that all cases were executed.</p>
+<p>The report includes the versions captured in the ledger rather than reading
+the current corpus. Validator metadata refers to corpus dependencies and does
+not imply that a reference validator was run. The command exits successfully
+when the report is generated, even if the run contains failed cases; malformed
+or missing ledgers produce an error and nonzero exit status.</p>
+<h2 id="exec-2--draft-issues-from-failures">Draft issues from failures<a class="headerlink" href="#exec-2--draft-issues-from-failures" title="Permanent link">&para;</a></h2>
+<p>Generate a JSON list of issue drafts from the latest run:</p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.conformance.issues<span class="w"> </span>-o<span class="w"> </span>issue-drafts.json
+</span></code></pre></div>
+<p>Each item has <code>title</code> and <code>body</code> fields. Supply an archived ledger path to use
+another run, or <code>--format markdown</code> for a readable combined document. Only
+<code>failed</code> results are included; expected failures, skips, passes, and unexpected
+passes are not. No issues are published or checked against GitHub.</p>
+<p>Drafts group failures by upstream suite, splitting large groups into parts.
+The grouping is for triage, not a claim that failures share a root cause.
+Each recorded failure has its own row with its release, case, input kind,
+expression, expectations, input, and recorded failure summary. The ledger may
+be incomplete, and its summaries generally do not contain actual results or
+full tracebacks. Rerun and investigate failures, check existing issues, and
+edit or split drafts before publishing. Identically named upstream cases can
+have different expressions. An all-passing run produces an empty JSON list.</p>
+<h2 id="exec-2--scheduled-github-actions-run">Scheduled GitHub Actions run<a class="headerlink" href="#exec-2--scheduled-github-actions-run" title="Permanent link">&para;</a></h2>
+<p>The FHIRPath conformance workflow runs weekly on Monday at 04:23 UTC and can
+also be started manually on the default branch. It downloads the pinned
+corpora, runs the complete suite, and checks that every case/input combination
+is present before generating a ledger, matrix, and JSON issue drafts. Expected
+test failures do not stop report generation; interrupted or incomplete runs do.</p>
+<p>The workflow uploads those three files in the <code>fhirpath-conformance-matrix</code>
+Actions artifact. It removes older artifacts with that name only after the new
+upload succeeds. Artifacts are subject to GitHub's retention limit (configured
+for 90 days, or the repository's lower maximum), even if no subsequent run
+occurs.</p>
+<p>For each draft the workflow finds an open issue with the exact title, ignoring
+pull requests. It creates a new issue if none exists; otherwise it adds the
+draft body as a comment only if no existing comment has exactly that body.
+Both <code>conformance</code> and <code>bot:issue</code> labels are applied, creating missing labels
+as needed. Duplicate open issue titles stop publication for manual resolution.
+Draft grouping does not prove a shared root cause, and publication does not
+close issues whose failures disappear.</p>
 <h2 id="exec-2--sources-and-licenses">Sources and licenses<a class="headerlink" href="#exec-2--sources-and-licenses" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://github.com/FHIR/fhir-test-cases">FHIR/fhir-test-cases</a> supplies the
