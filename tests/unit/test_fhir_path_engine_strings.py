@@ -136,6 +136,18 @@ def test_substring_returns_correct_index_of_substring_returns_only_beginning():
     assert result == ["ab"]
 
 
+def test_substring_returns_empty_string_for_negative_length():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(0, -1).evaluate(FHIRPathCollection(collection), env)
+    assert result == [""]
+
+
+def test_substring_returns_empty_string_for_zero_length():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(0, 0).evaluate(FHIRPathCollection(collection), env)
+    assert result == [""]
+
+
 def test_substring_returns_empty_if_start_out_of_bounds():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(100).evaluate(FHIRPathCollection(collection), env)

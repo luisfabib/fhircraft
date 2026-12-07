@@ -219,7 +219,6 @@ class Substring(StringManipulationFunction):
             raise FHIRPathException(
                 "Substring() end argument must resolve to an integer."
             )
-
         if start > len(string_item) - 1:
             return FHIRPathCollection()
         # Apply substring extraction
@@ -227,6 +226,8 @@ class Substring(StringManipulationFunction):
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start:])]
             )
+        elif length <= 0:
+            return FHIRPathCollection([FHIRPathCollectionItem.wrap("")])
         else:
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start : start + length])]
