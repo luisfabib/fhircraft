@@ -12,7 +12,6 @@ from uuid import uuid4
 
 import pytest
 
-from fhircraft import __version__
 from tests.conformance.corpora.corpus import MANIFEST, UPSTREAM, load_manifest
 
 LEDGER_DIRECTORY = Path(__file__).resolve().parent
@@ -22,6 +21,8 @@ SCHEMA_VERSION = 1
 
 def collect_metadata() -> dict[str, Any]:
     """Collect package and pinned test-corpus versions for a run."""
+    from fhircraft import __version__
+
     validator_manifest = (
         UPSTREAM / "fhir-test-cases" / "validator" / "manifest.json"
     )

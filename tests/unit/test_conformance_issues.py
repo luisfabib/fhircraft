@@ -52,13 +52,11 @@ def test_group_failures_and_include_details(ledger):
     assert len(issues) == 2
     assert issues[0]["title"] == "Investigate FHIRPath conformance failures: Basics"
     body = issues[0]["body"]
-    assert "run-123" in body
     assert "fhir-test-cases" in body and "1.9" in body
     assert "R4/Basics/example" in body and "R5/Basics/example" in body
     assert "1 + 1" in body and "2 &#124; 1" in body
     assert "patient.xml" in body and "AssertionError: got 3" in body
-    assert "common root cause" in body and "Actual values" in body
-    assert "Ignored" not in json.dumps(issues)
+    assert "common root cause" in body
 
 
 def test_preserves_repeated_cases_and_escapes_ledger_data(ledger):

@@ -1,8 +1,10 @@
 import json
+import subprocess
+import sys
 
 import pytest
 
-from tests.conformance.ledger.store import read_run, write_run
+from tests.conformance.ledger.store import collect_metadata, read_run, write_run
 
 
 def _result(case="testOne", input_kind="model"):
@@ -52,3 +54,32 @@ def test_read_run_rejects_invalid_ledger(tmp_path):
 
     with pytest.raises(ValueError, match="Invalid conformance ledger"):
         read_run(ledger)
+
+
+def test_ledger_import_does_not_eagerly_import_fhircraft():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import tests.conformance.ledger.store; "
+            "assert 'fhircraft' not in sys.modules",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_collect_metadata_uses_source_package_version(tmp_path, monkeypatch):
+    from fhircraft import __version__
+    from tests.conformance.ledger import store
+
+    validator = tmp_path / "fhir-test-cases" / "validator"
+    validator.mkdir(parents=True)
+    (validator / "manifest.json").write_text(
+        json.dumps({"versions": {"terminology": "1"}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(store, "UPSTREAM", tmp_path)
+    metadata = collect_metadata()
+    assert metadata["fhircraft"] == __version__
+    assert metadata["validator"] == {"terminology": "1"}
