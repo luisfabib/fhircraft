@@ -29,7 +29,8 @@ nav = [
         { "Configuration" = "user-guide/configuration.md" },
         { "FHIRPath" = "user-guide/fhirpath.md" },
         { "FHIR Mapping" = "user-guide/mapper.md" },
-        { "Error Handling" = "user-guide/error-handling.md" }
+        { "Error Handling" = "user-guide/error-handling.md" },
+        { "Conformance" = "user-guide/conformance.md" }
     ]},
   ]},
   { "Community" = [

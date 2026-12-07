@@ -1,7 +1,7 @@
 # Conformance test foundation
 
-This directory prepares reproducible inputs for future FHIRPath, round-trip,
-and validator conformance tests. The existing tests live in `tests/unit/` and
+This directory prepares reproducible inputs for FHIRPath, round-trip, and
+validator conformance tests. The existing unit tests live in `tests/unit/` and
 their shared fixtures remain in `tests/unit/fixtures/`.
 
 | Directory | Purpose |
@@ -9,7 +9,7 @@ their shared fixtures remain in `tests/unit/fixtures/`.
 | `corpora/manifest.json` | Pinned sources, versions, archive SHA-256 digests, and license notes |
 | `corpora/upstream/` | Downloaded, untracked corpus data, preserving upstream paths |
 | `oracle/` | Reserved for the reference validator |
-| `ledger/` | Reserved for results and reporting |
+| `ledger/` | Machine-readable conformance run results and archives |
 
 ## Download the corpora
 
@@ -36,20 +36,103 @@ Archive layouts are preserved: notably, the R4B JSON archive contains an
 additional `examples-json/` directory. FHIR example filenames can differ
 between XML and JSON.
 
-Normal `pytest` discovers `tests/unit/` and `tests/conformance/`. There are
-no conformance cases yet, so the existing suite does not require a download.
-When future conformance tests are selected, the conformance-scoped fixture
-checks the pinned corpora and fails with the download command if they are
-missing or stale. Unit-only runs (`pytest tests/unit`) do not require corpora.
-Future loaders that read corpora during collection should call
-`tests.conformance.corpora.require_corpora()` before reading them, since
-fixtures run after collection.
+Normal `pytest` discovers `tests/unit/` and `tests/conformance/`. The FHIRPath
+specification suite can be run with:
 
-This layout intentionally differs from the original proposals in
-[#437](https://github.com/luisfabib/fhircraft/issues/437) and
-[#440](https://github.com/luisfabib/fhircraft/issues/440). Their future
-commands should be coordinated around `tests/conformance/` and, subject
-to the report implementation, `python -m tests.conformance.report`.
+```shell
+pytest tests/conformance/suites/test_fhirpath.py
+```
+
+It evaluates each pinned R4, R4B, and R5 case against both release-specific
+models and raw dictionaries. Failed comparisons include the expression and
+expected and actual values. Cases without declared outputs are run as
+evaluation-only checks. Optional host modes (`custom`, `cda`, `html`, and `tx`)
+are reported as expected failures because they depend on functions or services
+outside the FHIRPath engine.
+
+Each run that executes FHIRPath cases writes a machine-readable ledger to
+`tests/conformance/ledger/latest.json` and archives the same snapshot under
+`tests/conformance/ledger/runs/`. The ledger records each case/input-kind
+outcome, duration, expression, expected outputs, failure summary, and the
+Fhircraft, pytest, corpus, and validator versions. Override the latest-ledger
+path with `--conformance-ledger PATH`; the archive is stored alongside it in a
+`runs/` directory. Generated ledger files are ignored by Git.
+
+The suite requires the pinned corpora to be present. Its conformance-scoped
+fixture checks them and reports the download command if they are missing or
+stale. Unit-only runs (`pytest tests/unit`) do not require corpora. Loaders that
+read corpora during collection call `tests.conformance.corpora.require_corpora()`
+before parsing files, since fixtures run after collection.
+
+## Analyze a run
+
+Render the most recent ledger as a Markdown suite-by-release matrix:
+
+```shell
+python -m tests.conformance.report
+```
+
+The command analyzes saved outcomes; it does not rerun tests. Rows represent
+the upstream FHIRPath case groups stored as `suite` in the ledger. Pass an
+archived ledger path to inspect a particular run; add
+`--input-kind model` or `--input-kind dict` to filter results, and `-o matrix.md`
+to write a Markdown file instead of printing it. Each cell reports passed and
+recorded counts, a pass rate over passed, failed, and unexpected-pass results,
+and counts for failures, expected failures, unexpected passes, and skips.
+Expected failures and skips are excluded from the rate. Each input kind counts
+as a separate result. Missing cells indicate no recorded results, not a pass.
+The ledger may represent a filtered or interrupted test run; do not treat it
+as proof that all cases were executed.
+
+The report includes the versions captured in the ledger rather than reading
+the current corpus. Validator metadata refers to corpus dependencies and does
+not imply that a reference validator was run. The command exits successfully
+when the report is generated, even if the run contains failed cases; malformed
+or missing ledgers produce an error and nonzero exit status.
+
+## Draft issues from failures
+
+Generate a JSON list of issue drafts from the latest run:
+
+```shell
+python -m tests.conformance.issues -o issue-drafts.json
+```
+
+Each item has `title` and `body` fields. Supply an archived ledger path to use
+another run, or `--format markdown` for a readable combined document. Only
+`failed` results are included; expected failures, skips, passes, and unexpected
+passes are not. No issues are published or checked against GitHub.
+
+Drafts group failures by upstream suite, splitting large groups into parts.
+The grouping is for triage, not a claim that failures share a root cause.
+Each recorded failure has its own row with its release, case, input kind,
+expression, expectations, input, and recorded failure summary. The ledger may
+be incomplete, and its summaries generally do not contain actual results or
+full tracebacks. Rerun and investigate failures, check existing issues, and
+edit or split drafts before publishing. Identically named upstream cases can
+have different expressions. An all-passing run produces an empty JSON list.
+
+## Scheduled GitHub Actions run
+
+The FHIRPath conformance workflow runs weekly on Monday at 04:23 UTC and can
+also be started manually on the default branch. It downloads the pinned
+corpora, runs the complete suite, and checks that every case/input combination
+is present before generating a ledger, matrix, and JSON issue drafts. Expected
+test failures do not stop report generation; interrupted or incomplete runs do.
+
+The workflow uploads those three files in the `fhirpath-conformance-matrix`
+Actions artifact. It removes older artifacts with that name only after the new
+upload succeeds. Artifacts are subject to GitHub's retention limit (configured
+for 90 days, or the repository's lower maximum), even if no subsequent run
+occurs.
+
+For each draft the workflow finds an open issue with the exact title, ignoring
+pull requests. It creates a new issue if none exists; otherwise it adds the
+draft body as a comment only if no existing comment has exactly that body.
+Both `conformance` and `bot:issue` labels are applied, creating missing labels
+as needed. Duplicate open issue titles stop publication for manual resolution.
+Draft grouping does not prove a shared root cause, and publication does not
+close issues whose failures disappear.
 
 ## Sources and licenses
 

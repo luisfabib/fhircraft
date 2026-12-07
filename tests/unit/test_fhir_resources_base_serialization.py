@@ -8,6 +8,7 @@ from fhircraft.fhir.resources.datatypes.R4 import (
     Boolean,
     Integer,
     HumanName,
+    Narrative,
 )
 from fhircraft.fhir.resources.base import FHIRBaseModel
 from fhircraft.fhir.resources.base.mixins.xml import XML_NAMESPACE
@@ -532,6 +533,20 @@ def test_model_validate_xml__resource__observation():
     assert len(obs.code.coding) == 1
     assert str(obs.code.coding[0].code) == "29463-7"
     assert str(obs.valueString) == "72 kg"
+
+
+def test_model_validate_xml__narrative__xhtml_div():
+    xml_str = """
+    <Narrative xmlns="http://hl7.org/fhir">
+        <status value="generated"/>
+        <div xmlns="http://www.w3.org/1999/xhtml"><p>Hello <b>FHIR</b>.</p></div>
+    </Narrative>
+    """
+    narrative = Narrative.model_validate_xml(xml_str)
+
+    assert narrative.div == (
+        '<div xmlns="http://www.w3.org/1999/xhtml"><p>Hello <b>FHIR</b>.</p></div>'
+    )
 
 
 # ===================================================

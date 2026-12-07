@@ -1,0 +1,93 @@
+name: conformance
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: conformance
+  cancel-in-progress: false
+
+jobs:
+  fhirpath-conformance:
+    # if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install '.[dev]'
+
+      - name: Download pinned corpora
+        run: python -m tests.conformance.corpora.fetch
+
+      - name: Run FHIRPath suite
+        shell: bash
+        run: |
+          mkdir -p conformance-output
+          set +e
+          pytest -q --tb=no tests/conformance/suites/test_fhirpath.py \
+            --conformance-ledger conformance-output/ledger.json
+          status=$?
+          set -e
+          if [[ "$status" != 0 && "$status" != 1 ]]; then
+            echo "::error::FHIRPath test run failed to complete (pytest exit $status)"
+            exit "$status"
+          fi
+          python -m tests.conformance.verify_run conformance-output/ledger.json
+
+      - name: Generate matrix and issue drafts
+        run: |
+          python -m tests.conformance.report conformance-output/ledger.json -o conformance-output/matrix.md
+          python -m tests.conformance.issues conformance-output/ledger.json -o conformance-output/issue-drafts.json
+
+      - name: Upload conformance results
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: fhirpath-conformance-results
+          path: |
+            conformance-output/ledger.json
+            conformance-output/matrix.md
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Remove previous conformance artifacts
+        uses: actions/github-script@v7
+        env:
+          CURRENT_ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const current = Number(process.env.CURRENT_ARTIFACT_ID);
+            if (!Number.isSafeInteger(current) || current <= 0) {
+              throw new Error("The new artifact ID is missing or invalid.");
+            }
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, {
+              owner, repo, per_page: 100,
+            });
+            for (const artifact of artifacts) {
+              if (artifact.name === "fhirpath-conformance-results" && artifact.id !== current) {
+                await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
+                core.info(`Removed previous artifact ${artifact.id}`);
+              }
+            }
+
+      - name: Publish issue drafts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const { publish } = require("./.github/scripts/conformance-publish.cjs");
+            const drafts = JSON.parse(fs.readFileSync("conformance-output/issue-drafts.json", "utf8"));
+            await publish({ github, ...context.repo, drafts, log: core.info });
