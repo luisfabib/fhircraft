@@ -149,14 +149,16 @@ class Substring(StringManipulationFunction):
 
     Attributes:
         start (int | FHIRPathNode): Start index of the substring  or FHIRPath that resolves to an integer.
-        end (Optional[int | FHIRPathNode]): Optional, end index of the substring  or FHIRPath that resolves to an integer.
+        length (Optional[int | FHIRPathNode]): Optional, length of the substring  or FHIRPath that resolves to an integer.
     """
 
     def __init__(
-        self, start: int | FHIRPathNode, end: int | FHIRPathNode | None = None
+        self, start: int | FHIRPathNode, length: int | FHIRPathNode | None = None
     ):
         self.start: FHIRPathNode = Literal(start) if isinstance(start, int) else start
-        self.end: FHIRPathNode | None = Literal(end) if isinstance(end, int) else end
+        self.length: FHIRPathNode | None = (
+            Literal(length) if isinstance(length, int) else length
+        )
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -198,17 +200,21 @@ class Substring(StringManipulationFunction):
             raise FHIRPathException(
                 "Substring() start argument must resolve to an integer."
             )
-        end = self.end.evaluate(collection, environment).single() if self.end else None
+        length = (
+            self.length.evaluate(collection, environment).single()
+            if self.length
+            else None
+        )
         if (
             (
-                end := (
-                    self.end.evaluate(collection, environment).single()
-                    if self.end
+                length := (
+                    self.length.evaluate(collection, environment).single()
+                    if self.length
                     else None
                 )
             )
-            and not isinstance(end, (int, IntegerBase))
-            or (isinstance(end, IntegerBase) and (end := end.value) is None)
+            and not isinstance(length, (int, IntegerBase))
+            or (isinstance(length, IntegerBase) and (length := length.value) is None)
         ):
             raise FHIRPathException(
                 "Substring() end argument must resolve to an integer."
@@ -217,13 +223,13 @@ class Substring(StringManipulationFunction):
         if start > len(string_item) - 1:
             return FHIRPathCollection()
         # Apply substring extraction
-        if end is None:
+        if length is None:
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start:])]
             )
         else:
             return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(string_item[start:end])]
+                [FHIRPathCollectionItem.wrap(string_item[start : start + length])]
             )
 
 
