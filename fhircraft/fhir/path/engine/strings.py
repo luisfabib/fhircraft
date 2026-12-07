@@ -197,9 +197,12 @@ class Substring(StringManipulationFunction):
             (start := self.start.evaluate(collection, environment).single()),
             (int, IntegerBase),
         ) or (isinstance(start, IntegerBase) and (start := start.value) is None):
-            raise FHIRPathException(
-                "Substring() start argument must resolve to an integer."
-            )
+            if isinstance(start, list) and len(start) == 0:
+                return FHIRPathCollection()
+            else:
+                raise FHIRPathException(
+                    "Substring() start argument must resolve to an integer."
+                )
         length = (
             self.length.evaluate(collection, environment).single()
             if self.length
@@ -217,7 +220,7 @@ class Substring(StringManipulationFunction):
             or (isinstance(length, IntegerBase) and (length := length.value) is None)
         ):
             raise FHIRPathException(
-                "Substring() end argument must resolve to an integer."
+                "Substring() length argument must resolve to an integer."
             )
         if start > len(string_item) - 1:
             return FHIRPathCollection()
@@ -226,11 +229,17 @@ class Substring(StringManipulationFunction):
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start:])]
             )
-        elif length <= 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap("")])
-        else:
+        elif isinstance(length, list) and len(length) == 0:
+            return FHIRPathCollection()
+        elif isinstance(length, int):
+            if length <= 0:
+                return FHIRPathCollection([FHIRPathCollectionItem.wrap("")])
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start : start + length])]
+            )
+        else:
+            raise FHIRPathException(
+                "Substring() length argument must resolve to an integer."
             )
 
 

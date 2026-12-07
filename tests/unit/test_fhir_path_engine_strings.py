@@ -154,6 +154,24 @@ def test_substring_returns_empty_if_start_out_of_bounds():
     assert result == []
 
 
+def test_substring_returns_empty_if_length_is_empty():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(1, Literal([])).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_substring_returns_empty_if_start_is_empty():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(Literal([]), 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_substring_returns_empty_if_collection_is_empty():
+    collection = []
+    result = Substring(1, 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
 def test_substring_returns_correct_number_of_characters():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(1, 3).evaluate(FHIRPathCollection(collection), env)
