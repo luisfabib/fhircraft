@@ -65,7 +65,7 @@ class Trace(FHIRPathFunction):
         if self.projection:
             log_collection = Select(self.projection).evaluate(collection, environment)
         if not isinstance(
-            name := self.name.evaluate(collection, environment=environment).single(),
+            name := self._evaluate_argument(self.name, collection, environment).single(),
             str,
         ):
             raise TypeError("Trace name must evaluate to a string.")

@@ -339,7 +339,30 @@ class FHIRPathNode(ABC):
 class FHIRPathFunction(FHIRPathNode, ABC):
     """
     Abstract base class representing a FHIRPath function, used for functional evaluation of collections.
+
+    Arguments of regular functions are evaluated against the input of the evaluation (`%context`),
+    not against the collection the function is invoked on. Only the scoped functions (`where`,
+    `select`, `repeat`, `all`, `exists`, `iif`, `trace`, `aggregate`, ...) define `$this`/`$index`
+    for their arguments by iterating over their input, and evaluate them directly with
+    `environment.with_context(...)`.
     """
+
+    @staticmethod
+    def _evaluate_argument(
+        argument: "FHIRPathNode | FHIRPathCollection",
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+    ) -> FHIRPathCollection:
+        """Evaluate the argument of a regular (non-scoped) function against `%context`.
+
+        Falls back to the input `collection` if the environment carries no `%context`.
+        """
+        if isinstance(argument, FHIRPathCollection):
+            return argument
+        if not isinstance(argument, FHIRPathNode):
+            return FHIRPathCollection.wrap(argument)
+        context = environment.context_collection(collection)
+        return argument.evaluate(context, environment)
 
     def __arguments__(self):
         return [

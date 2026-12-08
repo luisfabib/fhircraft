@@ -162,10 +162,10 @@ class Repeat(FHIRPathFunction):
             input_collection: FHIRPathCollection,
         ) -> FHIRPathCollection:
             output_collection = FHIRPathCollection()
-            for index, item in enumerate(input_collection._items):
+            for item in input_collection._items:
                 new_collection = self.projection.evaluate(
                     FHIRPathCollection([item]),
-                    environment.with_context(item, index),
+                    environment.with_context(item),
                 )
                 output_collection.extend(new_collection._items)
                 if len(new_collection) > 0:

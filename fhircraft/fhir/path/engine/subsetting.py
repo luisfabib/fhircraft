@@ -218,7 +218,7 @@ class Skip(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         if not isinstance(
-            num := self.num.evaluate(collection, environment=environment).single(), int
+            num := self._evaluate_argument(self.num, collection, environment).single(), int
         ):
             raise FHIRPathException(
                 "Skip() argument must evaluate to an integer number."
@@ -255,7 +255,7 @@ class Take(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         if not isinstance(
-            num := self.num.evaluate(collection, environment=environment).single(), int
+            num := self._evaluate_argument(self.num, collection, environment).single(), int
         ):
             raise FHIRPathException(
                 "Take() argument must evaluate to an integer number."
@@ -290,12 +290,11 @@ class Intersect(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        if isinstance(self.other_collection, FHIRPathNode):
-            self.other_collection = self.other_collection.evaluate(
-                collection, environment
-            )
+        other_collection = self._evaluate_argument(
+            self.other_collection, collection, environment
+        )
         return FHIRPathCollection(
-            [item for item in collection._items if item in self.other_collection._items]
+            [item for item in collection._items if item in other_collection._items]
         )
 
 
@@ -324,14 +323,13 @@ class Exclude(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        if isinstance(self.other_collection, FHIRPathNode):
-            self.other_collection = self.other_collection.evaluate(
-                collection, environment
-            )
+        other_collection = self._evaluate_argument(
+            self.other_collection, collection, environment
+        )
         return FHIRPathCollection(
             [
                 item
                 for item in collection._items
-                if item not in self.other_collection._items
+                if item not in other_collection._items
             ]
         )

@@ -82,6 +82,27 @@ def test_query__uses_nearest_and_root_resource_for_contained_resource():
     assert patient.query("Patient.contained.select(%resource.id)") == ["outer"]
 
 
+def test_query__function_arguments_are_evaluated_against_context(patient):
+    assert sorted(patient.query("name.given.combine(name.family)")) == [
+        "Doe",
+        "John",
+        "Smith",
+    ]
+    assert patient.query("name.family.first().substring(0, %context.name.count())") == [
+        "Do"
+    ]
+
+
+def test_query__scoped_function_arguments_are_evaluated_against_each_item(patient):
+    assert patient.query("name.where(use = 'official').family") == ["Doe"]
+    assert patient.query("name.select(family.combine($index.toString()))") == [
+        "Doe",
+        "0",
+        "Smith",
+        "1",
+    ]
+
+
 def test_query__evaluates_collection_environment_values(patient):
     assert patient.query("%items.count()", items=[1, 2]) == [2]
     assert patient.query("%items.count()", items=[]) == [0]
