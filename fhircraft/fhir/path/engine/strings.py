@@ -199,9 +199,10 @@ class Substring(StringManipulationFunction):
             ),
             (int, IntegerBase),
         ) or (isinstance(start, IntegerBase) and (start := start.value) is None):
-            if isinstance(start, list) and len(start) == 0:
+            if not start:
                 return FHIRPathCollection()
             else:
+                print(start)
                 raise FHIRPathException(
                     "Substring() start argument must resolve to an integer."
                 )

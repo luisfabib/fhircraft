@@ -6,6 +6,7 @@ import pytest
 
 from fhircraft.fhir.path.engine.core import (
     Element,
+    EmptyCollection,
     FHIRPathCollection,
     FHIRPathCollectionItem,
     Invocation,
@@ -36,7 +37,9 @@ env = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
 
 
 def test_values_wraps_raw_dictionary():
-    assert parse_fhirpath("name.family").values({"name": [{"family": "Smith"}]}) == ["Smith"]
+    assert parse_fhirpath("name.family").values({"name": [{"family": "Smith"}]}) == [
+        "Smith"
+    ]
 
 
 def test_values_infers_raw_resource_and_preserves_caller_environment():
@@ -58,9 +61,13 @@ def test_trace_initializes_context_and_handles_verbose_values():
 
 def test_single_accepts_collection_and_preserves_explicit_release():
     assert parse_fhirpath("count()").single(FHIRPathCollection([1, 2])) == 2
-    assert parse_fhirpath("%fhirRelease").single(
-        "value", environment=FHIRPathEnvironment.from_environmental(fhirRelease="R5")
-    ) == "R5"
+    assert (
+        parse_fhirpath("%fhirRelease").single(
+            "value",
+            environment=FHIRPathEnvironment.from_environmental(fhirRelease="R5"),
+        )
+        == "R5"
+    )
 
 
 class MockName(BaseModel):
@@ -264,6 +271,23 @@ class TestLiteral(TestCase):
         assert str(Literal(120)) == "120"
         assert str(Literal(True)) == "true"
         assert str(Literal(date(2014, 1, 1))) == "@2014-01-01"
+
+
+# --------------------------------------------------
+# EmptyCollection
+# --------------------------------------------------
+
+
+def test_emptycollection_evaluate_returns_empty_collection():
+    empty = EmptyCollection()
+    result = empty.evaluate(FHIRPathCollection([]), env)
+    assert isinstance(result, FHIRPathCollection)
+    assert len(result) == 0
+
+
+def test_emptycollection_str_representation():
+    empty = EmptyCollection()
+    assert str(empty) == "{}"
 
 
 # --------------------------------------------------
