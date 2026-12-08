@@ -128,7 +128,9 @@ class IndexOf(StringManipulationFunction):
         # Get string value
         string_item = collection[0]
         if not isinstance(
-            substring := self._evaluate_argument(self.substring, collection, environment).single(),
+            substring := self._evaluate_argument(
+                self.substring, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (
             isinstance(substring, StringBase) and (substring := substring.value) is None
@@ -188,9 +190,13 @@ class Substring(StringManipulationFunction):
         if not collection:
             return FHIRPathCollection()
         string_item = self.validate_collection(collection)
-        # Get start and end positions
+        # Get start position
         if not isinstance(
-            (start := self._evaluate_argument(self.start, collection, environment).single()),
+            (
+                start := self._evaluate_argument(
+                    self.start, collection, environment
+                ).single()
+            ),
             (int, IntegerBase),
         ) or (isinstance(start, IntegerBase) and (start := start.value) is None):
             if isinstance(start, list) and len(start) == 0:
@@ -203,12 +209,18 @@ class Substring(StringManipulationFunction):
             raise FHIRPathException(
                 "Substring() start argument must resolve to an integer."
             )
-        length = self._evaluate_argument(self.end, collection, environment).single() if self.length else None
+        length = (
+            self._evaluate_argument(self.length, collection, environment).single()
+            if self.length
+            else None
+        )
         if (
             (
                 length := (
-                    self._evaluate_argument(self.end, collection, environment).single()
-                    if self.end
+                    self._evaluate_argument(
+                        self.length, collection, environment
+                    ).single()
+                    if self.length
                     else None
                 )
             )
@@ -283,7 +295,9 @@ class StartsWith(StringManipulationFunction):
         string_item = self.validate_collection(collection)
         # Get prefix value
         if not isinstance(
-            prefix := self._evaluate_argument(self.prefix, collection, environment).single(),
+            prefix := self._evaluate_argument(
+                self.prefix, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (isinstance(prefix, StringBase) and (prefix := prefix.value) is None):
             raise FHIRPathException("StartsWith() argument must resolve to a string.")
@@ -339,7 +353,9 @@ class EndsWith(StringManipulationFunction):
         string_item = self.validate_collection(collection)
         # Get suffix value
         if not isinstance(
-            suffix := self._evaluate_argument(self.suffix, collection, environment).single(),
+            suffix := self._evaluate_argument(
+                self.suffix, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (isinstance(suffix, StringBase) and (suffix := suffix.value) is None):
             raise FHIRPathException("EndsWith() argument must resolve to a string.")
@@ -400,7 +416,9 @@ class Contains(StringManipulationFunction):
         string_item = self.validate_collection(collection)
         # Get substring value
         if not isinstance(
-            substring := self._evaluate_argument(self.substring, collection, environment).single(),
+            substring := self._evaluate_argument(
+                self.substring, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (
             isinstance(substring, StringBase) and (substring := substring.value) is None
@@ -554,20 +572,25 @@ class Replace(StringManipulationFunction):
         string_item = self.validate_collection(collection)
         # Validate pattern and substitution
         if (
-            len(self._evaluate_argument(self.substitution, collection, environment)) == 0
+            len(self._evaluate_argument(self.substitution, collection, environment))
+            == 0
             or len(self._evaluate_argument(self.pattern, collection, environment)) == 0
         ):
             return FHIRPathCollection()
         # Get pattern and substitution values
         if not isinstance(
-            pattern := self._evaluate_argument(self.pattern, collection, environment).single(),
+            pattern := self._evaluate_argument(
+                self.pattern, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (isinstance(pattern, StringBase) and (pattern := pattern.value) is None):
             raise FHIRPathException(
                 "Replace() pattern argument must resolve to a string."
             )
         if not isinstance(
-            substitution := self._evaluate_argument(self.substitution, collection, environment).single(),
+            substitution := self._evaluate_argument(
+                self.substitution, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (
             isinstance(substitution, StringBase)
@@ -628,7 +651,9 @@ class Matches(StringManipulationFunction):
         if len(self._evaluate_argument(self.regex, collection, environment)) == 0:
             return FHIRPathCollection()
         if not isinstance(
-            regex := self._evaluate_argument(self.regex, collection, environment).single(),
+            regex := self._evaluate_argument(
+                self.regex, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
             raise FHIRPathException("Matches() argument must resolve to a string.")
@@ -690,18 +715,23 @@ class ReplaceMatches(StringManipulationFunction):
         # Validate pattern and substitution
         if (
             len(self._evaluate_argument(self.regex, collection, environment)) == 0
-            or len(self._evaluate_argument(self.substitution, collection, environment)) == 0
+            or len(self._evaluate_argument(self.substitution, collection, environment))
+            == 0
         ):
             return FHIRPathCollection()
         if not isinstance(
-            regex := self._evaluate_argument(self.regex, collection, environment).single(),
+            regex := self._evaluate_argument(
+                self.regex, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
             raise FHIRPathException(
                 "ReplaceMatches() regex argument must resolve to a string."
             )
         if not isinstance(
-            substitution := self._evaluate_argument(self.substitution, collection, environment).single(),
+            substitution := self._evaluate_argument(
+                self.substitution, collection, environment
+            ).single(),
             (str, StringBase),
         ) or (
             isinstance(substitution, StringBase)
