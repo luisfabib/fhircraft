@@ -105,10 +105,12 @@ class FHIRPathEnvironment:
         """Remove all contextual variables."""
         self._contextual.clear()
 
-    def with_context(self, item: Any, index: int) -> "FHIRPathEnvironment":
+    def with_context(self, item: Any, index: int | None = None) -> "FHIRPathEnvironment":
         """
-        Return a NEW environment with $this and $index set for traversal.
-        Does not mutate self. Used when entering child nodes.
+        Return a NEW environment with `$this` and `$index` set for the evaluation
+        of the arguments of a scoped function. If `index` is `None`, `$index` is
+        left undefined (as for functions that do not iterate over their input).
+        Does not mutate self.
         """
         # Create shallow copy of dicts, modify contextual
         new_env = FHIRPathEnvironment(
@@ -116,8 +118,25 @@ class FHIRPathEnvironment:
             contextual=dict(self._contextual),
         )
         new_env.set_contextual("$this", item)
-        new_env.set_contextual("$index", index)
+        if index is None:
+            new_env.delete_contextual("$index")
+        else:
+            new_env.set_contextual("$index", index)
         return new_env
+
+    def context_collection(self, default: Any = None) -> Any:
+        """
+        Return the `%context` variable (the input of the evaluation entrypoint) as a collection.
+        Falls back to `default` if the engine entrypoint did not set `%context`.
+        """
+        from fhircraft.fhir.path.collection import FHIRPathCollection
+
+        context = self._environmental.get(f"{FHIRPATH_ENV_PREFIX}context", None)
+        if context is None:
+            return default
+        if isinstance(context, FHIRPathCollection):
+            return context
+        return FHIRPathCollection.wrap(context)
 
     def with_fhir_environment(self, item: Any) -> "FHIRPathEnvironment":
         """

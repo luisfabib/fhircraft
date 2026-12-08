@@ -503,10 +503,9 @@ class Log(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = environment.with_context(value, index=0)
         if (
             not isinstance(
-                base := self.base.evaluate(collection, environment).single(),
+                base := self._evaluate_argument(self.base, collection, environment).single(),
                 (int, IntegerBase),
             )
             or (isinstance(base, IntegerBase) and (base := base.value) is None)
@@ -550,10 +549,9 @@ class Power(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = environment.with_context(value, index=0)
 
         if not isinstance(
-            exponent := self.exponent.evaluate(collection, environment).single(),
+            exponent := self._evaluate_argument(self.exponent, collection, environment).single(),
             (int, float),
         ) or (
             isinstance(exponent, IntegerBase) and (exponent := exponent.value) is None
@@ -598,10 +596,9 @@ class Round(FHIRPathMathFunction):
 
         collection = self._validate_collection(collection)
         value = collection[0]
-        environment = environment.with_context(value, index=0)
         if (
             not isinstance(
-                precision := self.precision.evaluate(collection, environment).single(),
+                precision := self._evaluate_argument(self.precision, collection, environment).single(),
                 int,
             )
             or (

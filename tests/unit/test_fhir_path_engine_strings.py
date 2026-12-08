@@ -66,7 +66,7 @@ def test_indexof_returns_zero_if_empty_substring():
     assert result == [0]
 
 
-def test_indexof_uses_evaluation_context():
+def test_indexof_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -76,7 +76,7 @@ def test_indexof_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_indexof_string_representation():
@@ -142,7 +142,7 @@ def test_substring_returns_empty_if_start_out_of_bounds():
     assert result == []
 
 
-def test_substring_uses_evaluation_context():
+def test_substring_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate", wraps=Literal(0).evaluate
@@ -151,7 +151,7 @@ def test_substring_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_substring_string_representation():
@@ -203,7 +203,7 @@ def test_startswith_returns_true_if_starts_with_prefix_with_fhirpath():
     assert result == [True]
 
 
-def test_startswith_uses_evaluation_context():
+def test_startswith_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -213,7 +213,7 @@ def test_startswith_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_startswith_string_representation():
@@ -265,7 +265,7 @@ def test_endswith_returns_true_if_ends_with_suffix_with_fhirpath():
     assert result == [True]
 
 
-def test_endswith_uses_evaluation_context():
+def test_endswith_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -275,7 +275,7 @@ def test_endswith_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_endswith_string_representation():
@@ -327,7 +327,7 @@ def test_contains_returns_true_if_substring_contained_with_fhirpath():
     assert result == [True]
 
 
-def test_contains_uses_evaluation_context():
+def test_contains_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -337,7 +337,7 @@ def test_contains_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_contains_string_representation():
@@ -459,7 +459,7 @@ def test_replace_pattern_with_fhirpath():
     assert result == ["yourSubstringValue"]
 
 
-def test_replace_uses_evaluation_context():
+def test_replace_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -469,7 +469,7 @@ def test_replace_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_replace_string_representation():
@@ -562,7 +562,7 @@ def test_replacematches_pattern_with_fhirpath():
     assert result == ["yourSubstringValue"]
 
 
-def test_replacematches_uses_evaluation_context():
+def test_replacematches_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -572,7 +572,7 @@ def test_replacematches_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == collection[0].value
+        assert "$this" not in used_environment
 
 
 def test_replacematches_string_representation():

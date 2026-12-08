@@ -289,9 +289,7 @@ class SubsetOf(FHIRPathFunction):
         if len(collection) == 0:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
         other_collection = (
-            self.other.evaluate(collection, environment)
-            if isinstance(self.other, FHIRPathNode)
-            else self.other
+            self._evaluate_argument(self.other, collection, environment)
         )
         if len(other_collection) == 0:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
@@ -338,9 +336,7 @@ class SupersetOf(FHIRPathFunction):
         if len(collection) == 0:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
         other_collection = (
-            self.other.evaluate(collection, environment)
-            if isinstance(self.other, FHIRPathNode)
-            else self.other
+            self._evaluate_argument(self.other, collection, environment)
         )
         if len(other_collection) == 0:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])

@@ -39,9 +39,7 @@ class Union(FHIRPathFunction):
             FHIRPathCollection: The output collection.
         """
         other_collection = (
-            self.other_collection.evaluate(collection, environment)
-            if isinstance(self.other_collection, FHIRPathNode)
-            else self.other_collection
+            self._evaluate_argument(self.other_collection, collection, environment)
         )
         return FHIRPathCollection(
             [
@@ -80,8 +78,6 @@ class Combine(FHIRPathFunction):
             FHIRPathCollection: The output collection.
         """
         other_collection = (
-            self.other_collection.evaluate(collection, environment)
-            if isinstance(self.other_collection, FHIRPathNode)
-            else self.other_collection
+            self._evaluate_argument(self.other_collection, collection, environment)
         )
         return FHIRPathCollection(collection._items + other_collection._items)
