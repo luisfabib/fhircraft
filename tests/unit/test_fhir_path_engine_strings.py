@@ -108,38 +108,80 @@ def test_substring_returns_correct_index_of_substring_with_initial_index():
 
 
 def test_substring_returns_correct_index_of_substring_with_initial_and_final_index():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(2, 11).evaluate(FHIRPathCollection(collection), env)
-    assert result == ["Substring"]
+    assert result == ["cdefg"]
 
 
 def test_substring_returns_correct_index_of_substring_with_initial_and_final_index_with_fhirpath():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(
-        EnvironmentVariable("%start"), EnvironmentVariable("%end")
+        EnvironmentVariable("%start"), EnvironmentVariable("%length")
     ).evaluate(
         FHIRPathCollection(collection),
-        FHIRPathEnvironment.from_environmental(start=2, end=11),
+        FHIRPathEnvironment.from_environmental(start=2, length=4),
     )
-    assert result == ["Substring"]
+    assert result == ["cdef"]
 
 
 def test_substring_returns_correct_index_of_substring_returns_full_with_zero():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(0).evaluate(FHIRPathCollection(collection), env)
-    assert result == ["mySubstringValue"]
+    assert result == ["abcdefg"]
 
 
 def test_substring_returns_correct_index_of_substring_returns_only_beginning():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    result = Substring(0, 5).evaluate(FHIRPathCollection(collection), env)
-    assert result == ["mySub"]
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(0, 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == ["ab"]
+
+
+def test_substring_returns_empty_if_start_is_negative():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(-1, 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_substring_returns_empty_string_for_negative_length():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(0, -1).evaluate(FHIRPathCollection(collection), env)
+    assert result == [""]
+
+
+def test_substring_returns_empty_string_for_zero_length():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(0, 0).evaluate(FHIRPathCollection(collection), env)
+    assert result == [""]
 
 
 def test_substring_returns_empty_if_start_out_of_bounds():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(100).evaluate(FHIRPathCollection(collection), env)
     assert result == []
+
+
+def test_substring_ignores_length_if_empty():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(4, Literal([])).evaluate(FHIRPathCollection(collection), env)
+    assert result == ["efg"]
+
+
+def test_substring_returns_empty_if_start_is_empty():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(Literal([]), 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_substring_returns_empty_if_collection_is_empty():
+    collection = []
+    result = Substring(1, 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_substring_returns_correct_number_of_characters():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(1, 3).evaluate(FHIRPathCollection(collection), env)
+    assert result == ["bcd"]
 
 
 def test_substring_does_not_define_this():
@@ -160,15 +202,15 @@ def test_substring_string_representation():
 
 
 def test_substring_returns_correct_value_with_fhir_string_primitive():
-    collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
-    result = Substring(2, 11).evaluate(FHIRPathCollection(collection), env)
-    assert result == ["Substring"]
+    collection = [FHIRPathCollectionItem(value=FHIRString(value="abcdefg"))]
+    result = Substring(1, 3).evaluate(FHIRPathCollection(collection), env)
+    assert result == ["bcd"]
 
 
 def test_substring_returns_full_string_with_fhir_string_primitive():
-    collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
+    collection = [FHIRPathCollectionItem(value=FHIRString(value="abcdefg"))]
     result = Substring(0).evaluate(FHIRPathCollection(collection), env)
-    assert result == ["mySubstringValue"]
+    assert result == ["abcdefg"]
 
 
 # -------------
