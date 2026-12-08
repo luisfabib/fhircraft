@@ -33,6 +33,7 @@ __all__ = [
     "Element",
     "This",
     "Literal",
+    "EmptyCollection",
     "Invocation",
     "RootElement",
     "TypeSpecifier",
@@ -309,7 +310,9 @@ class FHIRPathNode(ABC):
         base_environment = (
             environment if environment is not None else FHIRPathEnvironment.empty()
         )
-        return self.evaluate(collection, base_environment.with_fhir_environment(context))
+        return self.evaluate(
+            collection, base_environment.with_fhir_environment(context)
+        )
 
     def values(
         self, data: Any, environment: FHIRPathEnvironment | None = None
@@ -382,6 +385,22 @@ class FHIRPathFunction(FHIRPathNode, ABC):
 
     def __repr__(self):
         return f"{self.__class__.__name__}({','.join([repr(arg) for arg in self.__arguments__()])})"
+
+
+class EmptyCollection(FHIRPathNode):
+    """
+    A class representing an empty collection in FHIRPath.
+    """
+
+    def __str__(self):
+        return "{}"
+
+    def evaluate(
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+    ) -> FHIRPathCollection:
+        return FHIRPathCollection()
 
 
 class Literal(FHIRPathNode):

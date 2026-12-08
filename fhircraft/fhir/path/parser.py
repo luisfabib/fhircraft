@@ -27,6 +27,7 @@ import fhircraft.fhir.path.engine.types as types
 import fhircraft.fhir.path.engine.utility as utility
 from fhircraft.fhir.path.engine.core import (
     Element,
+    EmptyCollection,
     FHIRPathNode,
     Invocation,
     Literal,
@@ -697,7 +698,7 @@ class FHIRPathParser:
 
     def p_fhirpath_literal_empty(self, p):
         """literal : '{' '}'"""
-        p[0] = Literal([])
+        p[0] = EmptyCollection()
 
     def p_fhirpath_boolean(self, p):
         "boolean : BOOLEAN"

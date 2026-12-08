@@ -2,6 +2,7 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 import pytest
 from unittest.mock import patch
 from fhircraft.fhir.path.engine.core import (
+    EmptyCollection,
     FHIRPathCollectionItem,
     FHIRPathException,
     Literal,
@@ -162,13 +163,17 @@ def test_substring_returns_empty_if_start_out_of_bounds():
 
 def test_substring_ignores_length_if_empty():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
-    result = Substring(4, Literal([])).evaluate(FHIRPathCollection(collection), env)
+    result = Substring(4, EmptyCollection()).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == ["efg"]
 
 
 def test_substring_returns_empty_if_start_is_empty():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
-    result = Substring(Literal([]), 2).evaluate(FHIRPathCollection(collection), env)
+    result = Substring(EmptyCollection(), 2).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
