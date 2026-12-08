@@ -5891,6 +5891,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        context_collection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.with_fhir_environment" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10265,6 +10276,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         with_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        context_collection
       </span>
     </span>
   </a>
@@ -23607,6 +23629,11 @@ input collection into an output collection.</p>
 
 
         <p>Abstract base class representing a FHIRPath function, used for functional evaluation of collections.</p>
+<p>Arguments of regular functions are evaluated against the input of the evaluation (<code>%context</code>),
+not against the collection the function is invoked on. Only the scoped functions (<code>where</code>,
+<code>select</code>, <code>repeat</code>, <code>all</code>, <code>exists</code>, <code>iif</code>, <code>trace</code>, <code>aggregate</code>, ...) define <code>$this</code>/<code>$index</code>
+for their arguments by iterating over their input, and evaluate them directly with
+<code>environment.with_context(...)</code>.</p>
 
 
 
@@ -39791,7 +39818,15 @@ but still return the input to the trace function unchanged.</p>
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;with_context&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment.with_context&lt;/code&gt;)" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment.with_context">with_context</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Return a NEW environment with $this and $index set for traversal.</p>
+                  <p>Return a NEW environment with <code>$this</code> and <code>$index</code> set for the evaluation</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;context_collection&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection&lt;/code&gt;)" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection">context_collection</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Return the <code>%context</code> variable (the input of the evaluation entrypoint) as a collection.</p>
                 </div>
               </td>
             </tr>
@@ -40044,13 +40079,36 @@ but still return the input to the trace function unchanged.</p>
 
 
 <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.with_context" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_context</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'FHIRPathEnvironment'</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_context</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#int">int</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'FHIRPathEnvironment'</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Return a NEW environment with $this and $index set for traversal.
-Does not mutate self. Used when entering child nodes.</p>
+        <p>Return a NEW environment with <code>$this</code> and <code>$index</code> set for the evaluation
+of the arguments of a scoped function. If <code>index</code> is <code>None</code>, <code>$index</code> is
+left undefined (as for functions that do not iterate over their input).
+Does not mutate self.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">context_collection</span>
+
+
+<a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">context_collection</span><span class="p">(</span><span class="n">default</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the <code>%context</code> variable (the input of the evaluation entrypoint) as a collection.
+Falls back to <code>default</code> if the engine entrypoint did not set <code>%context</code>.</p>
 
 
     </div>
