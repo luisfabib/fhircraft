@@ -205,10 +205,6 @@ class Substring(StringManipulationFunction):
                 raise FHIRPathException(
                     "Substring() start argument must resolve to an integer."
                 )
-
-            raise FHIRPathException(
-                "Substring() start argument must resolve to an integer."
-            )
         length = (
             self._evaluate_argument(self.length, collection, environment).single()
             if self.length
@@ -230,15 +226,13 @@ class Substring(StringManipulationFunction):
             raise FHIRPathException(
                 "Substring() length argument must resolve to an integer."
             )
-        if start > len(string_item) - 1:
+        if start < 0 or start > len(string_item) - 1:
             return FHIRPathCollection()
         # Apply substring extraction
-        if length is None:
+        if length is None or length == []:
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(string_item[start:])]
             )
-        elif isinstance(length, list) and len(length) == 0:
-            return FHIRPathCollection()
         elif isinstance(length, int):
             if length <= 0:
                 return FHIRPathCollection([FHIRPathCollectionItem.wrap("")])

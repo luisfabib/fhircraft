@@ -136,6 +136,12 @@ def test_substring_returns_correct_index_of_substring_returns_only_beginning():
     assert result == ["ab"]
 
 
+def test_substring_returns_empty_if_start_is_negative():
+    collection = [FHIRPathCollectionItem(value="abcdefg")]
+    result = Substring(-1, 2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
 def test_substring_returns_empty_string_for_negative_length():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(0, -1).evaluate(FHIRPathCollection(collection), env)
@@ -154,10 +160,10 @@ def test_substring_returns_empty_if_start_out_of_bounds():
     assert result == []
 
 
-def test_substring_returns_empty_if_length_is_empty():
+def test_substring_ignores_length_if_empty():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
-    result = Substring(1, Literal([])).evaluate(FHIRPathCollection(collection), env)
-    assert result == []
+    result = Substring(4, Literal([])).evaluate(FHIRPathCollection(collection), env)
+    assert result == ["efg"]
 
 
 def test_substring_returns_empty_if_start_is_empty():
@@ -176,6 +182,7 @@ def test_substring_returns_correct_number_of_characters():
     collection = [FHIRPathCollectionItem(value="abcdefg")]
     result = Substring(1, 3).evaluate(FHIRPathCollection(collection), env)
     assert result == ["bcd"]
+
 
 def test_substring_does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
