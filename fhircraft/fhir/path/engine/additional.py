@@ -991,7 +991,7 @@ def _evaluate_subsumtion(code, collection, environment, invert=False):
         raise FHIRPathEvaluationError(
             f"The %fhirRelease environment variable is required for evaluating {'subsumes()' if not invert else 'subsumedBy()'}."
         )
-    given = code.evaluate(collection, environment=environment)
+    given = FHIRPathFunction._evaluate_argument(code, collection, environment)
     if len(given) != 1:
         return FHIRPathCollection()
     given = given[0]
@@ -1163,9 +1163,7 @@ class Comparable(FHIRPathFunction):
             return FHIRPathCollection()
         elif len(collection) != 1:
             raise FHIRPathException("comparable() requires a singleton collection.")
-        query_quantity = self.quantity.evaluate(
-            collection, environment=environment
-        ).single()
+        query_quantity = self._evaluate_argument(self.quantity, collection, environment).single()
         collection_value = collection[0]
         if (collection_value is None) or (query_quantity is None):
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])

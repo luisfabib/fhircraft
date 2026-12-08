@@ -242,7 +242,7 @@ class StructureDefinition(DomainResource):
         return fhir_validators.validate_element_constraint(
             self,
             elements=("snapshot",),
-            expression="element.where(type.code='Reference' and id.endsWith('.reference') and type.targetProfile.exists() and id.substring(0,$this.length()-10) in %context.element.where(type.code='CodeableReference').id).exists().not()",
+            expression="element.where(type.code='Reference' and id.endsWith('.reference') and type.targetProfile.exists() and id.substring(0,$this.path.length()-10) in %context.element.where(type.code='CodeableReference').id).exists().not()",
             human="For CodeableReference elements, target profiles must be listed on the CodeableReference, not the CodeableReference.reference",
             key="sdf-24",
             severity="error",
@@ -253,7 +253,7 @@ class StructureDefinition(DomainResource):
         return fhir_validators.validate_element_constraint(
             self,
             elements=("snapshot",),
-            expression="element.where(type.code='CodeableConcept' and id.endsWith('.concept') and binding.exists() and id.substring(0,$this.length()-8) in %context.element.where(type.code='CodeableReference').id).exists().not()",
+            expression="element.where(type.code='CodeableConcept' and id.endsWith('.concept') and binding.exists() and id.substring(0,$this.path.length()-8) in %context.element.where(type.code='CodeableReference').id).exists().not()",
             human="For CodeableReference elements, bindings must be listed on the CodeableReference, not the CodeableReference.concept",
             key="sdf-25",
             severity="error",

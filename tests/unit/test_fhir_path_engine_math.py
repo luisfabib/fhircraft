@@ -463,7 +463,7 @@ def test_log_string_representation():
     assert str(expression) == "value.log(10)"
 
 
-def test_log_uses_evaluation_context():
+def test_log_does_not_define_this():
     value = 2.1654
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
@@ -477,7 +477,7 @@ def test_log_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == value
+        assert "$this" not in used_environment
 
 
 def test_log_returns_correct_value_with_fhirpath():
@@ -526,7 +526,7 @@ def test_power_string_representation():
     assert str(expression) == "value.power(2)"
 
 
-def test_power_uses_evaluation_context():
+def test_power_does_not_define_this():
     value = 2.3152
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
@@ -540,7 +540,7 @@ def test_power_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert used_environment.get("$this") == value
+        assert "$this" not in used_environment
 
 
 def test_power_returns_correct_value_with_fhirpath():
@@ -600,7 +600,7 @@ def test_round_string_representation():
     assert str(expression) == "value.round(1)"
 
 
-def test_round_uses_evaluation_context():
+def test_round_does_not_define_this():
     value = 2.2565
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
@@ -614,7 +614,7 @@ def test_round_uses_evaluation_context():
         mock_evaluate.assert_called()
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
-        assert "$this" in used_environment
+        assert "$this" not in used_environment
 
 
 def test_round_returns_correct_value_with_fhirpath():

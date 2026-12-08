@@ -96,8 +96,7 @@ class Iif(FHIRPathFunction):
             )
 
         environment = environment.with_context(
-            item=collection[0] if collection else FHIRPathCollectionItem.wrap(None),
-            index=0,
+            collection[0] if collection else FHIRPathCollectionItem.wrap(None)
         )
 
         criterion = (
