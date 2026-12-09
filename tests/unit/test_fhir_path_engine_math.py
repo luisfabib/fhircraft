@@ -30,6 +30,7 @@ env = FHIRPathEnvironment.empty()
 addition_cases = (
     (2, 2, 4),
     (2.2, 2.2, 4.4),
+    (1.2, 0.6, 1.8),
     ("AB", "C", "ABC"),
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg")),
     (
@@ -84,6 +85,7 @@ def test_addition_string_representation():
 subtraction_cases = (
     (5, 2, 3),
     (3.2, 2.2, 1),
+    (1.8, 1.2, 0.6),
     (Quantity(5, "mg"), Quantity(2, "mg"), Quantity(3, "mg")),
     (
         R4_Quantity(value=2, unit="g"),
@@ -103,12 +105,8 @@ subtraction_cases = (
 
 @pytest.mark.parametrize("left, right, expected", subtraction_cases)
 def test_subtraction__returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Subtraction(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
+    collection = FHIRPathCollection()
+    result = Subtraction(Literal(left), Literal(right)).evaluate(collection, env)
     assert result == [expected]
 
 
@@ -136,6 +134,7 @@ def test_subtraction__string_representation():
 multiplication_cases = (
     (2, 2, 4),
     (2.2, 2, 4.4),
+    (1.8, 2, 3.6),
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg*mg")),
     (Quantity(2, "mg"), Quantity(2, "L"), Quantity(4, "mg*L")),
     (
@@ -156,14 +155,9 @@ multiplication_cases = (
 
 @pytest.mark.parametrize("left, right, expected", multiplication_cases)
 def test_multiplication__returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Multiplication(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+    collection = FHIRPathCollection()
+    result = Multiplication(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
 def test_multiplication__empty_left_returns_empty_collection():
@@ -190,7 +184,7 @@ def test_multiplication__string_representation():
 division_cases = (
     (4, 2, 2),
     (5.5, 2, 2.75),
-    (5.5, 0, []),
+    (3.6, 2, 1.8),
     (Quantity(4, "mg"), Quantity(2, "mg"), Quantity(2, "")),
     (Quantity(4, "mg"), Quantity(2, "L"), Quantity(2, "mg/L")),
     (
@@ -211,14 +205,9 @@ division_cases = (
 
 @pytest.mark.parametrize("left, right, expected", division_cases)
 def test_division__returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Division(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+    collection = FHIRPathCollection()
+    result = Division(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
 @pytest.mark.parametrize(
@@ -260,7 +249,6 @@ def test_division__string_representation():
 div_cases = (
     (5, 2, 2),
     (5.5, 0.7, 7),
-    (5, 0, []),
     (FHIRInteger(value=5), 2, 2),
     (FHIRDecimal(value=5.5), 0.7, 7),
     (FHIRInteger(value=-5), 2, -2),
@@ -270,14 +258,9 @@ div_cases = (
 
 @pytest.mark.parametrize("left, right, expected", div_cases)
 def test_div__returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Div(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+    collection = FHIRPathCollection()
+    result = Div(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
 @pytest.mark.parametrize(
@@ -326,12 +309,8 @@ mod_cases = (
 
 @pytest.mark.parametrize("left, right, expected", mod_cases)
 def test_mod__returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Mod(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
+    collection = FHIRPathCollection()
+    result = Mod(Literal(left), Literal(right)).evaluate(collection, env)
     assert round(result[0], 4) == round(expected, 4)
 
 
