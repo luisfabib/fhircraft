@@ -445,12 +445,9 @@ log_cases = (
 
 
 @pytest.mark.parametrize("value, expected", log_cases)
-def test_log_returns_correct_value(value, expected):
-    resource = namedtuple("Resource", ["value"])(value=value)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Log(10)).evaluate(
-        FHIRPathCollection(collection), env
-    )
+def test_log__returns_correct_value(value, expected):
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value)])
+    result = Log(10).evaluate(collection, env)
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -458,12 +455,18 @@ def test_log_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
-def test_log_string_representation():
+def test_log__decimal_base_value():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(100)])
+    result = Log(10.00).evaluate(collection, env)
+    assert result[0] == pytest.approx(2, rel=1e-5)
+
+
+def test_log__string_representation():
     expression = Invocation(Element("value"), Log(10))
     assert str(expression) == "value.log(10)"
 
 
-def test_log_does_not_define_this():
+def test_log__does_not_define_this():
     value = 2.1654
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
@@ -480,7 +483,7 @@ def test_log_does_not_define_this():
         assert "$this" not in used_environment
 
 
-def test_log_returns_correct_value_with_fhirpath():
+def test_log__returns_correct_value_with_fhirpath():
     resource = namedtuple("Resource", ["value"])(value=5)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Log(EnvironmentVariable("%base"))).evaluate(

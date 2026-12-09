@@ -480,7 +480,7 @@ class Log(FHIRPathMathFunction):
         base (int | Literal): The base of the logarithm. Must be an integer greater than 1.
     """
 
-    def __init__(self, base: int | FHIRPathNode):
+    def __init__(self, base: float | FHIRPathNode):
         self.base = Literal(base) if not isinstance(base, FHIRPathNode) else base
 
     def evaluate(
@@ -502,19 +502,21 @@ class Log(FHIRPathMathFunction):
         from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
 
         collection = self._validate_collection(collection)
-        value = collection[0]
         if (
             not isinstance(
                 base := self._evaluate_argument(
                     self.base, collection, environment
                 ).single(),
-                (int, IntegerBase),
+                (float, int, IntegerBase, DecimalBase),
             )
-            or (isinstance(base, IntegerBase) and (base := base.value) is None)
+            or (
+                isinstance(base, (IntegerBase, DecimalBase))
+                and (base := base.value) is None
+            )
             or base <= 1
         ):
             raise FHIRPathRuntimeError(
-                "The base argument of the log function must be an integer greater than 1."
+                f"The base argument of the log function must be a number greater than 1, got {base}"
             )
         self.math_operation = lambda x: log(x, base)
         return super().evaluate(collection, environment)
