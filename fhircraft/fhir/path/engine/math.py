@@ -109,7 +109,12 @@ class Addition(FHIRMathOperator):
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            result = float(Decimal(str(left_value)) + Decimal(str(right_value)))
+            if isinstance(left_value, (int, IntegerBase)) and isinstance(
+                right_value, (int, IntegerBase)
+            ):
+                result = left_value + right_value
+            else:
+                result = float(Decimal(str(left_value)) + Decimal(str(right_value)))
             return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
             return FHIRPathCollection.wrap(left_value + right_value)
@@ -164,7 +169,12 @@ class Subtraction(FHIRMathOperator):
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            result = float(Decimal(str(left_value)) - Decimal(str(right_value)))
+            if isinstance(left_value, (int, IntegerBase)) and isinstance(
+                right_value, (int, IntegerBase)
+            ):
+                result = left_value - right_value
+            else:
+                result = float(Decimal(str(left_value)) - Decimal(str(right_value)))
             return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
             return FHIRPathCollection.wrap(left_value - right_value)
