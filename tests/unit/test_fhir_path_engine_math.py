@@ -566,9 +566,15 @@ def test_power_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
-def test_power__empty_input_returns_empty_collection():
+def test_power___empty_input_returns_empty_collection():
     collection = FHIRPathCollection()
     result = Power(2).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_power___empty_parameters_returns_empty_collection():
+    collection = FHIRPathCollection([4])
+    result = Power(EmptyCollection()).evaluate(collection, env)
     assert result == FHIRPathCollection()
 
 

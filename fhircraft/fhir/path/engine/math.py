@@ -570,6 +570,8 @@ class Power(FHIRPathMathFunction):
         ) or (
             isinstance(exponent, IntegerBase) and (exponent := exponent.value) is None
         ):
+            if exponent is None:
+                return FHIRPathCollection()
             raise FHIRPathRuntimeError(
                 "The exponent argument of the power function must be a number."
             )
