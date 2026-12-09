@@ -596,8 +596,10 @@ class Round(FHIRPathMathFunction):
         Raises:
             FHIRPathRuntimeError: For non-singleton collections or invalid precision.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
+        from fhircraft.fhir.resources.base import IntegerBase
 
+        if not collection:
+            return FHIRPathCollection([])
         collection = self._validate_collection(collection)
         if (
             not isinstance(
