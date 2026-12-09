@@ -505,7 +505,9 @@ class Log(FHIRPathMathFunction):
         value = collection[0]
         if (
             not isinstance(
-                base := self._evaluate_argument(self.base, collection, environment).single(),
+                base := self._evaluate_argument(
+                    self.base, collection, environment
+                ).single(),
                 (int, IntegerBase),
             )
             or (isinstance(base, IntegerBase) and (base := base.value) is None)
@@ -551,7 +553,9 @@ class Power(FHIRPathMathFunction):
         value = collection[0]
 
         if not isinstance(
-            exponent := self._evaluate_argument(self.exponent, collection, environment).single(),
+            exponent := self._evaluate_argument(
+                self.exponent, collection, environment
+            ).single(),
             (int, float),
         ) or (
             isinstance(exponent, IntegerBase) and (exponent := exponent.value) is None
@@ -571,7 +575,7 @@ class Round(FHIRPathMathFunction):
         precision (int): The number of decimal places to round to.
     """
 
-    def __init__(self, precision: int | FHIRPathNode):
+    def __init__(self, precision: int | FHIRPathNode = 0):
         self.precision = (
             Literal(precision) if not isinstance(precision, FHIRPathNode) else precision
         )
@@ -592,13 +596,16 @@ class Round(FHIRPathMathFunction):
         Raises:
             FHIRPathRuntimeError: For non-singleton collections or invalid precision.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
+        from fhircraft.fhir.resources.base import IntegerBase
 
+        if not collection:
+            return FHIRPathCollection([])
         collection = self._validate_collection(collection)
-        value = collection[0]
         if (
             not isinstance(
-                precision := self._evaluate_argument(self.precision, collection, environment).single(),
+                precision := self._evaluate_argument(
+                    self.precision, collection, environment
+                ).single(),
                 int,
             )
             or (
