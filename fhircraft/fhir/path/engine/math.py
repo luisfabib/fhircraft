@@ -417,6 +417,8 @@ class FHIRPathMathFunction(FHIRPathFunction):
         """
         from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
 
+        if not collection:
+            return FHIRPathCollection()
         collection = self._validate_collection(collection)
         value = collection[0]
         if isinstance(value, (int, float)):
