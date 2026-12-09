@@ -555,10 +555,12 @@ class Power(FHIRPathMathFunction):
         Raises:
             FHIRPathRuntimeError: For non-singleton collections or invalid exponent.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
+        from fhircraft.fhir.resources.base import IntegerBase
+
+        if not collection:
+            return FHIRPathCollection()
 
         collection = self._validate_collection(collection)
-        value = collection[0]
 
         if not isinstance(
             exponent := self._evaluate_argument(
