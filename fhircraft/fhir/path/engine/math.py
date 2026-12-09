@@ -269,7 +269,7 @@ class Division(FHIRMathOperator):
         if left_value is None or right_value is None:
             return FHIRPathCollection()
         if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
-            isinstance(right_value, (int, float)) and right_value == 0
+            right_value == 0
         ):
             return FHIRPathCollection()
         elif isinstance(
@@ -323,11 +323,13 @@ class Div(FHIRMathOperator):
         )
         if left_value is None or right_value is None:
             return FHIRPathCollection()
+        if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
+            right_value == 0
+        ):
+            return FHIRPathCollection()
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            if right_value == 0:
-                return FHIRPathCollection()
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(left_value // right_value)])  # type: ignore
         else:
             raise FHIRPathRuntimeError(
@@ -370,6 +372,10 @@ class Mod(FHIRMathOperator):
         )
         if left_value is None or right_value is None:
             return FHIRPathCollection()
+        if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
+            right_value == 0
+        ):
+            return FHIRPathCollection()
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
@@ -378,7 +384,7 @@ class Mod(FHIRMathOperator):
             )
         else:
             raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot divide {type(left_value).__name__} and {type(right_value).__name__}."
+                f"FHIRPath operator {self.__str__()} cannot perform modulo operation between {type(left_value).__name__} and {type(right_value).__name__}."
             )
 
     def __str__(self):

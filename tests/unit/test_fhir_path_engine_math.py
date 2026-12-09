@@ -60,6 +60,18 @@ def test_addition_returns_correct_value(left, right, expected):
     assert result == [expected]
 
 
+def test_addition__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Addition(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_addition__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Addition(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_addition_string_representation():
     expression = Addition(Element("left"), Element("right"))
     assert str(expression) == "left + right"
@@ -90,7 +102,7 @@ subtraction_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", subtraction_cases)
-def test_subtraction_returns_correct_value(left, right, expected):
+def test_subtraction__returns_correct_value(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Subtraction(
@@ -100,7 +112,19 @@ def test_subtraction_returns_correct_value(left, right, expected):
     assert result == [expected]
 
 
-def test_subtraction_string_representation():
+def test_subtraction__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Subtraction(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_subtraction__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Subtraction(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_subtraction__string_representation():
     expression = Subtraction(Element("left"), Element("right"))
     assert str(expression) == "left - right"
 
@@ -131,7 +155,7 @@ multiplication_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", multiplication_cases)
-def test_multiplication_returns_correct_value(left, right, expected):
+def test_multiplication__returns_correct_value(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Multiplication(
@@ -142,7 +166,19 @@ def test_multiplication_returns_correct_value(left, right, expected):
     assert result == expected
 
 
-def test_multiplication_string_representation():
+def test_multiplication__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Multiplication(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_multiplication__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Multiplication(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_multiplication__string_representation():
     expression = Multiplication(Element("left"), Element("right"))
     assert str(expression) == "left * right"
 
@@ -174,7 +210,7 @@ division_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", division_cases)
-def test_division_returns_correct_value(left, right, expected):
+def test_division__returns_correct_value(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Division(
@@ -185,7 +221,34 @@ def test_division_returns_correct_value(left, right, expected):
     assert result == expected
 
 
-def test_division_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_division__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Division(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Division(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Division(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__string_representation():
     expression = Division(Element("left"), Element("right"))
     assert str(expression) == "left / right"
 
@@ -205,7 +268,7 @@ div_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", div_cases)
-def test_div_returns_correct_value(left, right, expected):
+def test_div__returns_correct_value(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Div(
@@ -216,7 +279,34 @@ def test_div_returns_correct_value(left, right, expected):
     assert result == expected
 
 
-def test_div_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_div__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Div(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Div(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Div(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__string_representation():
     expression = Div(Element("left"), Element("right"))
     assert str(expression) == "left div right"
 
@@ -234,7 +324,7 @@ mod_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", mod_cases)
-def test_mod_returns_correct_value(left, right, expected):
+def test_mod__returns_correct_value(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Mod(
@@ -244,7 +334,34 @@ def test_mod_returns_correct_value(left, right, expected):
     assert round(result[0], 4) == round(expected, 4)
 
 
-def test_mod_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_mod__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Mod(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Mod(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Mod(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__string_representation():
     expression = Mod(Element("left"), Element("right"))
     assert str(expression) == "left mod right"
 
