@@ -575,7 +575,7 @@ class Round(FHIRPathMathFunction):
         precision (int): The number of decimal places to round to.
     """
 
-    def __init__(self, precision: int | FHIRPathNode = 1):
+    def __init__(self, precision: int | FHIRPathNode = 0):
         self.precision = (
             Literal(precision) if not isinstance(precision, FHIRPathNode) else precision
         )

@@ -598,7 +598,7 @@ def test_round_returns_correct_value(value, expected):
 def test_round_without_arguments_defaults_to_one():
     collection = FHIRPathCollection([FHIRPathCollectionItem(value=1)])
     result = Round().evaluate(collection, env)
-    assert result[0] == pytest.approx(1.0, rel=1e-5)
+    assert result[0] == 1
 
 
 def test_round_string_representation():
