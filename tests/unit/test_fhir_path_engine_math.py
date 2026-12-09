@@ -263,7 +263,8 @@ div_cases = (
     (5, 0, []),
     (FHIRInteger(value=5), 2, 2),
     (FHIRDecimal(value=5.5), 0.7, 7),
-    (FHIRDecimal(value=5), 0, []),
+    (FHIRInteger(value=-5), 2, -2),
+    (FHIRDecimal(value=-5.5), 0.7, -7),
 )
 
 

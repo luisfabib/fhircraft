@@ -330,7 +330,10 @@ class Div(FHIRMathOperator):
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(left_value // right_value)])  # type: ignore
+            if left_value < 0:
+                return FHIRPathCollection.wrap(-(-left_value // right_value))
+            else:
+                return FHIRPathCollection.wrap(left_value // right_value)
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} cannot perform truncated division between {type(left_value).__name__} and {type(right_value).__name__}."
