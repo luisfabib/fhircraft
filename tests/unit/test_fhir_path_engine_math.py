@@ -4,10 +4,11 @@ from collections import namedtuple
 from unittest.mock import patch
 import pytest
 
+from fhircraft.exceptions import FHIRPathWarning
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
-from fhircraft.fhir.path.engine.literals import Quantity
+from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Quantity as R4_Quantity,
@@ -30,6 +31,7 @@ env = FHIRPathEnvironment.empty()
 addition_cases = (
     (2, 2, 4),
     (2.2, 2.2, 4.4),
+    (1.2, 0.6, 1.8),
     ("AB", "C", "ABC"),
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg")),
     (
@@ -60,9 +62,157 @@ def test_addition_returns_correct_value(left, right, expected):
     assert result == [expected]
 
 
+def test_addition__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Addition(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_addition__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Addition(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_addition_string_representation():
     expression = Addition(Element("left"), Element("right"))
     assert str(expression) == "left + right"
+
+
+@pytest.mark.parametrize(
+    "value, quantity, expected",
+    [
+        (Date("@2020-02-29"), Quantity(1, "year"), Date("@2021-02-28")),
+        (Date("@2020-01-31"), Quantity(1, "month"), Date("@2020-02-29")),
+        (Date("@2020-12-31"), Quantity(1, "wk"), Date("@2021-01-07")),
+        (Date("@2020-01-01"), Quantity(1, "days"), Date("@2020-01-02")),
+        (
+            Date("@2020-01-01"),
+            R4_Quantity(
+                value=1, unit="day", code="d", system="http://unitsofmeasure.org"
+            ),
+            Date("@2020-01-02"),
+        ),
+        (Date("@2020"), Quantity(-1, "month"), Date("@2020")),
+        (
+            DateTime("@2020-01-31T23:30:00Z"),
+            Quantity(1, "month"),
+            DateTime("@2020-02-29T23:30:00Z"),
+        ),
+        (
+            DateTime("@2020-12-31T23:30:00Z"),
+            Quantity(1, "hour"),
+            DateTime("@2021-01-01T00:30:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T"),
+            Quantity(24, "hour"),
+            DateTime("@2020-01-02T"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00Z"),
+            Quantity(1, "min"),
+            DateTime("@2020-01-01T12:01Z"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00:00Z"),
+            Quantity(1, "s"),
+            DateTime("@2020-01-01T12:00:01Z"),
+        ),
+        (
+            DateTime("@2020-01-01T00:00:00Z"),
+            Quantity(1500, "ms"),
+            DateTime("@2020-01-01T00:00:01.5Z"),
+        ),
+        (Time("@T23:30:00"), Quantity(1, "hour"), Time("@T00:30:00")),
+        (Time("@T12"), Quantity(-30, "minute"), Time("@T12")),
+    ],
+)
+def test_date_time_addition(value, quantity, expected):
+    result = Addition(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "value, quantity, expected",
+    [
+        (Date("@2014"), Quantity(24, "months"), Date("@2012")),
+        (
+            Date("@2019-03-01"),
+            Quantity(24, "months"),
+            Date("@2017-03-01"),
+        ),
+        (Date("@2014"), Quantity(1, "month"), Date("@2014")),
+        (Date("@2026-02"), Quantity(1, "day"), Date("@2026-02")),
+        (Date("@2021-02-28"), Quantity(1, "year"), Date("@2020-02-28")),
+        (Date("@2021-03-31"), Quantity(1, "month"), Date("@2021-02-28")),
+        (Date("@2021-01-01"), Quantity(1, "wk"), Date("@2020-12-25")),
+        (Date("@2021-01-02"), Quantity(1, "d"), Date("@2021-01-01")),
+        (
+            DateTime("@2020-02-29T23:30:00Z"),
+            Quantity(1, "month"),
+            DateTime("@2020-01-29T23:30:00Z"),
+        ),
+        (
+            DateTime("@2021-01-01T00:30:00Z"),
+            Quantity(1, "hour"),
+            DateTime("@2020-12-31T23:30:00Z"),
+        ),
+        (
+            DateTime("@2020-01-02T"),
+            Quantity(24, "hours"),
+            DateTime("@2020-01-01T"),
+        ),
+        (
+            DateTime("@2020-01-01T12:01Z"),
+            Quantity(1, "min"),
+            DateTime("@2020-01-01T12:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00:01Z"),
+            Quantity(1, "s"),
+            DateTime("@2020-01-01T12:00:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T00:00:01.5Z"),
+            Quantity(1500, "ms"),
+            DateTime("@2020-01-01T00:00:00Z"),
+        ),
+        (Time("@T00:30:00"), Quantity(1, "hour"), Time("@T23:30:00")),
+        (Time("@T01:00:00"), Quantity(2, "hours"), Time("@T23:00:00")),
+        (
+            Time("@T12:00:00"),
+            Quantity(1500, "ms"),
+            Time("@T11:59:58.5"),
+        ),
+    ],
+)
+def test_date_time_subtraction(value, quantity, expected):
+    result = Subtraction(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+def test_date_time_arithmetic_warns_when_fraction_is_ignored():
+    with pytest.warns(FHIRPathWarning, match="fractional portion"):
+        assert Date("@2020-01-01") + Quantity(1.5, "day") == Date("@2020-01-02")
+
+
+@pytest.mark.parametrize(
+    "value, quantity",
+    [
+        (Date("@2020-01-01"), Quantity(1, "hour")),
+        (Time("@T12:00"), Quantity(1, "day")),
+        (DateTime("@2020-01-01T"), Quantity(1, "a")),
+        (DateTime("@2020-01-01T"), Quantity(1, "mo")),
+    ],
+)
+def test_date_time_arithmetic_rejects_unsupported_units(value, quantity):
+    with pytest.raises(ValueError):
+        _ = value + quantity
 
 
 # -------------
@@ -72,6 +222,7 @@ def test_addition_string_representation():
 subtraction_cases = (
     (5, 2, 3),
     (3.2, 2.2, 1),
+    (1.8, 1.2, 0.6),
     (Quantity(5, "mg"), Quantity(2, "mg"), Quantity(3, "mg")),
     (
         R4_Quantity(value=2, unit="g"),
@@ -90,17 +241,25 @@ subtraction_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", subtraction_cases)
-def test_subtraction_returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Subtraction(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
+def test_subtraction__returns_correct_value(left, right, expected):
+    collection = FHIRPathCollection()
+    result = Subtraction(Literal(left), Literal(right)).evaluate(collection, env)
     assert result == [expected]
 
 
-def test_subtraction_string_representation():
+def test_subtraction__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Subtraction(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_subtraction__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Subtraction(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_subtraction__string_representation():
     expression = Subtraction(Element("left"), Element("right"))
     assert str(expression) == "left - right"
 
@@ -112,6 +271,7 @@ def test_subtraction_string_representation():
 multiplication_cases = (
     (2, 2, 4),
     (2.2, 2, 4.4),
+    (1.8, 2, 3.6),
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg*mg")),
     (Quantity(2, "mg"), Quantity(2, "L"), Quantity(4, "mg*L")),
     (
@@ -131,18 +291,25 @@ multiplication_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", multiplication_cases)
-def test_multiplication_returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Multiplication(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+def test_multiplication__returns_correct_value(left, right, expected):
+    collection = FHIRPathCollection()
+    result = Multiplication(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
-def test_multiplication_string_representation():
+def test_multiplication__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Multiplication(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_multiplication__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Multiplication(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_multiplication__string_representation():
     expression = Multiplication(Element("left"), Element("right"))
     assert str(expression) == "left * right"
 
@@ -154,7 +321,7 @@ def test_multiplication_string_representation():
 division_cases = (
     (4, 2, 2),
     (5.5, 2, 2.75),
-    (5.5, 0, []),
+    (3.6, 2, 1.8),
     (Quantity(4, "mg"), Quantity(2, "mg"), Quantity(2, "")),
     (Quantity(4, "mg"), Quantity(2, "L"), Quantity(2, "mg/L")),
     (
@@ -174,18 +341,40 @@ division_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", division_cases)
-def test_division_returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Division(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+def test_division__returns_correct_value(left, right, expected):
+    collection = FHIRPathCollection()
+    result = Division(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
-def test_division_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_division__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Division(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Division(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Division(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_division__string_representation():
     expression = Division(Element("left"), Element("right"))
     assert str(expression) == "left / right"
 
@@ -197,26 +386,48 @@ def test_division_string_representation():
 div_cases = (
     (5, 2, 2),
     (5.5, 0.7, 7),
-    (5, 0, []),
     (FHIRInteger(value=5), 2, 2),
     (FHIRDecimal(value=5.5), 0.7, 7),
-    (FHIRDecimal(value=5), 0, []),
+    (FHIRInteger(value=-5), 2, -2),
+    (FHIRDecimal(value=-5.5), 0.7, -7),
 )
 
 
 @pytest.mark.parametrize("left, right, expected", div_cases)
-def test_div_returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Div(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
-    result = result[0] if len(result) == 1 else result
-    assert result == expected
+def test_div__returns_correct_value(left, right, expected):
+    collection = FHIRPathCollection()
+    result = Div(Literal(left), Literal(right)).evaluate(collection, env)
+    assert result == [expected]
 
 
-def test_div_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_div__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Div(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Div(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Div(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__string_representation():
     expression = Div(Element("left"), Element("right"))
     assert str(expression) == "left div right"
 
@@ -234,17 +445,40 @@ mod_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", mod_cases)
-def test_mod_returns_correct_value(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Mod(
-        Element("left"),
-        Element("right"),
-    ).evaluate(FHIRPathCollection(collection), env)
+def test_mod__returns_correct_value(left, right, expected):
+    collection = FHIRPathCollection()
+    result = Mod(Literal(left), Literal(right)).evaluate(collection, env)
     assert round(result[0], 4) == round(expected, 4)
 
 
-def test_mod_string_representation():
+@pytest.mark.parametrize(
+    "right",
+    [
+        0,
+        FHIRInteger(value=0),
+        FHIRDecimal(value=0),
+        Quantity(value=0, unit=""),
+    ],
+)
+def test_mod__division_by_zero_returns_empty_collection(right):
+    collection = FHIRPathCollection()
+    result = Mod(Literal(5), Literal(right)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__empty_left_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Mod(EmptyCollection(), Literal(2)).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__empty_right_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Mod(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__string_representation():
     expression = Mod(Element("left"), Element("right"))
     assert str(expression) == "left mod right"
 

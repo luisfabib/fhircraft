@@ -2,6 +2,7 @@
 
 from math import ceil, exp, floor, log, sqrt
 from typing import Callable
+from decimal import Decimal
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
@@ -10,7 +11,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     Literal,
 )
-from fhircraft.fhir.path.engine.literals import Quantity
+from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
@@ -80,9 +81,8 @@ class Addition(FHIRMathOperator):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        For Integer, Decimal, and quantity, adds the operands. For strings, concatenates the right
-        operand to the left operand.
-        When adding quantities, the units of each quantity must be the same.
+        Adds numeric and quantity operands, concatenates strings, and adds a
+        time-valued quantity to Date, DateTime, or Time values.
 
 
         Args:
@@ -105,18 +105,24 @@ class Addition(FHIRMathOperator):
         elif isinstance(left_value, (str, StringBase)) and isinstance(
             right_value, (str, StringBase)
         ):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value + right_value)]
-            )
+            return FHIRPathCollection.wrap(left_value + right_value)
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value + right_value)]
-            )
+            if isinstance(left_value, (int, IntegerBase)) and isinstance(
+                right_value, (int, IntegerBase)
+            ):
+                result = left_value + right_value
+            else:
+                result = float(Decimal(str(left_value)) + Decimal(str(right_value)))
+            return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value + right_value)]
+            return FHIRPathCollection.wrap(left_value + right_value)
+        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
+            right_value
+        ):
+            return FHIRPathCollection.wrap(
+                left_value + Quantity.parse_quantity(right_value)
             )
         else:
             raise FHIRPathRuntimeError(
@@ -140,8 +146,8 @@ class Subtraction(FHIRMathOperator):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Subtracts the right operand from the left operand (supported for Integer, Decimal, and Quantity).
-        When subtracting quantities, the units of each quantity must be the same.
+        Subtracts the right operand from the left operand for numeric and quantity
+        operands, or subtracts a time-valued quantity from a Date, DateTime, or Time.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -163,12 +169,20 @@ class Subtraction(FHIRMathOperator):
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value - right_value)]
-            )
+            if isinstance(left_value, (int, IntegerBase)) and isinstance(
+                right_value, (int, IntegerBase)
+            ):
+                result = left_value - right_value
+            else:
+                result = float(Decimal(str(left_value)) - Decimal(str(right_value)))
+            return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value - right_value)]
+            return FHIRPathCollection.wrap(left_value - right_value)
+        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
+            right_value
+        ):
+            return FHIRPathCollection.wrap(
+                left_value - Quantity.parse_quantity(right_value)
             )
         else:
             raise FHIRPathRuntimeError(
@@ -269,7 +283,7 @@ class Division(FHIRMathOperator):
         if left_value is None or right_value is None:
             return FHIRPathCollection()
         if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
-            isinstance(right_value, (int, float)) and right_value == 0
+            right_value == 0
         ):
             return FHIRPathCollection()
         elif isinstance(
@@ -323,12 +337,17 @@ class Div(FHIRMathOperator):
         )
         if left_value is None or right_value is None:
             return FHIRPathCollection()
+        if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
+            right_value == 0
+        ):
+            return FHIRPathCollection()
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            if right_value == 0:
-                return FHIRPathCollection()
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(left_value // right_value)])  # type: ignore
+            if left_value < 0:
+                return FHIRPathCollection.wrap(-(-left_value // right_value))
+            else:
+                return FHIRPathCollection.wrap(left_value // right_value)
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} cannot perform truncated division between {type(left_value).__name__} and {type(right_value).__name__}."
@@ -370,6 +389,10 @@ class Mod(FHIRMathOperator):
         )
         if left_value is None or right_value is None:
             return FHIRPathCollection()
+        if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
+            right_value == 0
+        ):
+            return FHIRPathCollection()
         elif isinstance(
             left_value, (int, float, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
@@ -378,7 +401,7 @@ class Mod(FHIRMathOperator):
             )
         else:
             raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot divide {type(left_value).__name__} and {type(right_value).__name__}."
+                f"FHIRPath operator {self.__str__()} cannot perform modulo operation between {type(left_value).__name__} and {type(right_value).__name__}."
             )
 
     def __str__(self):

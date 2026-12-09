@@ -8,12 +8,14 @@ __all__ = [
 ]
 
 import operator
-from pathlib import Path
 import re
 import warnings
 from abc import ABC
+from calendar import monthrange
+from copy import copy
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
 from typing import Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
 from fhircraft.exceptions import FHIRPathWarning
@@ -273,6 +275,204 @@ class Quantity(FHIRPathLiteralType):
         return f"Quantity({self.value}, '{self.unit}')"
 
 
+_DATE_TIME_UNITS = {
+    "year": "year",
+    "years": "year",
+    "month": "month",
+    "months": "month",
+    "week": "week",
+    "weeks": "week",
+    "wk": "week",
+    "day": "day",
+    "days": "day",
+    "d": "day",
+    "hour": "hour",
+    "hours": "hour",
+    "h": "hour",
+    "minute": "minute",
+    "minutes": "minute",
+    "min": "minute",
+    "second": "second",
+    "seconds": "second",
+    "s": "second",
+    "millisecond": "millisecond",
+    "milliseconds": "millisecond",
+    "ms": "millisecond",
+}
+
+_UNIT_ORDER = {
+    "year": 0,
+    "month": 1,
+    "week": 2,
+    "day": 2,
+    "hour": 3,
+    "minute": 4,
+    "second": 5,
+    "millisecond": 6,
+}
+
+_UNIT_DAYS = {
+    "year": 365.25,
+    "month": 365.25 / 12,
+    "week": 7,
+    "day": 1,
+    "hour": 1 / 24,
+    "minute": 1 / 1440,
+    "second": 1 / 86400,
+    "millisecond": 1 / 86400000,
+}
+
+
+def _add_months(value: date | datetime, months: int) -> date | datetime:
+    month_index = value.month - 1 + months
+    year, month_index = divmod(month_index, 12)
+    year += value.year
+    month = month_index + 1
+    day = min(value.day, monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+
+def _add_time_quantity(
+    value: "Date | DateTime | Time", quantity: Quantity, direction: int
+) -> "Date | DateTime | Time":
+    unit_name = quantity.unit or ""
+    unit = _DATE_TIME_UNITS.get(unit_name)
+    if unit is None:
+        raise ValueError(f"Unsupported date/time arithmetic unit '{unit_name}'.")
+
+    if isinstance(value, Date):
+        supported_units = {"year", "month", "week", "day"}
+    elif isinstance(value, DateTime):
+        supported_units = set(_DATE_TIME_UNITS.values())
+    else:
+        supported_units = {"hour", "minute", "second", "millisecond"}
+    if unit not in supported_units:
+        raise ValueError(
+            f"Unit '{unit_name}' is not supported for {type(value).__name__} arithmetic."
+        )
+
+    amount = quantity.value * direction
+    if isinstance(value, Date):
+        target_unit = (
+            "day"
+            if value.day is not None
+            else "month" if value.month is not None else "year"
+        )
+    elif isinstance(value, DateTime):
+        target_unit = next(
+            unit_name
+            for attribute, unit_name in (
+                ("second", "second"),
+                ("minute", "minute"),
+                ("hour", "hour"),
+                ("day", "day"),
+                ("month", "month"),
+                ("year", "year"),
+            )
+            if getattr(value, attribute) is not None
+        )
+    else:
+        target_unit = (
+            "second"
+            if value.second is not None
+            else "minute" if value.minute is not None else "hour"
+        )
+
+    if unit not in {"second", "millisecond"}:
+        if amount != int(amount):
+            warnings.warn(
+                "The fractional portion of a date/time arithmetic quantity is ignored "
+                "unless the unit is seconds or milliseconds.",
+                FHIRPathWarning,
+                stacklevel=3,
+            )
+        amount = int(amount)
+    if _UNIT_ORDER[unit] > _UNIT_ORDER[target_unit]:
+        amount = amount * _UNIT_DAYS[unit] / _UNIT_DAYS[target_unit]
+        unit = target_unit
+        if unit not in {"second", "millisecond"} and amount != int(amount):
+            warnings.warn(
+                "The fractional portion of a date/time arithmetic quantity is ignored "
+                "unless the unit is seconds or milliseconds.",
+                FHIRPathWarning,
+                stacklevel=3,
+            )
+            amount = int(amount)
+
+    if isinstance(value, Date):
+        current = date(value.year, value.month or 1, value.day or 1)
+        if unit == "year":
+            year = current.year + int(amount)
+            result = current.replace(
+                year=year,
+                day=min(
+                    current.day,
+                    monthrange(year, current.month)[1],
+                ),
+            )
+        elif unit == "month":
+            result = _add_months(current, int(amount))
+        else:
+            result = current + timedelta(days=amount * (7 if unit == "week" else 1))
+        output = copy(value)
+        output.year = result.year
+        if value.month is not None:
+            output.month = result.month
+        if value.day is not None:
+            output.day = result.day
+        return output
+
+    if isinstance(value, DateTime):
+        current = value.to_datetime()
+        if unit == "year":
+            year = current.year + int(amount)
+            result = current.replace(
+                year=year, day=min(current.day, monthrange(year, current.month)[1])
+            )
+        elif unit == "month":
+            result = _add_months(current, int(amount))
+        else:
+            duration = {
+                "week": timedelta(weeks=amount),
+                "day": timedelta(days=amount),
+                "hour": timedelta(hours=amount),
+                "minute": timedelta(minutes=amount),
+                "second": timedelta(seconds=amount),
+                "millisecond": timedelta(milliseconds=amount),
+            }[unit]
+            result = current + duration
+        output = copy(value)
+        output.year = result.year
+        if value.month is not None:
+            output.month = result.month
+        if value.day is not None:
+            output.day = result.day
+        if value.hour is not None:
+            output.hour = result.hour
+        if value.minute is not None:
+            output.minute = result.minute
+        if value.second is not None:
+            output.second = result.second + result.microsecond / 1_000_000
+        return output
+
+    current_time = value.to_time()
+    current = datetime.combine(date(2000, 1, 1), current_time)
+    duration = {
+        "hour": timedelta(hours=amount),
+        "minute": timedelta(minutes=amount),
+        "second": timedelta(seconds=amount),
+        "millisecond": timedelta(milliseconds=amount),
+    }[unit]
+    result_time = (current + duration).time()
+    output = copy(value)
+    output.hour = result_time.hour
+    if value.minute is not None:
+        output.minute = result_time.minute
+    if value.second is not None:
+        output.second = result_time.second + result_time.microsecond / 1_000_000
+    return output
+
+
 @dataclass
 class Date(FHIRPathLiteralType):
     year: int
@@ -334,6 +534,16 @@ class Date(FHIRPathLiteralType):
 
     def __ne__(self, other):
         return self.__comparison__(other, operator.ne)
+
+    def __add__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), 1)
+
+    def __sub__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
 
 
 @dataclass
@@ -451,6 +661,16 @@ class Time(FHIRPathLiteralType):
 
     def __ne__(self, other):
         return self.__comparison__(other, operator.ne)
+
+    def __add__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), 1)
+
+    def __sub__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
 
 
 @dataclass
@@ -588,3 +808,13 @@ class DateTime(FHIRPathLiteralType):
 
     def __ne__(self, other):
         return self.__comparison__(other, operator.ne)
+
+    def __add__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), 1)
+
+    def __sub__(self, other):
+        if not Quantity.is_quantity(other):
+            return NotImplemented
+        return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
