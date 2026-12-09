@@ -713,7 +713,7 @@ sqrt_cases = (
 
 
 @pytest.mark.parametrize("value, expected", sqrt_cases)
-def test_sqrt_returns_correct_value(value, expected):
+def test_sqrt__returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Sqrt()).evaluate(
@@ -726,13 +726,19 @@ def test_sqrt_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
+def test_sqrt__negative_value_returns_empty_collection():
+    collection = FHIRPathCollection([-1])
+    result = Sqrt().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_sqrt__empty_input_returns_empty_collection():
     collection = FHIRPathCollection()
     result = Sqrt().evaluate(collection, env)
     assert result == FHIRPathCollection()
 
 
-def test_sqrt_string_representation():
+def test_sqrt__string_representation():
     expression = Invocation(Element("value"), Sqrt())
     assert str(expression) == "value.sqrt()"
 

@@ -640,6 +640,22 @@ class Sqrt(FHIRPathMathFunction):
 
     math_operation = sqrt
 
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        # Negative values should result in an empty collection for the truncate function.
+        if len(collection) == 1:
+            value = (
+                collection[0].value
+                if isinstance(collection[0], FHIRPathCollectionItem)
+                else collection[0]
+            )
+            if isinstance(value, Quantity):
+                value = value.value
+            if value < 0:
+                return FHIRPathCollection([])
+        return super().evaluate(collection, environment)
+
 
 class Truncate(FHIRPathMathFunction):
     """
