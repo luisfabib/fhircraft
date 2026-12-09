@@ -667,7 +667,12 @@ class ReplaceMatches(StringManipulationFunction):
         substitution (str | FHIRPathNode): String to substitute `regex` with or FHIRPath that resolves to a string.
     """
 
-    def __init__(self, regex: str | FHIRPathNode, substitution: str | FHIRPathNode):
+    def __init__(
+        self,
+        regex: str | FHIRPathNode,
+        substitution: str | FHIRPathNode,
+        flag: str | FHIRPathNode | None = None,
+    ):
         if isinstance(regex, str):
             regex = Literal(regex)
         if not isinstance(regex, FHIRPathNode):
@@ -680,8 +685,16 @@ class ReplaceMatches(StringManipulationFunction):
             raise FHIRPathException(
                 "ReplaceMatches() substitution argument must be a string literal or valid FHIRPath."
             )
+        if flag is not None:
+            if isinstance(flag, str):
+                flag = Literal(flag)
+            if not isinstance(flag, FHIRPathNode):
+                raise FHIRPathException(
+                    "ReplaceMatches() flag argument must be a string literal or valid FHIRPath."
+                )
         self.regex = regex
         self.substitution = substitution
+        self.flag = flag
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -735,10 +748,31 @@ class ReplaceMatches(StringManipulationFunction):
             raise FHIRPathException(
                 "ReplaceMatches() substitution argument must resolve to a string."
             )
+        flags = 0
+        if self.flag:
+            if not isinstance(
+                flag := self._evaluate_argument(
+                    self.flag, collection, environment
+                ).single(),
+                (str, StringBase),
+            ) or (isinstance(flag, StringBase) and (flag := flag.value) is None):
+                raise FHIRPathException(
+                    "ReplaceMatches() flag argument must resolve to a string."
+                )
+            if flag == "m":
+                flags = re.MULTILINE
+            elif flag == "i":
+                flags = re.IGNORECASE
+            elif flag == "im":
+                flags = re.MULTILINE | re.IGNORECASE
         if regex == "":
             return FHIRPathCollection.wrap(string_item)
         return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(re.sub(regex, substitution, string_item))]
+            [
+                FHIRPathCollectionItem.wrap(
+                    re.sub(regex, substitution, string_item, flags=flags)
+                )
+            ]
         )
 
 

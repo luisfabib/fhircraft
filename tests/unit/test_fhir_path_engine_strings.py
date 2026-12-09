@@ -613,6 +613,24 @@ def test_replacematches__pattern_as_empty_string():
     assert result == ["abc"]
 
 
+def test_replacematches__flag_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = ReplaceMatches("abc", "ABC", "i").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
+def test_replacematches__flag_multiline():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = ReplaceMatches("abc", "ABC", "m").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
+def test_replacematches__flag_multiline_and_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = ReplaceMatches("abc", "ABC", "im").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
 def test_replacematches__does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
