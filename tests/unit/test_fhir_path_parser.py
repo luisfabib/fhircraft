@@ -52,6 +52,8 @@ parser_test_cases = (
     ("-12", Literal(-12)),
     ("12 'mg'", Literal(Quantity(12, "mg"))),
     ("12.5 'kg'", Literal(Quantity(12.5, "kg"))),
+    ("-12 'mg'", Literal(Quantity(-12, "mg"))),
+    ("-12.5 'kg'", Literal(Quantity(-12.5, "kg"))),
     ("5 days", Literal(Quantity(5, "days"))),
     ("@2024-01-01", Literal(Date("@2024-01-01"))),
     ("@2024-01", Literal(Date("@2024-01"))),

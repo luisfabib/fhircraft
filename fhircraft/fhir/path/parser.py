@@ -675,7 +675,7 @@ class FHIRPathParser:
         """identifier : IDENTIFIER"""
         p[0] = p[1]
 
-    def p_fhirpath_polar_literal(self, p):
+    def p_fhirpath_polar_number(self, p):
         """
         literal : '+' number
                 | '-' number
@@ -715,6 +715,16 @@ class FHIRPathParser:
     def p_fhirpath_date(self, p):
         "date : DATE"
         p[0] = literals.Date(p[1])
+
+    def p_fhirpath_polar_quantity(self, p):
+        """
+        quantity : '+' number unit
+                | '-' number unit
+        """
+        if p[1] == "+":
+            p[0] = literals.Quantity(p[2], p[3])
+        elif p[1] == "-":
+            p[0] = literals.Quantity(-p[2], p[3])
 
     def p_fhirpath_quantity(self, p):
         """quantity : number unit"""
