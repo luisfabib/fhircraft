@@ -455,6 +455,18 @@ def test_log__returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
+def test_log__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Log(10.00).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_log__empty_base_returns_empty_collection():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(100)])
+    result = Log(EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_log__decimal_base_value():
     collection = FHIRPathCollection([FHIRPathCollectionItem(100)])
     result = Log(10.00).evaluate(collection, env)

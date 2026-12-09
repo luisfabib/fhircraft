@@ -501,6 +501,8 @@ class Log(FHIRPathMathFunction):
         """
         from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
 
+        if not collection:
+            return FHIRPathCollection()
         collection = self._validate_collection(collection)
         if (
             not isinstance(
@@ -515,8 +517,10 @@ class Log(FHIRPathMathFunction):
             )
             or base <= 1
         ):
+            if base is None:
+                return FHIRPathCollection()
             raise FHIRPathRuntimeError(
-                f"The base argument of the log function must be a number greater than 1, got {base}"
+                f"The base argument of the log function must be a number greater than 1."
             )
         self.math_operation = lambda x: log(x, base)
         return super().evaluate(collection, environment)
