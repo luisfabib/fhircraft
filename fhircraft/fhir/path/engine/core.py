@@ -400,7 +400,7 @@ class EmptyCollection(FHIRPathNode):
         collection: FHIRPathCollection,
         environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
-        return FHIRPathCollection()
+        return FHIRPathCollection([])
 
 
 class Literal(FHIRPathNode):
