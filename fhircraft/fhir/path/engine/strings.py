@@ -735,6 +735,8 @@ class ReplaceMatches(StringManipulationFunction):
             raise FHIRPathException(
                 "ReplaceMatches() substitution argument must resolve to a string."
             )
+        if regex == "":
+            return FHIRPathCollection.wrap(string_item)
         return FHIRPathCollection(
             [FHIRPathCollectionItem.wrap(re.sub(regex, substitution, string_item))]
         )

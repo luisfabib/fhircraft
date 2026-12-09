@@ -584,21 +584,19 @@ def test_matches_returns_false_if_not_match_with_fhir_string_primitive():
 # ----------------
 
 
-def test_replacematches_returns_empty_if_empty():
+def test_replacematches__returns_empty_if_empty():
     collection = []
     result = ReplaceMatches("", "").evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
-def test_replacematches_pattern():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    result = ReplaceMatches(r"^(?:my)", "your").evaluate(
-        FHIRPathCollection(collection), env
-    )
+def test_replacematches__pattern():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="mySubstringValue")])
+    result = ReplaceMatches(r"^(?:my)", "your").evaluate(collection, env)
     assert result == ["yourSubstringValue"]
 
 
-def test_replacematches_pattern_with_fhirpath():
+def test_replacematches__pattern_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = ReplaceMatches(
         EnvironmentVariable("%pattern"), EnvironmentVariable("%replacement")
@@ -609,7 +607,13 @@ def test_replacematches_pattern_with_fhirpath():
     assert result == ["yourSubstringValue"]
 
 
-def test_replacematches_does_not_define_this():
+def test_replacematches__pattern_as_empty_string():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = ReplaceMatches("", "x").evaluate(collection, env)
+    assert result == ["abc"]
+
+
+def test_replacematches__does_not_define_this():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     with patch(
         "fhircraft.fhir.path.engine.strings.Literal.evaluate",
@@ -622,12 +626,12 @@ def test_replacematches_does_not_define_this():
         assert "$this" not in used_environment
 
 
-def test_replacematches_string_representation():
+def test_replacematches__string_representation():
     expression = ReplaceMatches(r"^(?:my)", "your")
     assert str(expression) == "replaceMatches('^(?:my)', 'your')"
 
 
-def test_replacematches_pattern_with_fhir_string_primitive():
+def test_replacematches__pattern_with_fhir_string_primitive():
     collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
     result = ReplaceMatches(r"^(?:my)", "your").evaluate(
         FHIRPathCollection(collection), env
