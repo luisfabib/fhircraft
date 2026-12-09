@@ -11,7 +11,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     Literal,
 )
-from fhircraft.fhir.path.engine.literals import Quantity
+from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
@@ -81,9 +81,8 @@ class Addition(FHIRMathOperator):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        For Integer, Decimal, and quantity, adds the operands. For strings, concatenates the right
-        operand to the left operand.
-        When adding quantities, the units of each quantity must be the same.
+        Adds numeric and quantity operands, concatenates strings, and adds a
+        time-valued quantity to Date, DateTime, or Time values.
 
 
         Args:
@@ -114,6 +113,12 @@ class Addition(FHIRMathOperator):
             return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
             return FHIRPathCollection.wrap(left_value + right_value)
+        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
+            right_value
+        ):
+            return FHIRPathCollection.wrap(
+                left_value + Quantity.parse_quantity(right_value)
+            )
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} cannot add {type(left_value).__name__} and {type(right_value).__name__}."
@@ -136,8 +141,8 @@ class Subtraction(FHIRMathOperator):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Subtracts the right operand from the left operand (supported for Integer, Decimal, and Quantity).
-        When subtracting quantities, the units of each quantity must be the same.
+        Subtracts the right operand from the left operand for numeric and quantity
+        operands, or subtracts a time-valued quantity from a Date, DateTime, or Time.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -163,6 +168,12 @@ class Subtraction(FHIRMathOperator):
             return FHIRPathCollection.wrap(result)
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
             return FHIRPathCollection.wrap(left_value - right_value)
+        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
+            right_value
+        ):
+            return FHIRPathCollection.wrap(
+                left_value - Quantity.parse_quantity(right_value)
+            )
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} cannot subtract {type(left_value).__name__} and {type(right_value).__name__}."

@@ -4,10 +4,11 @@ from collections import namedtuple
 from unittest.mock import patch
 import pytest
 
+from fhircraft.exceptions import FHIRPathWarning
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
-from fhircraft.fhir.path.engine.literals import Quantity
+from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Quantity as R4_Quantity,
@@ -76,6 +77,142 @@ def test_addition__empty_right_returns_empty_collection():
 def test_addition_string_representation():
     expression = Addition(Element("left"), Element("right"))
     assert str(expression) == "left + right"
+
+
+@pytest.mark.parametrize(
+    "value, quantity, expected",
+    [
+        (Date("@2020-02-29"), Quantity(1, "year"), Date("@2021-02-28")),
+        (Date("@2020-01-31"), Quantity(1, "month"), Date("@2020-02-29")),
+        (Date("@2020-12-31"), Quantity(1, "wk"), Date("@2021-01-07")),
+        (Date("@2020-01-01"), Quantity(1, "days"), Date("@2020-01-02")),
+        (
+            Date("@2020-01-01"),
+            R4_Quantity(
+                value=1, unit="day", code="d", system="http://unitsofmeasure.org"
+            ),
+            Date("@2020-01-02"),
+        ),
+        (Date("@2020"), Quantity(-1, "month"), Date("@2020")),
+        (
+            DateTime("@2020-01-31T23:30:00Z"),
+            Quantity(1, "month"),
+            DateTime("@2020-02-29T23:30:00Z"),
+        ),
+        (
+            DateTime("@2020-12-31T23:30:00Z"),
+            Quantity(1, "hour"),
+            DateTime("@2021-01-01T00:30:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T"),
+            Quantity(24, "hour"),
+            DateTime("@2020-01-02T"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00Z"),
+            Quantity(1, "min"),
+            DateTime("@2020-01-01T12:01Z"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00:00Z"),
+            Quantity(1, "s"),
+            DateTime("@2020-01-01T12:00:01Z"),
+        ),
+        (
+            DateTime("@2020-01-01T00:00:00Z"),
+            Quantity(1500, "ms"),
+            DateTime("@2020-01-01T00:00:01.5Z"),
+        ),
+        (Time("@T23:30:00"), Quantity(1, "hour"), Time("@T00:30:00")),
+        (Time("@T12"), Quantity(-30, "minute"), Time("@T12")),
+    ],
+)
+def test_date_time_addition(value, quantity, expected):
+    result = Addition(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "value, quantity, expected",
+    [
+        (Date("@2014"), Quantity(24, "months"), Date("@2012")),
+        (
+            Date("@2019-03-01"),
+            Quantity(24, "months"),
+            Date("@2017-03-01"),
+        ),
+        (Date("@2014"), Quantity(1, "month"), Date("@2014")),
+        (Date("@2026-02"), Quantity(1, "day"), Date("@2026-02")),
+        (Date("@2021-02-28"), Quantity(1, "year"), Date("@2020-02-28")),
+        (Date("@2021-03-31"), Quantity(1, "month"), Date("@2021-02-28")),
+        (Date("@2021-01-01"), Quantity(1, "wk"), Date("@2020-12-25")),
+        (Date("@2021-01-02"), Quantity(1, "d"), Date("@2021-01-01")),
+        (
+            DateTime("@2020-02-29T23:30:00Z"),
+            Quantity(1, "month"),
+            DateTime("@2020-01-29T23:30:00Z"),
+        ),
+        (
+            DateTime("@2021-01-01T00:30:00Z"),
+            Quantity(1, "hour"),
+            DateTime("@2020-12-31T23:30:00Z"),
+        ),
+        (
+            DateTime("@2020-01-02T"),
+            Quantity(24, "hours"),
+            DateTime("@2020-01-01T"),
+        ),
+        (
+            DateTime("@2020-01-01T12:01Z"),
+            Quantity(1, "min"),
+            DateTime("@2020-01-01T12:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T12:00:01Z"),
+            Quantity(1, "s"),
+            DateTime("@2020-01-01T12:00:00Z"),
+        ),
+        (
+            DateTime("@2020-01-01T00:00:01.5Z"),
+            Quantity(1500, "ms"),
+            DateTime("@2020-01-01T00:00:00Z"),
+        ),
+        (Time("@T00:30:00"), Quantity(1, "hour"), Time("@T23:30:00")),
+        (Time("@T01:00:00"), Quantity(2, "hours"), Time("@T23:00:00")),
+        (
+            Time("@T12:00:00"),
+            Quantity(1500, "ms"),
+            Time("@T11:59:58.5"),
+        ),
+    ],
+)
+def test_date_time_subtraction(value, quantity, expected):
+    result = Subtraction(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+def test_date_time_arithmetic_warns_when_fraction_is_ignored():
+    with pytest.warns(FHIRPathWarning, match="fractional portion"):
+        assert Date("@2020-01-01") + Quantity(1.5, "day") == Date("@2020-01-02")
+
+
+@pytest.mark.parametrize(
+    "value, quantity",
+    [
+        (Date("@2020-01-01"), Quantity(1, "hour")),
+        (Time("@T12:00"), Quantity(1, "day")),
+        (DateTime("@2020-01-01T"), Quantity(1, "a")),
+        (DateTime("@2020-01-01T"), Quantity(1, "mo")),
+    ],
+)
+def test_date_time_arithmetic_rejects_unsupported_units(value, quantity):
+    with pytest.raises(ValueError):
+        _ = value + quantity
 
 
 # -------------
