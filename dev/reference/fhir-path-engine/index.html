@@ -30028,7 +30028,7 @@ or a subclass thereof. If the input collection is empty (<code>[]</code>), the r
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Addition.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Addition.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>For Integer, Decimal, and quantity, adds the operands. For strings, concatenates the right</p>
+                  <p>Adds numeric and quantity operands, concatenates strings, and adds a</p>
                 </div>
               </td>
             </tr>
@@ -30070,9 +30070,8 @@ or a subclass thereof. If the input collection is empty (<code>[]</code>), the r
 
     <div class="doc doc-contents ">
 
-        <p>For Integer, Decimal, and quantity, adds the operands. For strings, concatenates the right
-operand to the left operand.
-When adding quantities, the units of each quantity must be the same.</p>
+        <p>Adds numeric and quantity operands, concatenates strings, and adds a
+time-valued quantity to Date, DateTime, or Time values.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -30296,7 +30295,7 @@ When adding quantities, the units of each quantity must be the same.</p>
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Subtraction.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Subtraction.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Subtracts the right operand from the left operand (supported for Integer, Decimal, and Quantity).</p>
+                  <p>Subtracts the right operand from the left operand for numeric and quantity</p>
                 </div>
               </td>
             </tr>
@@ -30338,8 +30337,8 @@ When adding quantities, the units of each quantity must be the same.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Subtracts the right operand from the left operand (supported for Integer, Decimal, and Quantity).
-When subtracting quantities, the units of each quantity must be the same.</p>
+        <p>Subtracts the right operand from the left operand for numeric and quantity
+operands, or subtracts a time-valued quantity from a Date, DateTime, or Time.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
