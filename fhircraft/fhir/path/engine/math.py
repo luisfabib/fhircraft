@@ -417,6 +417,8 @@ class FHIRPathMathFunction(FHIRPathFunction):
         """
         from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
 
+        if not collection:
+            return FHIRPathCollection()
         collection = self._validate_collection(collection)
         value = collection[0]
         if isinstance(value, (int, float)):
@@ -480,7 +482,7 @@ class Log(FHIRPathMathFunction):
         base (int | Literal): The base of the logarithm. Must be an integer greater than 1.
     """
 
-    def __init__(self, base: int | FHIRPathNode):
+    def __init__(self, base: float | FHIRPathNode):
         self.base = Literal(base) if not isinstance(base, FHIRPathNode) else base
 
     def evaluate(
@@ -501,20 +503,26 @@ class Log(FHIRPathMathFunction):
         """
         from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
 
+        if not collection:
+            return FHIRPathCollection()
         collection = self._validate_collection(collection)
-        value = collection[0]
         if (
             not isinstance(
                 base := self._evaluate_argument(
                     self.base, collection, environment
                 ).single(),
-                (int, IntegerBase),
+                (float, int, IntegerBase, DecimalBase),
             )
-            or (isinstance(base, IntegerBase) and (base := base.value) is None)
+            or (
+                isinstance(base, (IntegerBase, DecimalBase))
+                and (base := base.value) is None
+            )
             or base <= 1
         ):
+            if base is None:
+                return FHIRPathCollection()
             raise FHIRPathRuntimeError(
-                "The base argument of the log function must be an integer greater than 1."
+                f"The base argument of the log function must be a number greater than 1."
             )
         self.math_operation = lambda x: log(x, base)
         return super().evaluate(collection, environment)
@@ -547,10 +555,12 @@ class Power(FHIRPathMathFunction):
         Raises:
             FHIRPathRuntimeError: For non-singleton collections or invalid exponent.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
+        from fhircraft.fhir.resources.base import IntegerBase
+
+        if not collection:
+            return FHIRPathCollection()
 
         collection = self._validate_collection(collection)
-        value = collection[0]
 
         if not isinstance(
             exponent := self._evaluate_argument(
@@ -560,6 +570,8 @@ class Power(FHIRPathMathFunction):
         ) or (
             isinstance(exponent, IntegerBase) and (exponent := exponent.value) is None
         ):
+            if exponent is None:
+                return FHIRPathCollection()
             raise FHIRPathRuntimeError(
                 "The exponent argument of the power function must be a number."
             )
@@ -627,6 +639,22 @@ class Sqrt(FHIRPathMathFunction):
     """
 
     math_operation = sqrt
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        # Negative values should result in an empty collection for the truncate function.
+        if len(collection) == 1:
+            value = (
+                collection[0].value
+                if isinstance(collection[0], FHIRPathCollectionItem)
+                else collection[0]
+            )
+            if isinstance(value, Quantity):
+                value = value.value
+            if value < 0:
+                return FHIRPathCollection([])
+        return super().evaluate(collection, environment)
 
 
 class Truncate(FHIRPathMathFunction):

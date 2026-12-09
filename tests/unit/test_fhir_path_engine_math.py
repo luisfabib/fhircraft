@@ -279,6 +279,12 @@ def test_abs_returns_correct_value(value, expected):
     assert result[0] == expected
 
 
+def test_abs__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Abs().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_abs_string_representation():
     expression = Invocation(Element("value"), Abs())
     assert str(expression) == "value.abs()"
@@ -312,6 +318,12 @@ def test_ceiling_returns_correct_value(value, expected):
         FHIRPathCollection(collection), env
     )
     assert result[0] == expected
+
+
+def test_ceiling__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Ceiling().evaluate(collection, env)
+    assert result == FHIRPathCollection()
 
 
 def test_ceiling_string_representation():
@@ -353,6 +365,12 @@ def test_exp_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
+def test_exp__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Exp().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_exp_string_representation():
     expression = Invocation(Element("value"), Exp())
     assert str(expression) == "value.exp()"
@@ -392,6 +410,12 @@ def test_floor_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
+def test_floor__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Floor().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
 def test_floor_string_representation():
     expression = Invocation(Element("value"), Floor())
     assert str(expression) == "value.floor()"
@@ -412,7 +436,7 @@ ln_cases = (
 
 
 @pytest.mark.parametrize("value, expected", ln_cases)
-def test_ln_returns_correct_value(value, expected):
+def test_ln__returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Ln()).evaluate(
@@ -425,7 +449,13 @@ def test_ln_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
-def test_ln_string_representation():
+def test_ln__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Ln().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_ln__string_representation():
     expression = Invocation(Element("value"), Ln())
     assert str(expression) == "value.ln()"
 
@@ -445,12 +475,9 @@ log_cases = (
 
 
 @pytest.mark.parametrize("value, expected", log_cases)
-def test_log_returns_correct_value(value, expected):
-    resource = namedtuple("Resource", ["value"])(value=value)
-    collection = [FHIRPathCollectionItem(value=resource)]
-    result = Invocation(Element("value"), Log(10)).evaluate(
-        FHIRPathCollection(collection), env
-    )
+def test_log__returns_correct_value(value, expected):
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value)])
+    result = Log(10).evaluate(collection, env)
     if isinstance(expected, Quantity):
         assert result[0].value == pytest.approx(expected.value, rel=1e-5)
         assert result[0].unit == expected.unit
@@ -458,12 +485,30 @@ def test_log_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
-def test_log_string_representation():
+def test_log__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Log(10.00).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_log__empty_base_returns_empty_collection():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(100)])
+    result = Log(EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_log__decimal_base_value():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(100)])
+    result = Log(10.00).evaluate(collection, env)
+    assert result[0] == pytest.approx(2, rel=1e-5)
+
+
+def test_log__string_representation():
     expression = Invocation(Element("value"), Log(10))
     assert str(expression) == "value.log(10)"
 
 
-def test_log_does_not_define_this():
+def test_log__does_not_define_this():
     value = 2.1654
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
@@ -480,7 +525,7 @@ def test_log_does_not_define_this():
         assert "$this" not in used_environment
 
 
-def test_log_returns_correct_value_with_fhirpath():
+def test_log__returns_correct_value_with_fhirpath():
     resource = namedtuple("Resource", ["value"])(value=5)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Log(EnvironmentVariable("%base"))).evaluate(
@@ -519,6 +564,18 @@ def test_power_returns_correct_value(value, expected):
         assert result[0].unit == expected.unit
     else:
         assert result[0] == pytest.approx(expected, rel=1e-5)
+
+
+def test_power___empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Power(2).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_power___empty_parameters_returns_empty_collection():
+    collection = FHIRPathCollection([4])
+    result = Power(EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
 
 
 def test_power_string_representation():
@@ -656,7 +713,7 @@ sqrt_cases = (
 
 
 @pytest.mark.parametrize("value, expected", sqrt_cases)
-def test_sqrt_returns_correct_value(value, expected):
+def test_sqrt__returns_correct_value(value, expected):
     resource = namedtuple("Resource", ["value"])(value=value)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = Invocation(Element("value"), Sqrt()).evaluate(
@@ -669,7 +726,19 @@ def test_sqrt_returns_correct_value(value, expected):
         assert result[0] == pytest.approx(expected, rel=1e-5)
 
 
-def test_sqrt_string_representation():
+def test_sqrt__negative_value_returns_empty_collection():
+    collection = FHIRPathCollection([-1])
+    result = Sqrt().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_sqrt__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Sqrt().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_sqrt__string_representation():
     expression = Invocation(Element("value"), Sqrt())
     assert str(expression) == "value.sqrt()"
 
@@ -706,6 +775,12 @@ def test_truncate_returns_correct_value(value, expected):
         assert result[0].unit == expected.unit
     else:
         assert result[0] == pytest.approx(expected, rel=1e-5)
+
+
+def test_truncate__empty_input_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Truncate().evaluate(collection, env)
+    assert result == FHIRPathCollection()
 
 
 def test_truncate_string_representation():
