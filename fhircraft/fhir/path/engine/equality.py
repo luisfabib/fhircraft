@@ -17,7 +17,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollection,
     FHIRPathCollectionItem,
 )
-from fhircraft.fhir.path.engine.literals import TypePrecisionError
+from fhircraft.fhir.path.engine.literals import IncompatibleUnitsError, TypePrecisionError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_left_right_expressions
 
@@ -76,14 +76,15 @@ class Equals(FHIRPathNode):
         elif len(left_collection) == 1 and len(right_collection) == 1:
             try:
                 equals = left_collection[0] == right_collection[0]
-            except TypePrecisionError:
+            except (TypePrecisionError, IncompatibleUnitsError):
+                # #608: inconvertible quantity units -> undefined -> empty
                 return FHIRPathCollection([])
         elif len(left_collection) != len(right_collection):
             equals = False
         else:
             try:
                 equals = all(l == r for l, r in zip(left_collection, right_collection))
-            except TypePrecisionError:
+            except (TypePrecisionError, IncompatibleUnitsError):
                 return FHIRPathCollection([])
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(equals)])
 
@@ -258,7 +259,8 @@ class Equivalent(FHIRPathNode):
                 right.pop("id", None)
             try:
                 return left == right
-            except TypePrecisionError:
+            except (TypePrecisionError, IncompatibleUnitsError):
+                # #608: inconvertible units are not equivalent (false, not empty)
                 return False
 
 

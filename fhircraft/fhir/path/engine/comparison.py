@@ -14,6 +14,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollection,
     FHIRPathCollectionItem,
 )
+from fhircraft.fhir.path.engine.literals import IncompatibleUnitsError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_and_prepare_collection_values
 
@@ -81,9 +82,12 @@ class GreaterThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value > right_value)]
-        )
+        try:
+            result = left_value > right_value
+        except IncompatibleUnitsError:
+            # #608: inconvertible quantity units -> undefined -> empty ({})
+            return FHIRPathCollection([])
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(result)])
 
     def __str__(self):
         return f"{self.left} > {self.right}"
@@ -130,9 +134,11 @@ class LessThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value < right_value)]
-        )
+        try:
+            result = left_value < right_value
+        except IncompatibleUnitsError:
+            return FHIRPathCollection([])
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(result)])
 
     def __str__(self):
         return f"{self.left} < {self.right}"
@@ -179,9 +185,11 @@ class LessEqualThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value <= right_value)]
-        )
+        try:
+            result = left_value <= right_value
+        except IncompatibleUnitsError:
+            return FHIRPathCollection([])
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(result)])
 
     def __str__(self):
         return f"{self.left} <= {self.right}"
@@ -228,9 +236,11 @@ class GreaterEqualThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value >= right_value)]
-        )
+        try:
+            result = left_value >= right_value
+        except IncompatibleUnitsError:
+            return FHIRPathCollection([])
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(result)])
 
     def __str__(self):
         return f"{self.left} >= {self.right}"

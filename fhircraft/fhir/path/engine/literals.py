@@ -1,5 +1,6 @@
 __all__ = [
     "TypePrecisionError",
+    "IncompatibleUnitsError",
     "Quantity",
     "Date",
     "Time",
@@ -37,6 +38,19 @@ ureg.load_definitions(Path(__file__).resolve().parent / "ucum_to_pint.txt")
 
 
 class TypePrecisionError(TypeError):
+    pass
+
+
+class IncompatibleUnitsError(ValueError):
+    """Quantity comparison operands carry non-convertible units (#608).
+
+    Per the FHIRPath spec, ordering/equality comparisons on quantities
+    whose units cannot be converted (UCUM) are undefined and must yield
+    the empty collection — never raise into evaluation. Comparison
+    operators catch this and return empty; direct Python callers raising
+    `ValueError` previously is preserved via inheritance.
+    """
+
     pass
 
 
@@ -126,17 +140,30 @@ class Quantity(FHIRPathLiteralType):
             ) from e
 
     def is_compatible_with(self, unit: "Quantity") -> bool:
-        return self.registry_unit.is_compatible_with(unit.registry_unit)
+        try:
+            return self.registry_unit.is_compatible_with(unit.registry_unit)
+        except Exception:
+            # Unknown/unparseable UCUM codes (pint UndefinedUnitError etc.)
+            # are simply not convertible — never raise from a compatibility
+            # probe (#608).
+            return False
 
     def __comparison__(self, other, op) -> bool:
         if isinstance(other, Quantity):
             if not self.is_compatible_with(other):
-                raise ValueError(
+                raise IncompatibleUnitsError(
                     f"Cannot perform logical comparisons between incompatible units: {self.unit} and {other.unit}"
                 )
-            return op(
-                self.value * self.registry_unit, other.value * other.registry_unit
-            )
+            try:
+                return op(
+                    self.value * self.registry_unit, other.value * other.registry_unit
+                )
+            except Exception as e:
+                # Convertible-per-check but conversion still fails (e.g.
+                # offset units): treat as incompatible, per spec undefined.
+                raise IncompatibleUnitsError(
+                    f"Cannot compare quantities {self.unit} and {other.unit}: {e}"
+                ) from e
         elif isinstance(other, (int, float)) and not self.unit:
             return op(self.value, other)
         else:
