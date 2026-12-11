@@ -679,7 +679,7 @@ def test_matchesfull__flag_multiline_and_case_insensitive():
 
 def test_matchesfull__string_representation():
     expression = MatchesFull(r"^(?:my).*", "m")
-    assert str(expression) == "fullMatches('^(?:my).*', 'm')"
+    assert str(expression) == "matchesFull('^(?:my).*', 'm')"
 
 
 def test_matchesfull__returns_true_if_match_with_fhir_string_primitive():
