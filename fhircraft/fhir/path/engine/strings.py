@@ -651,6 +651,8 @@ class Matches(StringManipulationFunction):
             ).single(),
             (str, StringBase),
         ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
+            if regex is None:
+                return FHIRPathCollection()
             raise FHIRPathException("Matches() argument must resolve to a string.")
         # Apply regex match
         return FHIRPathCollection(
