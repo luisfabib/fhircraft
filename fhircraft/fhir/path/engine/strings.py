@@ -656,7 +656,7 @@ class Matches(StringManipulationFunction):
             raise FHIRPathException("Matches() argument must resolve to a string.")
         # Apply regex match
         return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(bool(re.match(regex, string_item)))]
+            [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item)))]
         )
 
 

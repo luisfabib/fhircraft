@@ -547,16 +547,22 @@ def test_matches__returns_empty_if_parameter_is_empty():
     assert result == []
 
 
-def test_matches__returns_true_if_match():
+def test_matches__returns_false_if_mismatch():
+    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    result = Matches(r"^(?:your).*").evaluate(FHIRPathCollection(collection), env)
+    assert result == [False]
+
+
+def test_matches__returns_true_if_full_match():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Matches(r"^(?:my).*").evaluate(FHIRPathCollection(collection), env)
     assert result == [True]
 
 
-def test_matches__returns_false_if_not_match():
+def test_matches__returns_true_if_partial_match():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    result = Matches(r"^(?:your).*").evaluate(FHIRPathCollection(collection), env)
-    assert result == [False]
+    result = Matches(r"Substring").evaluate(FHIRPathCollection(collection), env)
+    assert result == [True]
 
 
 def test_matches__returns_true_if_match_with_fhirpath():
