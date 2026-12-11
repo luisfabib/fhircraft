@@ -32,7 +32,7 @@ __all__ = [
     "Lower",
     "Replace",
     "Matches",
-    "FullMatches",
+    "MatchesFull",
     "ReplaceMatches",
     "ToChars",
     "Length",
@@ -717,7 +717,7 @@ class Matches(StringManipulationFunction):
         )
 
 
-class FullMatches(StringManipulationFunction):
+class MatchesFull(StringManipulationFunction):
     """
     A representation of the FHIRPath [`fullMatches()`](https://hl7.org/fhirpath/STU3/en/#matchesfullregex--string-flags--string--boolean) function.
 
@@ -732,14 +732,14 @@ class FullMatches(StringManipulationFunction):
             regex = Literal(regex)
         if not isinstance(regex, FHIRPathNode):
             raise FHIRPathException(
-                "FullMatches() argument must be a string literal or valid FHIRPath."
+                "MatchesFull() argument must be a string literal or valid FHIRPath."
             )
         self.regex = regex
         if isinstance(flag, str):
             flag = Literal(flag)
         if flag is not None and not isinstance(flag, FHIRPathNode):
             raise FHIRPathException(
-                "FullMatches() flags argument must be a string literal or valid FHIRPath."
+                "MatchesFull() flags argument must be a string literal or valid FHIRPath."
             )
         self.flag = flag
 
@@ -779,7 +779,7 @@ class FullMatches(StringManipulationFunction):
             ).single(),
             (str, StringBase),
         ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
-            raise FHIRPathException("FullMatches() argument must resolve to a string.")
+            raise FHIRPathException("MatchesFull() argument must resolve to a string.")
         # Process regex flags
         flags = self._process_regex_flags(self.flag, collection, environment)
         # Ensure DOTALL mode is always enabled

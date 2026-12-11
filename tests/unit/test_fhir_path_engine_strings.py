@@ -616,85 +616,85 @@ def test_matches__returns_false_if_not_match_with_fhir_string_primitive():
 
 
 # ----------------
-# FullMatches
+# MatchesFull
 # ----------------
 
 
-def test_fullmatches__returns_empty_if_empty():
+def test_matchesfull__returns_empty_if_empty():
     collection = FHIRPathCollection()
-    result = FullMatches("").evaluate(collection, env)
+    result = MatchesFull("").evaluate(collection, env)
     assert result == []
 
 
-def test_fullmatches__returns_true_if_full_match():
+def test_matchesfull__returns_true_if_full_match():
     collection = FHIRPathCollection(["mySubstringValue"])
-    result = FullMatches(r"^(?:my).*").evaluate(collection, env)
+    result = MatchesFull(r"^(?:my).*").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__returns_false_if_mismatch():
+def test_matchesfull__returns_false_if_mismatch():
     collection = FHIRPathCollection(["mySubstringValue"])
-    result = FullMatches(r"^(?:your).*").evaluate(collection, env)
+    result = MatchesFull(r"^(?:your).*").evaluate(collection, env)
     assert result == [False]
 
 
-def test_fullmatches__returns_false_if_partial_match():
+def test_matchesfull__returns_false_if_partial_match():
     collection = FHIRPathCollection(["mySubstringValue"])
-    result = FullMatches(r"Substring").evaluate(collection, env)
+    result = MatchesFull(r"Substring").evaluate(collection, env)
     assert result == [False]
 
 
-def test_fullmatches__uses_dotall_mode():
+def test_matchesfull__uses_dotall_mode():
     collection = FHIRPathCollection(["A\n\t\t\tB"])
     result = Matches(r"A.*B", "i").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__returns_true_if_match_with_fhirpath():
+def test_matchesfull__returns_true_if_match_with_fhirpath():
     collection = FHIRPathCollection(["mySubstringValue"])
-    result = FullMatches(EnvironmentVariable("%regex")).evaluate(
+    result = MatchesFull(EnvironmentVariable("%regex")).evaluate(
         collection,
         FHIRPathEnvironment.from_environmental(regex=r"^(?:my).*"),
     )
     assert result == [True]
 
 
-def test_fullmatches__flag_case_insensitive():
+def test_matchesfull__flag_case_insensitive():
     collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
-    result = FullMatches("abc", "i").evaluate(collection, env)
+    result = MatchesFull("abc", "i").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__flag_multiline():
+def test_matchesfull__flag_multiline():
     collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
-    result = FullMatches("abc", "m").evaluate(collection, env)
+    result = MatchesFull("abc", "m").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__flag_multiline_and_case_insensitive():
+def test_matchesfull__flag_multiline_and_case_insensitive():
     collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
-    result = FullMatches("abc", "im").evaluate(collection, env)
+    result = MatchesFull("abc", "im").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__string_representation():
-    expression = FullMatches(r"^(?:my).*", "m")
+def test_matchesfull__string_representation():
+    expression = MatchesFull(r"^(?:my).*", "m")
     assert str(expression) == "fullMatches('^(?:my).*', 'm')"
 
 
-def test_fullmatches__returns_true_if_match_with_fhir_string_primitive():
+def test_matchesfull__returns_true_if_match_with_fhir_string_primitive():
     collection = FHIRPathCollection(
         [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
     )
-    result = FullMatches(r"^(?:my).*").evaluate(collection, env)
+    result = MatchesFull(r"^(?:my).*").evaluate(collection, env)
     assert result == [True]
 
 
-def test_fullmatches__returns_false_if_not_match_with_fhir_string_primitive():
+def test_matchesfull__returns_false_if_not_match_with_fhir_string_primitive():
     collection = FHIRPathCollection(
         [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
     )
-    result = FullMatches(r"^(?:your).*").evaluate(collection, env)
+    result = MatchesFull(r"^(?:your).*").evaluate(collection, env)
     assert result == [False]
 
 
