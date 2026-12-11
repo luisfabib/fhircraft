@@ -652,7 +652,7 @@ class Matches(StringManipulationFunction):
     """
 
     def __init__(
-        self, regex: str | FHIRPathNode, flags: str | FHIRPathNode | None = None
+        self, regex: str | FHIRPathNode, flag: str | FHIRPathNode | None = None
     ):
         if isinstance(regex, str):
             regex = Literal(regex)
@@ -661,13 +661,13 @@ class Matches(StringManipulationFunction):
                 "Matches() argument must be a string literal or valid FHIRPath."
             )
         self.regex = regex
-        if isinstance(flags, str):
-            flags = Literal(flags)
-        if flags is not None and not isinstance(flags, FHIRPathNode):
+        if isinstance(flag, str):
+            flag = Literal(flag)
+        if flag is not None and not isinstance(flag, FHIRPathNode):
             raise FHIRPathException(
                 "Matches() flags argument must be a string literal or valid FHIRPath."
             )
-        self.flags = flags
+        self.flag = flag
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -706,9 +706,13 @@ class Matches(StringManipulationFunction):
             if regex is None:
                 return FHIRPathCollection()
             raise FHIRPathException("Matches() argument must resolve to a string.")
+        # Process regex flags
+        flags = self._process_regex_flags(self.flag, collection, environment)
+        # Ensure DOTALL mode is always enabled
+        flags = flags | re.DOTALL
         # Apply regex match
         return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item)))]
+            [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item, flags)))]
         )
 
 
