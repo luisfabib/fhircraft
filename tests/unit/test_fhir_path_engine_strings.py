@@ -535,25 +535,37 @@ def test_replace_pattern_with_fhir_string_primitive():
 # ----------------
 
 
-def test_matches_returns_empty_if_empty():
-    collection = []
-    result = Matches("").evaluate(FHIRPathCollection(collection), env)
+def test_matches__returns_empty_if_input_collection_is_empty():
+    collection = FHIRPathCollection([])
+    result = Matches("FHIR").evaluate(collection, env)
     assert result == []
 
 
-def test_matches_returns_true_if_match():
-    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
-    result = Matches(r"^(?:my).*").evaluate(FHIRPathCollection(collection), env)
-    assert result == [True]
+def test_matches__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection(["FHIR"])
+    result = Matches(EmptyCollection()).evaluate(collection, env)
+    assert result == []
 
 
-def test_matches_returns_false_if_not_match():
+def test_matches__returns_false_if_mismatch():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Matches(r"^(?:your).*").evaluate(FHIRPathCollection(collection), env)
     assert result == [False]
 
 
-def test_matches_returns_true_if_match_with_fhirpath():
+def test_matches__returns_true_if_full_match():
+    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    result = Matches(r"^(?:my).*").evaluate(FHIRPathCollection(collection), env)
+    assert result == [True]
+
+
+def test_matches__returns_true_if_partial_match():
+    collection = [FHIRPathCollectionItem(value="mySubstringValue")]
+    result = Matches(r"Substring").evaluate(FHIRPathCollection(collection), env)
+    assert result == [True]
+
+
+def test_matches__returns_true_if_match_with_fhirpath():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = Matches(EnvironmentVariable("%regex")).evaluate(
         FHIRPathCollection(collection),
@@ -562,18 +574,42 @@ def test_matches_returns_true_if_match_with_fhirpath():
     assert result == [True]
 
 
-def test_matches_string_representation():
+def test_matches__uses_dotall_mode():
+    collection = FHIRPathCollection(["A\n\t\t\tB"])
+    result = Matches(r"A.*B", "i").evaluate(collection, env)
+    assert result == [True]
+
+
+def test_matches__flag_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = Matches("abc", "i").evaluate(collection, env)
+    assert result == [True]
+
+
+def test_matches__flag_multiline():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="""abc""")])
+    result = Matches("abc", "m").evaluate(collection, env)
+    assert result == [True]
+
+
+def test_matches__flag_multiline_and_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = Matches("abc", "im").evaluate(collection, env)
+    assert result == [True]
+
+
+def test_matches__string_representation():
     expression = Matches(r"^(?:my).*")
     assert str(expression) == "matches('^(?:my).*')"
 
 
-def test_matches_returns_true_if_match_with_fhir_string_primitive():
+def test_matches__returns_true_if_match_with_fhir_string_primitive():
     collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
     result = Matches(r"^(?:my).*").evaluate(FHIRPathCollection(collection), env)
     assert result == [True]
 
 
-def test_matches_returns_false_if_not_match_with_fhir_string_primitive():
+def test_matches__returns_false_if_not_match_with_fhir_string_primitive():
     collection = [FHIRPathCollectionItem(value=FHIRString(value="mySubstringValue"))]
     result = Matches(r"^(?:your).*").evaluate(FHIRPathCollection(collection), env)
     assert result == [False]

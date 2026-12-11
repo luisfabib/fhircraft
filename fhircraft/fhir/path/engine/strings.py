@@ -44,7 +44,7 @@ class StringManipulationFunction(FHIRPathFunction):
     Abstract class definition for category of string manipulation FHIRPath functions.
     """
 
-    def validate_collection(self, collection: FHIRPathCollection) -> str:
+    def _validate_collection(self, collection: FHIRPathCollection) -> str:
         """
         Validates the input collection of a FHIRPath string manipulation function.
 
@@ -80,6 +80,49 @@ class StringManipulationFunction(FHIRPathFunction):
             raise FHIRPathException(
                 f"FHIRPath function {self.__str__()} expected a string, instead got a {type(collection[0])}"
             )
+
+    def _process_regex_flags(
+        self,
+        flags: Literal | FHIRPathNode | None,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+    ) -> int:
+        """
+        Processes regex flags for string manipulation functions.
+
+        Args:
+            flags (Literal | FHIRPathNode | None): The regex flags as a string or FHIRPath node that resolves to a string. If `None`, no flags are applied.
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The FHIRPath evaluation environment.
+
+        Returns:
+            int: The combined regex flags.
+
+        Raises:
+            FHIRPathException: If an unsupported flag is provided.
+        """
+        from fhircraft.fhir.resources.base.primitives import StringBase
+        import re
+
+        if flags:
+            if not isinstance(
+                flags := self._evaluate_argument(
+                    flags, collection, environment
+                ).single(),
+                (str, StringBase),
+            ) or (
+                isinstance(flags, StringBase) and (flags.value) is None
+            ):  # type: ignore
+                raise FHIRPathException(
+                    f"{self.__str__()} flag argument must resolve to a string."
+                )
+            if flags == "m":
+                return re.MULTILINE
+            elif flags == "i":
+                return re.IGNORECASE
+            elif flags == "im":
+                return re.MULTILINE | re.IGNORECASE
+        return 0
 
 
 class IndexOf(StringManipulationFunction):
@@ -124,7 +167,7 @@ class IndexOf(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get string value
         string_item = collection[0]
         if not isinstance(
@@ -189,7 +232,7 @@ class Substring(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get start position
         if not isinstance(
             (
@@ -287,7 +330,7 @@ class StartsWith(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get prefix value
         if not isinstance(
             prefix := self._evaluate_argument(
@@ -345,7 +388,7 @@ class EndsWith(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get suffix value
         if not isinstance(
             suffix := self._evaluate_argument(
@@ -408,7 +451,7 @@ class Contains(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get substring value
         if not isinstance(
             substring := self._evaluate_argument(
@@ -452,7 +495,7 @@ class Upper(StringManipulationFunction):
         """
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Apply upper case transformation
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(string_item.upper())])
 
@@ -482,7 +525,7 @@ class Lower(StringManipulationFunction):
         """
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Apply lower case transformation
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(string_item.lower())])
 
@@ -564,7 +607,7 @@ class Replace(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Validate pattern and substitution
         if (
             len(self._evaluate_argument(self.substitution, collection, environment))
@@ -608,7 +651,9 @@ class Matches(StringManipulationFunction):
         regex (str | FHIRPathNode): Regular expression to match or FHIRPath that resolves to a string.
     """
 
-    def __init__(self, regex: str | FHIRPathNode):
+    def __init__(
+        self, regex: str | FHIRPathNode, flag: str | FHIRPathNode | None = None
+    ):
         if isinstance(regex, str):
             regex = Literal(regex)
         if not isinstance(regex, FHIRPathNode):
@@ -616,6 +661,13 @@ class Matches(StringManipulationFunction):
                 "Matches() argument must be a string literal or valid FHIRPath."
             )
         self.regex = regex
+        if isinstance(flag, str):
+            flag = Literal(flag)
+        if flag is not None and not isinstance(flag, FHIRPathNode):
+            raise FHIRPathException(
+                "Matches() flags argument must be a string literal or valid FHIRPath."
+            )
+        self.flag = flag
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -641,7 +693,7 @@ class Matches(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Get regex value
         if len(self._evaluate_argument(self.regex, collection, environment)) == 0:
             return FHIRPathCollection()
@@ -651,10 +703,16 @@ class Matches(StringManipulationFunction):
             ).single(),
             (str, StringBase),
         ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
+            if regex is None:
+                return FHIRPathCollection()
             raise FHIRPathException("Matches() argument must resolve to a string.")
+        # Process regex flags
+        flags = self._process_regex_flags(self.flag, collection, environment)
+        # Ensure DOTALL mode is always enabled
+        flags = flags | re.DOTALL
         # Apply regex match
         return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(bool(re.match(regex, string_item)))]
+            [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item, flags)))]
         )
 
 
@@ -719,7 +777,7 @@ class ReplaceMatches(StringManipulationFunction):
 
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         # Validate pattern and substitution
         if (
             len(self._evaluate_argument(self.regex, collection, environment)) == 0
@@ -748,23 +806,7 @@ class ReplaceMatches(StringManipulationFunction):
             raise FHIRPathException(
                 "ReplaceMatches() substitution argument must resolve to a string."
             )
-        flags = 0
-        if self.flag:
-            if not isinstance(
-                flag := self._evaluate_argument(
-                    self.flag, collection, environment
-                ).single(),
-                (str, StringBase),
-            ) or (isinstance(flag, StringBase) and (flag := flag.value) is None):
-                raise FHIRPathException(
-                    "ReplaceMatches() flag argument must resolve to a string."
-                )
-            if flag == "m":
-                flags = re.MULTILINE
-            elif flag == "i":
-                flags = re.IGNORECASE
-            elif flag == "im":
-                flags = re.MULTILINE | re.IGNORECASE
+        flags = self._process_regex_flags(self.flag, collection, environment)
         if regex == "":
             return FHIRPathCollection.wrap(string_item)
         return FHIRPathCollection(
@@ -800,7 +842,7 @@ class Length(StringManipulationFunction):
         """
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(string_item))])
 
 
@@ -828,7 +870,7 @@ class ToChars(StringManipulationFunction):
         """
         if not collection:
             return FHIRPathCollection()
-        string_item = self.validate_collection(collection)
+        string_item = self._validate_collection(collection)
         return FHIRPathCollection(
             [FHIRPathCollectionItem.wrap(character) for character in string_item]
         )
