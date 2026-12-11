@@ -246,8 +246,24 @@ parser_test_cases = (
         Invocation(Element("parent"), Matches("^(?:John)")),
     ),
     (
+        "parent.matches('^(?:John)','m')",
+        Invocation(Element("parent"), Matches("^(?:John)", "m")),
+    ),
+    (
+        "parent.matchesFull('^(?:John)')",
+        Invocation(Element("parent"), MatchesFull("^(?:John)")),
+    ),
+    (
+        "parent.matchesFull('^(?:John)','m')",
+        Invocation(Element("parent"), MatchesFull("^(?:John)", "m")),
+    ),
+    (
         "parent.replaceMatches('^(?:John)','James')",
         Invocation(Element("parent"), ReplaceMatches("^(?:John)", "James")),
+    ),
+    (
+        "parent.replaceMatches('^(?:John)','James','m')",
+        Invocation(Element("parent"), ReplaceMatches("^(?:John)", "James", "m")),
     ),
     ("parent.length()", Invocation(Element("parent"), Length())),
     ("parent.toChars()", Invocation(Element("parent"), ToChars())),

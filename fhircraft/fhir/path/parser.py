@@ -567,9 +567,11 @@ class FHIRPathParser:
             p[0] = strings.Lower()
         elif check(p, "replace", nargs=2):
             p[0] = strings.Replace(*p[3])
-        elif check(p, "matches", nargs=1):
+        elif check(p, "matches", nargs=[1, 2]):
             p[0] = strings.Matches(*p[3])
-        elif check(p, "replaceMatches", nargs=2):
+        elif check(p, "matchesFull", nargs=[1, 2]):
+            p[0] = strings.MatchesFull(*p[3])
+        elif check(p, "replaceMatches", nargs=[2, 3]):
             p[0] = strings.ReplaceMatches(*p[3])
         elif check(p, "length", nargs=0):
             p[0] = strings.Length()
