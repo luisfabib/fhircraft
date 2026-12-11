@@ -5176,6 +5176,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.MatchesFull" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MatchesFull
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="MatchesFull">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.MatchesFull.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.ReplaceMatches" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9579,6 +9607,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.MatchesFull" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        MatchesFull
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="MatchesFull">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.MatchesFull.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.ReplaceMatches" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -12049,6 +12105,17 @@
             <td>
               <div class="doc-md-description">
                 <p>A representation of the FHIRPath <a href="https://hl7.org/fhirpath/N1/#matchesregex-string-boolean"><code>matches()</code></a> function.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MatchesFull&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.MatchesFull&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.engine.MatchesFull">MatchesFull</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>A representation of the FHIRPath <a href="https://hl7.org/fhirpath/STU3/en/#matchesfullregex--string-flags--string--boolean"><code>fullMatches()</code></a> function.</p>
               </div>
             </td>
           </tr>
@@ -35117,6 +35184,269 @@ If the input collection, pattern, or substitution are empty, the result is empty
 should function consistently, regardless of any culture- and locale-specific settings
 in the environment, should be case-sensitive, use 'single line' mode and allow Unicode characters.
 If the input collection or regex are empty, the result is empty (<code>[]</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>collection</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The input collection.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>environment</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The environment context for the evaluation.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>FHIRPathCollection</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The output collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathException&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathException&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathException">FHIRPathException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If input collection has more than one item.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathException&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathException&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathException">FHIRPathException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the item in the input collection is not a string.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="fhircraft.fhir.path.engine.MatchesFull" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">MatchesFull</span>
+            <p class="module-import-path">
+                Path: <code>fhircraft.fhir.path.engine.MatchesFull</code>
+            </p>
+
+
+<a href="#fhircraft.fhir.path.engine.MatchesFull" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MatchesFull</span><span class="p">(</span><span class="n">regex</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></span><span class="p">,</span> <span class="n">flag</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="fhircraft.fhir.path.engine.strings.StringManipulationFunction">StringManipulationFunction</span></code></p>
+
+
+
+        <p>A representation of the FHIRPath <a href="https://hl7.org/fhirpath/STU3/en/#matchesfullregex--string-flags--string--boolean"><code>fullMatches()</code></a> function.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="fhircraft.fhir.path.engine.MatchesFull.regex">regex</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a> | <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Regular expression to match or FHIRPath that resolves to a string.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.MatchesFull.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.MatchesFull.evaluate">evaluate</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Returns <code>True</code> when the value completely matches the given regular expression. Regular expressions</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.MatchesFull.evaluate" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">evaluate</span>
+
+
+<a href="#fhircraft.fhir.path.engine.MatchesFull.evaluate" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span><span class="n">collection</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span><span class="p">,</span> <span class="n">environment</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Returns <code>True</code> when the value completely matches the given regular expression. Regular expressions
+should function consistently, regardless of any culture- and locale-specific settings
+in the environment, should be case-sensitive, use 'single line' mode and allow Unicode characters.
+If the input collection or regex are empty, the result is empty (<code>[]</code>).</p>
+<p>This differs from <code>matches()</code> in that it requires the entire string to match the regex, not just a substring.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
