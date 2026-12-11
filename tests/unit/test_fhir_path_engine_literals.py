@@ -295,6 +295,12 @@ def test_fhirpath_type_datetime_string_init():
     assert value.minute_shift == 30
 
 
+def test_fhirpath_type_fractional_seconds_preserve_precision():
+    assert DateTime("@2015-04-01T12:15:20.05").second == pytest.approx(20.05)
+    assert DateTime("@2015-04-01T12:15:20.1234").second == pytest.approx(20.1234)
+    assert Time("@T12:15:20.05").second == pytest.approx(20.05)
+
+
 def test_fhirpath_type_datetime_native_init():
     value = DateTime(
         value_datetime=datetime(

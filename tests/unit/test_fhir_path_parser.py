@@ -2,6 +2,8 @@ import operator
 
 import pytest
 
+from fhircraft.fhir.path.collection import FHIRPathCollection
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 import fhircraft.fhir.path.engine.collection as collection
 import fhircraft.fhir.path.engine.combining as combining
 from fhircraft.fhir.path.engine.additional import *
@@ -453,6 +455,32 @@ def parser():
 @pytest.mark.parametrize("string, expected_object", parser_test_cases)
 def test_parser(parser, string, expected_object):
     assert parser.parse(string) == expected_object
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("@2018-03-01T10:30:00.0 = @2018-03-01T10:30:00", [True]),
+        ("@2018-03-01T10:30:00.0 != @2018-03-01T10:30:00.1", [True]),
+        ("@2018-03-01T10:30:00.25 < @2018-03-01T10:30:00.3", [True]),
+        ("@2018-03-01T10:30:00.3 > @2018-03-01T10:30:00.25", [True]),
+        (
+            "@2018-03-01T10:30:00.25 ~ @2018-03-01T10:30:00.25",
+            [True],
+        ),
+        (
+            "@2018-03-01T10:30:00.0-05:00 = @2018-03-01T10:30:00.0-05:00",
+            [True],
+        ),
+    ],
+)
+def test_parser_evaluates_fractional_datetime_comparisons(
+    parser, expression, expected
+):
+    result = parser.parse(expression).evaluate(
+        FHIRPathCollection([]), FHIRPathEnvironment.empty()
+    )
+    assert result == expected
 
 
 parser_error_cases = (

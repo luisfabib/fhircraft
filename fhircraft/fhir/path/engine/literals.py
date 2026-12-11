@@ -557,7 +557,7 @@ class Time(FHIRPathLiteralType):
     def __init__(self, valuestring: str | None = None, value_time: time | None = None):
         if valuestring:
             match = re.match(
-                r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d{1,3})(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?",
+                r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+)(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?",
                 valuestring,
             )
             if match:
@@ -565,15 +565,11 @@ class Time(FHIRPathLiteralType):
                 self.hour = int(groups[0]) if groups[0] else None  # type: ignore
                 self.minute = int(groups[1]) if groups[1] else None
                 second_int = int(groups[2]) if groups[2] is not None else None
-                millisecond_int = int(groups[3]) if groups[3] is not None else None
+                fractional_second = groups[3]
                 self.second = (
                     (
                         second_int
-                        + (
-                            millisecond_int / (10 ** len(str(millisecond_int)))
-                            if millisecond_int is not None
-                            else 0.0
-                        )
+                        + (float(f"0.{fractional_second}") if fractional_second else 0.0)
                     )
                     if second_int is not None
                     else None
@@ -689,7 +685,7 @@ class DateTime(FHIRPathLiteralType):
     ):
         if valuestring:
             match = re.match(
-                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d{1,3})(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?)?)?)?",
+                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+)(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?)?)?)?",
                 valuestring,
             )
             if match:
@@ -701,15 +697,11 @@ class DateTime(FHIRPathLiteralType):
                 self.hour = int(padded[3]) if padded[3] else None
                 self.minute = int(padded[4]) if padded[4] else None
                 second_int = int(padded[5]) if padded[5] is not None else None
-                millisecond_int = int(padded[6]) if padded[6] is not None else None
+                fractional_second = padded[6]
                 self.second = (
                     (
                         second_int
-                        + (
-                            millisecond_int / (10 ** len(str(millisecond_int)))
-                            if millisecond_int is not None
-                            else 0.0
-                        )
+                        + (float(f"0.{fractional_second}") if fractional_second else 0.0)
                     )
                     if second_int is not None
                     else None
