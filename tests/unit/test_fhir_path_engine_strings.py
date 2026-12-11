@@ -574,6 +574,24 @@ def test_matches__returns_true_if_match_with_fhirpath():
     assert result == [True]
 
 
+def test_matches__flag_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = Matches("abc", "i").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
+def test_matches__flag_multiline():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = Matches("abc", "m").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
+def test_matches__flag_multiline_and_case_insensitive():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="abc")])
+    result = Matches("abc", "im").evaluate(collection, env)
+    assert result == ["ABC"]
+
+
 def test_matches__string_representation():
     expression = Matches(r"^(?:my).*")
     assert str(expression) == "matches('^(?:my).*')"

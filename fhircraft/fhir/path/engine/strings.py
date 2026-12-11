@@ -83,7 +83,7 @@ class StringManipulationFunction(FHIRPathFunction):
 
     def _process_regex_flags(
         self,
-        flags: Literal | FHIRPathNode,
+        flags: Literal | FHIRPathNode | None,
         collection: FHIRPathCollection,
         environment: FHIRPathEnvironment,
     ) -> int:
@@ -91,7 +91,9 @@ class StringManipulationFunction(FHIRPathFunction):
         Processes regex flags for string manipulation functions.
 
         Args:
-            flags (str | FHIRPathNode): The regex flags as a string or FHIRPath node that resolves to a string.
+            flags (Literal | FHIRPathNode | None): The regex flags as a string or FHIRPath node that resolves to a string. If `None`, no flags are applied.
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The FHIRPath evaluation environment.
 
         Returns:
             int: The combined regex flags.
@@ -649,7 +651,9 @@ class Matches(StringManipulationFunction):
         regex (str | FHIRPathNode): Regular expression to match or FHIRPath that resolves to a string.
     """
 
-    def __init__(self, regex: str | FHIRPathNode):
+    def __init__(
+        self, regex: str | FHIRPathNode, flags: str | FHIRPathNode | None = None
+    ):
         if isinstance(regex, str):
             regex = Literal(regex)
         if not isinstance(regex, FHIRPathNode):
@@ -657,6 +661,13 @@ class Matches(StringManipulationFunction):
                 "Matches() argument must be a string literal or valid FHIRPath."
             )
         self.regex = regex
+        if isinstance(flags, str):
+            flags = Literal(flags)
+        if flags is not None and not isinstance(flags, FHIRPathNode):
+            raise FHIRPathException(
+                "Matches() flags argument must be a string literal or valid FHIRPath."
+            )
+        self.flags = flags
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
