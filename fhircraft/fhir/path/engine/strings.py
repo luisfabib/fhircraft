@@ -32,6 +32,7 @@ __all__ = [
     "Lower",
     "Replace",
     "Matches",
+    "FullMatches",
     "ReplaceMatches",
     "ToChars",
     "Length",
@@ -713,6 +714,79 @@ class Matches(StringManipulationFunction):
         # Apply regex match
         return FHIRPathCollection(
             [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item, flags)))]
+        )
+
+
+class FullMatches(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`fullMatches()`](https://hl7.org/fhirpath/STU3/en/#matchesfullregex--string-flags--string--boolean) function.
+
+    Attributes:
+        regex (str | FHIRPathNode): Regular expression to match or FHIRPath that resolves to a string.
+    """
+
+    def __init__(
+        self, regex: str | FHIRPathNode, flag: str | FHIRPathNode | None = None
+    ):
+        if isinstance(regex, str):
+            regex = Literal(regex)
+        if not isinstance(regex, FHIRPathNode):
+            raise FHIRPathException(
+                "FullMatches() argument must be a string literal or valid FHIRPath."
+            )
+        self.regex = regex
+        if isinstance(flag, str):
+            flag = Literal(flag)
+        if flag is not None and not isinstance(flag, FHIRPathNode):
+            raise FHIRPathException(
+                "FullMatches() flags argument must be a string literal or valid FHIRPath."
+            )
+        self.flag = flag
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns `True` when the value completely matches the given regular expression. Regular expressions
+        should function consistently, regardless of any culture- and locale-specific settings
+        in the environment, should be case-sensitive, use 'single line' mode and allow Unicode characters.
+        If the input collection or regex are empty, the result is empty (`[]`).
+
+        This differs from `matches()` in that it requires the entire string to match the regex, not just a substring.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathException: If input collection has more than one item.
+            FHIRPathException: If the item in the input collection is not a string.
+        """
+        from fhircraft.fhir.resources.base import StringBase
+
+        if not collection:
+            return FHIRPathCollection()
+        string_item = self._validate_collection(collection)
+        # Get regex value
+        if len(self._evaluate_argument(self.regex, collection, environment)) == 0:
+            return FHIRPathCollection()
+        if not isinstance(
+            regex := self._evaluate_argument(
+                self.regex, collection, environment
+            ).single(),
+            (str, StringBase),
+        ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
+            raise FHIRPathException("FullMatches() argument must resolve to a string.")
+        # Process regex flags
+        flags = self._process_regex_flags(self.flag, collection, environment)
+        # Ensure DOTALL mode is always enabled
+        flags = flags | re.DOTALL
+        # Apply regex match
+        return FHIRPathCollection(
+            [FHIRPathCollectionItem.wrap(bool(re.match(regex, string_item, flags)))]
         )
 
 
