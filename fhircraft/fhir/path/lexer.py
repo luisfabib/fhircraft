@@ -230,7 +230,7 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # The Time type represents time-of-day and partial time-of-day values.
         # - A time begins with a @T
         # - It uses the Thh:mm:ss.fff format
-        r"@\d{4}(?:-\d{2}(?:-\d{2})?)?T(?:\d{2}(?:\:\d{2}(?:\:\d{2}(?:\.\d+(?:[\+|\-]\d{2}(?:\:\d{2})?)?)?)?)?)?"
+        r"@\d{4}(?:-\d{2}(?:-\d{2})?)?T(?:\d{2}(?:\:\d{2}(?:\:\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?)?"
         return t
 
     def t_DATE(self, t):
@@ -250,7 +250,7 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # The Time type represents time-of-day and partial time-of-day values.
         # - A time begins with a @T
         # - It uses the Thh:mm:ss.fff format
-        r"\@T\d{2}(?:\:\d{2}(?:\:\d{2}(?:\.\d+(?:[+|-]\d{2}(?:\:\d{2})?)?)?)?)?"
+        r"\@T\d{2}(?:\:\d{2}(?:\:\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?"
         return t
 
     def t_NUMBER(self, t):

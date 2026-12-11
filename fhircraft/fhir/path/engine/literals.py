@@ -44,6 +44,18 @@ class FHIRPathLiteralType(ABC):
     pass
 
 
+def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[int]]:
+    if offset is None:
+        return None, None
+    if offset == "Z":
+        return 0, 0
+
+    sign = -1 if offset[0] == "-" else 1
+    hours, minutes = (int(part) for part in offset[1:].split(":"))
+    total_minutes = sign * (hours * 60 + minutes)
+    return total_minutes // 60, total_minutes % 60
+
+
 @dataclass
 class Quantity(FHIRPathLiteralType):
     value: Union[int, float]
@@ -557,7 +569,7 @@ class Time(FHIRPathLiteralType):
     def __init__(self, valuestring: str | None = None, value_time: time | None = None):
         if valuestring:
             match = re.match(
-                r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+)(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?",
+                r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?",
                 valuestring,
             )
             if match:
@@ -574,11 +586,7 @@ class Time(FHIRPathLiteralType):
                     if second_int is not None
                     else None
                 )
-                self.hour_shift = int(groups[4]) if groups[4] else None
-                self.minute_shift = int(groups[5]) if groups[5] else None
-                if valuestring.endswith("Z"):
-                    self.hour_shift = 0
-                    self.minute_shift = 0
+                self.hour_shift, self.minute_shift = _parse_timezone_offset(groups[4])
             else:
                 raise ValueError(f'Invalid string format "{valuestring}" for Time type')
         elif value_time:
@@ -685,12 +693,12 @@ class DateTime(FHIRPathLiteralType):
     ):
         if valuestring:
             match = re.match(
-                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+)(?:([+|-]\d{2})(?:\:(\d{2}))?)?)?)?)?)?)?)?",
+                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?)?",
                 valuestring,
             )
             if match:
                 groups = match.groups()
-                padded = list(groups) + [None] * (9 - len(groups))
+                padded = list(groups) + [None] * (8 - len(groups))
                 self.year = int(padded[0]) if padded[0] else None  # type: ignore
                 self.month = int(padded[1]) if padded[1] else None
                 self.day = int(padded[2]) if padded[2] else None
@@ -706,11 +714,7 @@ class DateTime(FHIRPathLiteralType):
                     if second_int is not None
                     else None
                 )
-                self.hour_shift = int(padded[7]) if padded[7] else None
-                self.minute_shift = int(padded[8]) if padded[8] else None
-                if valuestring.endswith("Z"):
-                    self.hour_shift = 0
-                    self.minute_shift = 0
+                self.hour_shift, self.minute_shift = _parse_timezone_offset(padded[7])
             else:
                 raise ValueError(
                     f'Invalid string format "{valuestring}" for DateTime type'

@@ -301,6 +301,16 @@ def test_fhirpath_type_fractional_seconds_preserve_precision():
     assert Time("@T12:15:20.05").second == pytest.approx(20.05)
 
 
+def test_fhirpath_type_timezone_offsets_preserve_sign_and_precision():
+    negative = DateTime("@2015-04-01T12:15-05:30")
+    positive = Time("@T12:15+05:30")
+    utc = DateTime("@2015-04-01T12:15Z")
+
+    assert negative.to_datetime().utcoffset() == timedelta(hours=-5, minutes=-30)
+    assert positive.to_time().utcoffset() == timedelta(hours=5, minutes=30)
+    assert utc.to_datetime().utcoffset() == timedelta(0)
+
+
 def test_fhirpath_type_datetime_native_init():
     value = DateTime(
         value_datetime=datetime(
