@@ -2,6 +2,8 @@ import operator
 
 import pytest
 
+from fhircraft.fhir.path.collection import FHIRPathCollection
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
 import fhircraft.fhir.path.engine.collection as collection
 import fhircraft.fhir.path.engine.combining as combining
 from fhircraft.fhir.path.engine.additional import *
