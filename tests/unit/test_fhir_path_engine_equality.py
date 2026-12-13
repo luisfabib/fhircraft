@@ -95,6 +95,8 @@ equivalent_boolean_logic_cases = (
     (123, 123, True),
     (123, 456, False),
     (0.0, 0, True),
+    (True, 1, False),
+    (1, True, False),
     (4, 4.004, True),
     (1.23, 1.23, True),
     (1.23, 1.23123, True),
