@@ -18,6 +18,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
+from pint.errors import UndefinedUnitError
 from fhircraft.exceptions import (
     FHIRPathIncompatibleUnitsError,
     FHIRPathRuntimeError,
@@ -64,6 +65,31 @@ def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[
 class Quantity(FHIRPathLiteralType):
     value: Union[int, float]
     unit: Optional[str]
+
+    @staticmethod
+    def _ucum_unit_power(unit_str: str) -> tuple[str, int]:
+        match = re.fullmatch(r"([A-Za-z_]+?)([+-]?\d+)?", unit_str)
+        if match is None:
+            return unit_str, 1
+
+        base_unit, power = match.groups()
+        if power is None:
+            return base_unit, 1
+
+        try:
+            ureg.parse_units(base_unit)
+        except UndefinedUnitError:
+            return unit_str, 1
+        return base_unit, int(power)
+
+    @classmethod
+    def _multiply_units(cls, left: str, right: str) -> str:
+        left_base, left_power = cls._ucum_unit_power(left)
+        right_base, right_power = cls._ucum_unit_power(right)
+        if left_base == right_base and re.fullmatch(r"[A-Za-z_]+", left_base):
+            power = left_power + right_power
+            return f"{left_base}{power}" if power else "1"
+        return f"{left}*{right}"
 
     @classmethod
     def is_quantity(cls, instance: Any) -> bool:
@@ -125,7 +151,20 @@ class Quantity(FHIRPathLiteralType):
         unit_str = unit_str.replace("'", "_")
         # UCUM curly braces not supported by Pint; replace with nothing
         unit_str = re.sub(r"\{.*?\}", "_1", unit_str)
-        return unit_str
+
+        def replace_power(match: re.Match[str]) -> str:
+            base_unit, power = match.groups()
+            try:
+                ureg.parse_units(base_unit)
+            except UndefinedUnitError:
+                return match.group()
+            return f"{base_unit}**{power}"
+
+        return re.sub(
+            r"(?<![A-Za-z0-9_])([A-Za-z_]+?)([+-]?\d+)(?=$|[*/.)])",
+            replace_power,
+            unit_str,
+        )
 
     @property
     def registry_unit(self) -> PintQuantity:
@@ -251,14 +290,14 @@ class Quantity(FHIRPathLiteralType):
         result = self.__math__(other, operator.mul)
         return Quantity(
             value=result.magnitude,
-            unit=f"{self.unit}*{other.unit}",
+            unit=self._multiply_units(self.unit or "", other.unit or ""),
         )
 
     def __rmul__(self, other):
         result = self.__math__(other, operator.mul)
         return Quantity(
             value=result.magnitude,
-            unit=f"{self.unit}*{other.unit}",
+            unit=self._multiply_units(self.unit or "", other.unit or ""),
         )
 
     def __rfloordiv__(self, other):
