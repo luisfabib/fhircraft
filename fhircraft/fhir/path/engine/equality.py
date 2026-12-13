@@ -8,7 +8,7 @@ __all__ = [
 ]
 
 import re
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel
 
@@ -71,9 +71,12 @@ class Equals(FHIRPathNode):
         left_collection, right_collection = _evaluate_left_right_expressions(
             self.left, self.right, collection, environment
         )
+        print(left_collection, right_collection)
         if len(left_collection) == 0 or len(right_collection) == 0:
             return FHIRPathCollection([])
         elif len(left_collection) == 1 and len(right_collection) == 1:
+            if left_collection[0] is None or right_collection[0] is None:
+                return FHIRPathCollection([])
             try:
                 equals = left_collection[0] == right_collection[0]
             except TypePrecisionError:
@@ -85,7 +88,7 @@ class Equals(FHIRPathNode):
                 equals = all(l == r for l, r in zip(left_collection, right_collection))
             except TypePrecisionError:
                 return FHIRPathCollection([])
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(equals)])
+        return FHIRPathCollection.wrap(equals)
 
     def __str__(self):
         return f"{self.left} = {self.right}"
@@ -216,33 +219,36 @@ class Equivalent(FHIRPathNode):
         if left is None or right is None:
             return False
 
-        # Type checking - must be same type or implicitly convertible
-        if type(left) != type(right):
+        # Integers and decimals are implicitly convertible for numeric equivalence.
+        left_is_numeric = isinstance(left, (int, float)) and not isinstance(left, bool)
+        right_is_numeric = isinstance(right, (int, float)) and not isinstance(
+            right, bool
+        )
+        if type(left) != type(right) and not (left_is_numeric and right_is_numeric):
             return False
 
         # String equivalence: case-insensitive and normalized whitespace
-        if isinstance(left, str):
+        if isinstance(left, str) and isinstance(right, str):
             left = re.sub(r"\s+", " ", left).strip().lower()
             right = re.sub(r"\s+", " ", right).strip().lower()
             return left == right
 
         # Numeric equivalence
-        elif isinstance(left, (int, float)):
-            # For floats: compare rounded to the least precise operand
-            if isinstance(left, float):
-                # Get decimal places for each operand
-                def decimal_places(val: float) -> int:
-                    s = f"{val:.16f}".rstrip("0").rstrip(".")
-                    if "." in s:
-                        return len(s.split(".")[-1])
-                    return 0
+        elif left_is_numeric and right_is_numeric:
+            # Get decimal places for each operand
+            def decimal_places(val: int | float) -> int:
+                s = f"{val:.16f}".rstrip("0").rstrip(".")
+                if "." in s:
+                    return len(s.split(".")[-1])
+                return 0
 
-                left_decimals = decimal_places(left)
-                right_decimals = decimal_places(right)
-                precision = min(left_decimals, right_decimals)
-                # Round both to the least precise
-                return round(left, precision) == round(right, precision)
-            return left == right
+            left_decimals = decimal_places(cast(float, left))
+            right_decimals = decimal_places(cast(float, right))
+            precision = min(left_decimals, right_decimals)
+            # Round both to the least precise
+            return round(cast(float, left), precision) == round(
+                cast(float, right), precision
+            )
 
         # Boolean equivalence
         elif isinstance(left, bool):
@@ -253,7 +259,7 @@ class Equivalent(FHIRPathNode):
             if isinstance(left, BaseModel) and isinstance(right, BaseModel):
                 left = left.model_dump(exclude={"id"}, exclude_unset=True)
                 right = right.model_dump(exclude={"id"}, exclude_unset=True)
-            if isinstance(left, dict):
+            if isinstance(left, dict) and isinstance(right, dict):
                 left.pop("id", None)
                 right.pop("id", None)
             try:
