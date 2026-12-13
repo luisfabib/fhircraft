@@ -43,6 +43,16 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         self.debug = debug
         if self.__doc__ is None:
             raise FHIRPathLexingError("Docstrings have been removed by design of PLY.")
+        self.root_nodes = {
+            resource
+            for resource in set(
+                [
+                    resource
+                    for release in SUPPORTED_FHIR_RELEASES
+                    for resource in get_registry(release).all_names(kind="resource")
+                ]
+            )
+        }
         # Create the lexer once during initialization for better performance
         self.lexer = ply.lex.lex(module=self)
 
@@ -137,33 +147,11 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
                 "milliseconds",
             ]
         },
-        #  FHIRPath Root Names (http://hl7.org/fhirpath/N1/#path-selection)
-        # -------------------------------------------------------------------------------
-        # The path may start with the type of the root node
-        **{
-            resource: "ROOT_NODE"
-            for resource in set(
-                [
-                    resource
-                    for release in SUPPORTED_FHIR_RELEASES
-                    for resource in get_registry(release).all_names(kind="resource")
-                ]
-            )
-        },
-        **{
-            f"`{resource}`": "ROOT_NODE"
-            for resource in set(
-                [
-                    resource
-                    for release in SUPPORTED_FHIR_RELEASES
-                    for resource in get_registry(release).all_names(kind="resource")
-                ]
-            )
-        },
     }
 
     # List of token names
     tokens = list(set(reserved_words.values())) + [
+        "ROOT_NODE",
         "IDENTIFIER",
         "INTEGER",
         "DECIMAL",
@@ -297,11 +285,12 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         #   any number of alpha-numeric characters or underscores
         # - A delimited identifier is any sequence of characters enclosed in backticks ( ` ):
         r"(?:\`[a-zA-Z][a-zA-Z0-9\-][^\`]*\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*)"
-        if t.value.startswith("`") and t.value.endswith("`"):
-            t.type = self.reserved_words.get(t.value, "IDENTIFIER")
-            t.value = t.value.strip("`")
-        else:
-            t.type = self.reserved_words.get(t.value, "IDENTIFIER")
+        t.type = (
+            "ROOT_NODE"
+            if t.value.strip("`") in self.root_nodes
+            else self.reserved_words.get(t.value, "IDENTIFIER")
+        )
+        t.value = t.value.strip("`")
         return t
 
     def t_NOT_EQUAL(self, t):
