@@ -71,7 +71,6 @@ class Equals(FHIRPathNode):
         left_collection, right_collection = _evaluate_left_right_expressions(
             self.left, self.right, collection, environment
         )
-        print(left_collection, right_collection)
         if len(left_collection) == 0 or len(right_collection) == 0:
             return FHIRPathCollection([])
         elif len(left_collection) == 1 and len(right_collection) == 1:

@@ -29,7 +29,7 @@ class Union(FHIRPathFunction):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Merge the two collections into a single collection, eliminating any duplicate values.
+        Merge the collections in input order, eliminating duplicates using FHIRPath equality.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -38,17 +38,22 @@ class Union(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        other_collection = (
-            self._evaluate_argument(self.other_collection, collection, environment)
+        from fhircraft.fhir.path.engine.equality import Equals
+
+        other_collection = self._evaluate_argument(
+            self.other_collection, collection, environment
         )
-        return FHIRPathCollection(
-            [
-                FHIRPathCollectionItem.wrap(item)
-                for item in list(
-                    set(other_collection._items) | set(collection._items)
-                )
-            ]
-        )
+        unique_items: list[FHIRPathCollectionItem] = []
+        for item in collection._items + other_collection._items:
+            if not any(
+                Equals(
+                    FHIRPathCollection([item]), FHIRPathCollection([previous])
+                ).evaluate(collection, environment).first()
+                is True
+                for previous in unique_items
+            ):
+                unique_items.append(item)
+        return FHIRPathCollection(unique_items)
 
 
 class Combine(FHIRPathFunction):
@@ -77,7 +82,9 @@ class Combine(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        other_collection = (
-            self._evaluate_argument(self.other_collection, collection, environment)
+        joined_collection = collection.copy()
+        other_collection = self._evaluate_argument(
+            self.other_collection, collection, environment
         )
-        return FHIRPathCollection(collection._items + other_collection._items)
+        joined_collection.extend(other_collection)
+        return FHIRPathCollection.wrap(joined_collection)
