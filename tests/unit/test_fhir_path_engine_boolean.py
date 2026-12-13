@@ -33,21 +33,13 @@ and_boolean_logic_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", and_boolean_logic_cases)
-def test_and_returns_correct_logic_boolean(left, right, expected):
-    print(left, right, expected)
-    result = And(
-        left=FHIRPathCollection(
-            [FHIRPathCollectionItem(left)] if left is not None else []
-        ),
-        right=FHIRPathCollection(
-            [FHIRPathCollectionItem(right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
+def test_and__returns_correct_logic_boolean(left, right, expected):
+    result = And(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
 
-def test_and_string_representation():
+def test_and__string_representation():
     expression = And(Element("left"), Element("right"))
     assert str(expression) == "left and right"
 
@@ -73,20 +65,13 @@ or_boolean_logic_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", or_boolean_logic_cases)
-def test_or_returns_correct_logic_boolean(left, right, expected):
-    result = Or(
-        left=FHIRPathCollection(
-            [FHIRPathCollectionItem(left)] if left is not None else []
-        ),
-        right=FHIRPathCollection(
-            [FHIRPathCollectionItem(right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
+def test_or__returns_correct_logic_boolean(left, right, expected):
+    result = Or(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
 
-def test_or_string_representation():
+def test_or__string_representation():
     expression = Or(Element("left"), Element("right"))
     assert str(expression) == "left or right"
 
@@ -113,19 +98,12 @@ xor_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", xor_boolean_logic_cases)
 def test_xor_returns_correct_logic_boolean(left, right, expected):
-    result = Xor(
-        left=FHIRPathCollection(
-            [FHIRPathCollectionItem(left)] if left is not None else []
-        ),
-        right=FHIRPathCollection(
-            [FHIRPathCollectionItem(right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
+    result = Xor(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
 
-def test_xor_string_representation():
+def test_xor__string_representation():
     expression = Xor(Element("left"), Element("right"))
     assert str(expression) == "left xor right"
 
@@ -151,20 +129,15 @@ implies_boolean_logic_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", implies_boolean_logic_cases)
-def test_implies_returns_correct_logic_boolean(left, right, expected):
-    result = Implies(
-        left=FHIRPathCollection(
-            [FHIRPathCollectionItem(left)] if left is not None else []
-        ),
-        right=FHIRPathCollection(
-            [FHIRPathCollectionItem(right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
+def test_implies__returns_correct_logic_boolean(left, right, expected):
+    result = Implies(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection([]), env
+    )
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
 
-def test_implies_string_representation():
+def test_implies__string_representation():
     expression = Implies(Element("left"), Element("right"))
     assert str(expression) == "left implies right"
 
@@ -182,7 +155,7 @@ not_boolean_logic_cases = (
 
 
 @pytest.mark.parametrize("value, expected", not_boolean_logic_cases)
-def test_not_returns_correct_logic_boolean(value, expected):
+def test_not__returns_correct_logic_boolean(value, expected):
     result = Not().evaluate(
         FHIRPathCollection([FHIRPathCollectionItem(value=value)]), env
     )
@@ -190,6 +163,12 @@ def test_not_returns_correct_logic_boolean(value, expected):
     assert result == expected
 
 
-def test_not_string_representation():
+def test_not__empty_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Not().evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_not__string_representation():
     expression = Not()
     assert str(expression) == "not()"
