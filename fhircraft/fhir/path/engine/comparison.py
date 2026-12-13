@@ -9,6 +9,7 @@ __all__ = [
 
 from abc import ABC
 
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -81,9 +82,12 @@ class GreaterThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value > right_value)]
-        )
+        try:
+            return FHIRPathCollection(
+                [FHIRPathCollectionItem.wrap(left_value > right_value)]
+            )
+        except FHIRPathIncompatibleUnitsError as e:
+            return FHIRPathCollection([])
 
     def __str__(self):
         return f"{self.left} > {self.right}"
@@ -130,9 +134,12 @@ class LessThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value < right_value)]
-        )
+        try:
+            return FHIRPathCollection(
+                [FHIRPathCollectionItem.wrap(left_value < right_value)]
+            )
+        except FHIRPathIncompatibleUnitsError as e:
+            return FHIRPathCollection([])
 
     def __str__(self):
         return f"{self.left} < {self.right}"
@@ -179,9 +186,12 @@ class LessEqualThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value <= right_value)]
-        )
+        try:
+            return FHIRPathCollection(
+                [FHIRPathCollectionItem.wrap(left_value <= right_value)]
+            )
+        except FHIRPathIncompatibleUnitsError as e:
+            return FHIRPathCollection([])
 
     def __str__(self):
         return f"{self.left} <= {self.right}"
@@ -228,9 +238,12 @@ class GreaterEqualThan(FHIRComparisonOperator):
             not right_value and right_value != 0
         ):
             return FHIRPathCollection([])
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_value >= right_value)]
-        )
+        try:
+            return FHIRPathCollection(
+                [FHIRPathCollectionItem.wrap(left_value >= right_value)]
+            )
+        except FHIRPathIncompatibleUnitsError as e:
+            return FHIRPathCollection([])
 
     def __str__(self):
         return f"{self.left} >= {self.right}"

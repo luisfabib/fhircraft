@@ -177,6 +177,15 @@ class FHIRPathTypeError(FHIRPathException):
     """
 
 
+class FHIRPathIncompatibleUnitsError(FHIRPathException, RuntimeError):
+    """
+    Exception raised when incompatible units are encountered during FHIRPath evaluation.
+
+    This exception is intended to signal issues related to unit incompatibility,
+    such as attempting to compare or operate on quantities with incompatible units.
+    """
+
+
 class FHIRPathOperationError(FHIRPathException):
     """
     Exception raised when an unsupported or invalid operation is encountered during FHIRPath evaluation.

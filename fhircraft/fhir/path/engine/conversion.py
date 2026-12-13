@@ -23,7 +23,7 @@ from fhircraft.fhir.path.engine.core import (
     Literal,
 )
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
-from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
 
 __all__ = [
     "Iif",
@@ -726,7 +726,7 @@ class ConvertsToQuantity(FHIRTypeConversionFunction):
                     )
                 ]
             )
-        except ValueError:
+        except FHIRPathIncompatibleUnitsError:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
 
 

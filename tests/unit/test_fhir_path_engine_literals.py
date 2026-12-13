@@ -2,6 +2,7 @@ from datetime import timedelta, timezone, datetime, date, time
 
 import pytest
 
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError
 from fhircraft.fhir.path.engine.literals import *
 
 from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
@@ -15,126 +16,250 @@ from fhircraft.fhir.resources.datatypes.R5.complex.quantity import (
 )
 
 
-def test_fhirpath_type_quantity_init():
+def test_fhirpath_quantity__init():
     value = Quantity(value=1, unit="m")
     assert isinstance(value, Quantity)
 
 
-def test_fhirpath_type_quantity_parse_quantity():
-    value = Quantity.parse_quantity(Quantity(value=1, unit="m"))
-    assert isinstance(value, Quantity)
-    value_r4 = Quantity.parse_quantity(R4_Quantity(value=1, unit="m"))
-    assert isinstance(value_r4, Quantity)
-    value_r4b = Quantity.parse_quantity(R4B_Quantity(value=1, unit="m"))
-    assert isinstance(value_r4b, Quantity)
-    value_r5 = Quantity.parse_quantity(R5_Quantity(value=1, unit="m"))
-    assert isinstance(value_r5, Quantity)
-    value_int = Quantity.parse_quantity(1)
-    assert isinstance(value_int, Quantity)
-    value_float = Quantity.parse_quantity(1.0)
-    assert isinstance(value_float, Quantity)
+@pytest.mark.parametrize(
+    "value",
+    [
+        Quantity(value=1, unit="m"),
+        R4_Quantity(value=1, unit="m"),
+        R4B_Quantity(value=1, unit="m"),
+        R5_Quantity(value=1, unit="m"),
+        1,
+        1.0,
+    ],
+)
+def test_fhirpath_quantity__parse_quantity(value):
+    parsed_value = Quantity.parse_quantity(value)
+    assert isinstance(parsed_value, Quantity)
 
 
-def test_fhirpath_type_quantity_is_compatible_with():
-    assert Quantity(value=1, unit="m").is_compatible_with(Quantity(value=1, unit="m"))
-    assert not Quantity(value=1, unit="m").is_compatible_with(
-        Quantity(value=1, unit="s")
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=1, unit="m"), Quantity(value=1, unit="m"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=1, unit="s"), False),
+    ],
+)
+def test_fhirpath_quantity__is_compatible_with(left, right, expected):
+    assert left.is_compatible_with(right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=1, unit="m"), Quantity(value=1, unit="m"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=100, unit="cm"), True),
+        (Quantity(value=1, unit="km"), Quantity(value=100000, unit="cm"), True),
+        (
+            Quantity(value=10, unit="{mutations}"),
+            Quantity(value=1, unit="da{mutations}"),
+            True,
+        ),
+        (Quantity(value=10, unit="mm[Hg]"), Quantity(value=10, unit="mm[Hg]"), True),
+        (Quantity(value=10, unit="[arb'U]"), Quantity(value=10, unit="[arb'U]"), True),
+    ],
+)
+def test_fhirpath_quantity__eq(left, right, expected):
+    assert (left == right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=2, unit="m"), Quantity(value=1, unit="m"), True),
+        (Quantity(value=2, unit="m"), Quantity(value=100, unit="cm"), True),
+        (Quantity(value=1, unit="km"), Quantity(value=1, unit="m"), True),
+    ],
+)
+def test_fhirpath_quantity__gt(left, right, expected):
+    assert (left > right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=1, unit="m"), Quantity(value=2, unit="m"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=200, unit="cm"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=1, unit="km"), True),
+    ],
+)
+def test_fhirpath_quantity__lt(left, right, expected):
+    assert (left < right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=2, unit="m"), Quantity(value=1, unit="m"), True),
+        (Quantity(value=1, unit="km"), Quantity(value=1, unit="m"), True),
+    ],
+)
+def test_fhirpath_quantity__ge(left, right, expected):
+    assert (left >= right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(value=1, unit="m"), Quantity(value=2, unit="m"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=200, unit="cm"), True),
+        (Quantity(value=1, unit="m"), Quantity(value=1, unit="km"), True),
+    ],
+)
+def test_fhirpath_quantity__le(left, right, expected):
+    assert (left <= right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (
+            Quantity(value=2, unit="m"),
+            Quantity(value=2, unit="m"),
+            Quantity(value=4, unit="m"),
+        ),
+        (
+            Quantity(value=2, unit="m"),
+            Quantity(value=2, unit="cm"),
+            Quantity(value=2.02, unit="m"),
+        ),
+        (
+            Quantity(value=1, unit="g"),
+            Quantity(value=1, unit="kg"),
+            Quantity(value=1001, unit="g"),
+        ),
+        (
+            Quantity(value=1, unit="{mutations}"),
+            Quantity(value=1, unit="k{mutations}"),
+            Quantity(value=1001, unit="{mutations}"),
+        ),
+    ],
+)
+def test_fhirpath_quantity__add(left, right, expected):
+    assert (left + right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (
+            Quantity(value=2, unit="m"),
+            Quantity(value=2, unit="m"),
+            Quantity(value=0, unit="m"),
+        ),
+        (
+            Quantity(value=2, unit="m"),
+            Quantity(value=20, unit="cm"),
+            Quantity(value=1.8, unit="m"),
+        ),
+        (
+            Quantity(value=1, unit="kg"),
+            Quantity(value=500, unit="g"),
+            Quantity(value=0.5, unit="kg"),
+        ),
+        (
+            Quantity(value=10, unit="k{mutations}"),
+            Quantity(value=100, unit="da{mutations}"),
+            Quantity(value=9, unit="k{mutations}"),
+        ),
+    ],
+)
+def test_fhirpath_quantity__sub(left, right, expected):
+    assert (left - right) == expected
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (
+            Quantity(value=3, unit="m"),
+            Quantity(value=2, unit="s"),
+            Quantity(value=6, unit="m*s"),
+        ),
+        (
+            Quantity(value=3, unit="m"),
+            Quantity(value=2, unit="m"),
+            Quantity(value=6, unit="m2"),
+        ),
+        (
+            Quantity(value=3, unit="m2"),
+            Quantity(value=2, unit="m"),
+            Quantity(value=6, unit="m3"),
+        ),
+        (
+            Quantity(value=2, unit="{mutations}"),
+            Quantity(value=10, unit="{mutations}"),
+            Quantity(value=20, unit="{mutations}"),
+        ),
+    ],
+)
+def test_fhirpath_quantity__prod(left, right, expected):
+    assert (left * right) == expected
+
+
+def test_fhirpath_quantity__prod_formats_powers_as_ucum():
+    assert (Quantity(value=3, unit="m") * Quantity(value=2, unit="m")).unit == "m2"
+    assert (Quantity(value=3, unit="m2") * Quantity(value=2, unit="m")).unit == "m3"
+
+
+@pytest.mark.parametrize(
+    "unit, equivalent_unit",
+    [
+        ("m2", "m*m"),
+        ("m-2", "1/m2"),
+        ("m2/s", "m*m/s"),
+    ],
+)
+def test_fhirpath_quantity__parses_ucum_postfix_powers(unit, equivalent_unit):
+    assert Quantity(value=1, unit=unit).is_compatible_with(
+        Quantity(value=1, unit=equivalent_unit)
     )
 
 
-def test_fhirpath_type_quantity_eq():
-    assert Quantity(value=1, unit="m") == Quantity(value=1, unit="m")
-    assert Quantity(value=1, unit="m") == Quantity(value=100, unit="cm")
-    assert Quantity(value=1, unit="km") == Quantity(value=100000, unit="cm")
-    assert Quantity(value=10, unit="{mutations}") == Quantity(
-        value=1, unit="da{mutations}"
-    )
-    assert Quantity(value=10, unit="mm[Hg]") == Quantity(value=10, unit="mm[Hg]")
-    assert Quantity(value=10, unit="[arb'U]") == Quantity(value=10, unit="[arb'U]")
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (
+            Quantity(value=6, unit="m"),
+            Quantity(value=2, unit="s"),
+            Quantity(value=3, unit="m/s"),
+        ),
+        (
+            Quantity(value=2, unit="{mutations}"),
+            Quantity(value=10, unit="k{mutations}"),
+            Quantity(value=0.2, unit="{mutations}/k{mutations}"),
+        ),
+    ],
+)
+def test_fhirpath_quantity__div(left, right, expected):
+    assert (left / right) == expected
 
 
-def test_fhirpath_type_quantity_gt():
-    assert Quantity(value=2, unit="m") > Quantity(value=1, unit="m")
-    assert Quantity(value=2, unit="m") > Quantity(value=100, unit="cm")
-    assert Quantity(value=1, unit="km") > Quantity(value=1, unit="m")
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (
+            Quantity(value=6, unit="m"),
+            Quantity(value=2, unit="m"),
+            Quantity(value=3, unit="1"),
+        ),
+    ],
+)
+def test_fhirpath_quantity__div_same_unit(left, right, expected):
+    assert (left / right) == expected
 
 
-def test_fhirpath_type_quantity_lt():
-    assert Quantity(value=1, unit="m") < Quantity(value=2, unit="m")
-    assert Quantity(value=1, unit="m") < Quantity(value=200, unit="cm")
-    assert Quantity(value=1, unit="m") < Quantity(value=1, unit="km")
-
-
-def test_fhirpath_type_quantity_ge():
-    assert Quantity(value=2, unit="m") >= Quantity(value=1, unit="m")
-    assert Quantity(value=1, unit="km") >= Quantity(value=1, unit="m")
-
-
-def test_fhirpath_type_quantity_le():
-    assert Quantity(value=1, unit="m") <= Quantity(value=2, unit="m")
-    assert Quantity(value=1, unit="m") <= Quantity(value=200, unit="cm")
-    assert Quantity(value=1, unit="m") <= Quantity(value=1, unit="km")
-
-
-def test_fhirpath_type_quantity_add():
-    assert Quantity(value=2, unit="m") + Quantity(value=2, unit="m") == Quantity(
-        value=4, unit="m"
-    )
-    assert Quantity(value=2, unit="m") + Quantity(value=2, unit="cm") == Quantity(
-        value=2.02, unit="m"
-    )
-    assert Quantity(value=1, unit="g") + Quantity(value=1, unit="kg") == Quantity(
-        value=1001, unit="g"
-    )
-    assert Quantity(value=1, unit="{mutations}") + Quantity(
-        value=1, unit="k{mutations}"
-    ) == Quantity(value=1001, unit="{mutations}")
-
-
-def test_fhirpath_type_quantity_sub():
-    assert Quantity(value=2, unit="m") - Quantity(value=2, unit="m") == Quantity(
-        value=0, unit="m"
-    )
-    assert Quantity(value=2, unit="m") - Quantity(value=20, unit="cm") == Quantity(
-        value=1.8, unit="m"
-    )
-    assert Quantity(value=1, unit="kg") - Quantity(value=500, unit="g") == Quantity(
-        value=0.5, unit="kg"
-    )
-    assert Quantity(value=10, unit="k{mutations}") - Quantity(
-        value=100, unit="da{mutations}"
-    ) == Quantity(value=9, unit="k{mutations}")
-
-
-def test_fhirpath_type_quantity_prod():
-    assert Quantity(value=3, unit="m") * Quantity(value=2, unit="s") == Quantity(
-        value=6, unit="m*s"
-    )
-    assert Quantity(value=3, unit="m") * Quantity(value=2, unit="m") == Quantity(
-        value=6, unit="m*m"
-    )
-    assert Quantity(value=2, unit="{mutations}") * Quantity(
-        value=10, unit="{mutations}"
-    ) == Quantity(value=20, unit="{mutations}")
-
-
-def test_fhirpath_type_quantity_div():
-    assert Quantity(value=6, unit="m") / Quantity(value=2, unit="s") == Quantity(
-        value=3, unit="m/s"
-    )
-    assert Quantity(value=2, unit="{mutations}") / Quantity(
-        value=10, unit="k{mutations}"
-    ) == Quantity(value=0.2, unit="{mutations}/k{mutations}")
-
-
-def test_fhirpath_type_quantity_div_same_unit():
-    assert Quantity(value=6, unit="m") / Quantity(value=2, unit="m") == Quantity(
-        value=3, unit="1"
-    )
-
-
-def test_fhirpath_type_quantity_abs():
+def test_fhirpath_quantity__abs():
     assert abs(Quantity(value=-3, unit="m")) == Quantity(value=3, unit="m")
+
+
+def test_fhirpath_quantity__incompatible_units_raises_exception():
+    with pytest.raises(FHIRPathIncompatibleUnitsError):
+        assert Quantity(value=3, unit="m") + Quantity(value=2, unit="s")
 
 
 def test_fhirpath_type_date_string_init():

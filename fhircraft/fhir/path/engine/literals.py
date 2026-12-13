@@ -18,7 +18,12 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
-from fhircraft.exceptions import FHIRPathWarning
+from pint.errors import UndefinedUnitError
+from fhircraft.exceptions import (
+    FHIRPathIncompatibleUnitsError,
+    FHIRPathRuntimeError,
+    FHIRPathWarning,
+)
 
 if TYPE_CHECKING:
     from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
@@ -61,6 +66,31 @@ class Quantity(FHIRPathLiteralType):
     value: Union[int, float]
     unit: Optional[str]
 
+    @staticmethod
+    def _ucum_unit_power(unit_str: str) -> tuple[str, int]:
+        match = re.fullmatch(r"([A-Za-z_]+?)([+-]?\d+)?", unit_str)
+        if match is None:
+            return unit_str, 1
+
+        base_unit, power = match.groups()
+        if power is None:
+            return base_unit, 1
+
+        try:
+            ureg.parse_units(base_unit)
+        except UndefinedUnitError:
+            return unit_str, 1
+        return base_unit, int(power)
+
+    @classmethod
+    def _multiply_units(cls, left: str, right: str) -> str:
+        left_base, left_power = cls._ucum_unit_power(left)
+        right_base, right_power = cls._ucum_unit_power(right)
+        if left_base == right_base and re.fullmatch(r"[A-Za-z_]+", left_base):
+            power = left_power + right_power
+            return f"{left_base}{power}" if power else "1"
+        return f"{left}*{right}"
+
     @classmethod
     def is_quantity(cls, instance: Any) -> bool:
         from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
@@ -101,7 +131,7 @@ class Quantity(FHIRPathLiteralType):
                     FHIRPathWarning,
                 )
             if not instance.value:
-                raise ValueError("Quantity value is required")
+                raise FHIRPathRuntimeError("Quantity value is required")
             return cls(
                 value=float(str(instance.value)),
                 unit=str(instance.code or instance.unit),
@@ -109,7 +139,9 @@ class Quantity(FHIRPathLiteralType):
         elif isinstance(instance, (int, float)):
             return cls(value=instance, unit="")
         else:
-            raise TypeError("Input must be a FHIRPath Quantity or FHIR Quantity type.")
+            raise FHIRPathRuntimeError(
+                "Input must be a FHIRPath Quantity or FHIR Quantity type."
+            )
 
     @staticmethod
     def clean_unit_string(unit_str: str) -> str:
@@ -119,7 +151,20 @@ class Quantity(FHIRPathLiteralType):
         unit_str = unit_str.replace("'", "_")
         # UCUM curly braces not supported by Pint; replace with nothing
         unit_str = re.sub(r"\{.*?\}", "_1", unit_str)
-        return unit_str
+
+        def replace_power(match: re.Match[str]) -> str:
+            base_unit, power = match.groups()
+            try:
+                ureg.parse_units(base_unit)
+            except UndefinedUnitError:
+                return match.group()
+            return f"{base_unit}**{power}"
+
+        return re.sub(
+            r"(?<![A-Za-z0-9_])([A-Za-z_]+?)([+-]?\d+)(?=$|[*/.)])",
+            replace_power,
+            unit_str,
+        )
 
     @property
     def registry_unit(self) -> PintQuantity:
@@ -133,7 +178,7 @@ class Quantity(FHIRPathLiteralType):
             converted = (self.value * self.registry_unit).to(target_unit_clean)
             return Quantity(value=converted.magnitude, unit=target_unit)  # type: ignore
         except Exception as e:
-            raise ValueError(
+            raise FHIRPathIncompatibleUnitsError(
                 f"Cannot convert from {self.unit} to {target_unit}: {str(e)}"
             ) from e
 
@@ -143,7 +188,7 @@ class Quantity(FHIRPathLiteralType):
     def __comparison__(self, other, op) -> bool:
         if isinstance(other, Quantity):
             if not self.is_compatible_with(other):
-                raise ValueError(
+                raise FHIRPathIncompatibleUnitsError(
                     f"Cannot perform logical comparisons between incompatible units: {self.unit} and {other.unit}"
                 )
             return op(
@@ -198,44 +243,44 @@ class Quantity(FHIRPathLiteralType):
         return self.__comparison__(other, operator.ge)
 
     def __radd__(self, other):
-        result = self.__math__(other, operator.add)
         if not self.is_compatible_with(other):
-            raise ValueError(
+            raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform additions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.add)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __add__(self, other):
-        result = self.__math__(other, operator.add)
         if not self.is_compatible_with(other):
-            raise ValueError(
+            raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform additions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.add)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __sub__(self, other):
-        result = self.__math__(other, operator.sub)
         if not self.is_compatible_with(other):
-            raise ValueError(
+            raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform subtractions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.sub)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __rsub__(self, other):
-        result = self.__math__(other, operator.sub)
         if not self.is_compatible_with(other):
-            raise ValueError(
+            raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform subtractions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.sub)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
@@ -245,14 +290,14 @@ class Quantity(FHIRPathLiteralType):
         result = self.__math__(other, operator.mul)
         return Quantity(
             value=result.magnitude,
-            unit=f"{self.unit}*{other.unit}",
+            unit=self._multiply_units(self.unit or "", other.unit or ""),
         )
 
     def __rmul__(self, other):
         result = self.__math__(other, operator.mul)
         return Quantity(
             value=result.magnitude,
-            unit=f"{self.unit}*{other.unit}",
+            unit=self._multiply_units(self.unit or "", other.unit or ""),
         )
 
     def __rfloordiv__(self, other):
@@ -350,7 +395,9 @@ def _add_time_quantity(
     unit_name = quantity.unit or ""
     unit = _DATE_TIME_UNITS.get(unit_name)
     if unit is None:
-        raise ValueError(f"Unsupported date/time arithmetic unit '{unit_name}'.")
+        raise FHIRPathIncompatibleUnitsError(
+            f"Unsupported date/time arithmetic unit '{unit_name}'."
+        )
 
     if isinstance(value, Date):
         supported_units = {"year", "month", "week", "day"}
@@ -359,7 +406,7 @@ def _add_time_quantity(
     else:
         supported_units = {"hour", "minute", "second", "millisecond"}
     if unit not in supported_units:
-        raise ValueError(
+        raise FHIRPathIncompatibleUnitsError(
             f"Unit '{unit_name}' is not supported for {type(value).__name__} arithmetic."
         )
 
@@ -459,12 +506,13 @@ def _add_time_quantity(
             output.month = result.month
         if value.day is not None:
             output.day = result.day
-        if value.hour is not None:
-            output.hour = result.hour
-        if value.minute is not None:
-            output.minute = result.minute
-        if value.second is not None:
-            output.second = result.second + result.microsecond / 1_000_000
+        if isinstance(result, datetime):
+            if value.hour is not None:
+                output.hour = result.hour
+            if value.minute is not None:
+                output.minute = result.minute
+            if value.second is not None:
+                output.second = result.second + result.microsecond / 1_000_000
         return output
 
     current_time = value.to_time()
@@ -501,7 +549,9 @@ class Date(FHIRPathLiteralType):
                     for group in list(groups) + [None for _ in range(3 - len(groups))]
                 ]
             else:
-                raise ValueError(f'Invalid string format "{valuestring}" for Date type')
+                raise FHIRPathRuntimeError(
+                    f'Invalid string format "{valuestring}" for Date type'
+                )
         elif value_date:
             self.year = value_date.year
             self.month = value_date.month
@@ -581,14 +631,20 @@ class Time(FHIRPathLiteralType):
                 self.second = (
                     (
                         second_int
-                        + (float(f"0.{fractional_second}") if fractional_second else 0.0)
+                        + (
+                            float(f"0.{fractional_second}")
+                            if fractional_second
+                            else 0.0
+                        )
                     )
                     if second_int is not None
                     else None
                 )
                 self.hour_shift, self.minute_shift = _parse_timezone_offset(groups[4])
             else:
-                raise ValueError(f'Invalid string format "{valuestring}" for Time type')
+                raise FHIRPathRuntimeError(
+                    f'Invalid string format "{valuestring}" for Time type'
+                )
         elif value_time:
             self.hour = value_time.hour
             self.minute = value_time.minute
@@ -709,14 +765,18 @@ class DateTime(FHIRPathLiteralType):
                 self.second = (
                     (
                         second_int
-                        + (float(f"0.{fractional_second}") if fractional_second else 0.0)
+                        + (
+                            float(f"0.{fractional_second}")
+                            if fractional_second
+                            else 0.0
+                        )
                     )
                     if second_int is not None
                     else None
                 )
                 self.hour_shift, self.minute_shift = _parse_timezone_offset(padded[7])
             else:
-                raise ValueError(
+                raise FHIRPathRuntimeError(
                     f'Invalid string format "{valuestring}" for DateTime type'
                 )
         elif value_datetime:
