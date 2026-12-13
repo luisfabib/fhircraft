@@ -52,10 +52,14 @@ def _evaluate_boolean_expressions(
     else:
         if len(left_collection) > 0:
             left_value = left_collection[0]
-            if isinstance(left_value, BooleanBase):
+            if left_value is None:
+                left_boolean = None
+            elif isinstance(left_value, FHIRPathCollectionItem):
+                left_boolean = left_value.value
+            elif isinstance(left_value, BooleanBase):
                 left_boolean = bool(left_value.value)
             else:
-                left_boolean = bool(left_value)
+                left_boolean = left_value
         else:
             left_boolean = None
     right_collection = (
@@ -68,7 +72,11 @@ def _evaluate_boolean_expressions(
     else:
         if len(right_collection) > 0:
             right_value = right_collection[0]
-            if isinstance(right_value, BooleanBase):
+            if right_value is None:
+                right_boolean = None
+            elif isinstance(right_value, FHIRPathCollectionItem):
+                right_boolean = right_value.value
+            elif isinstance(right_value, BooleanBase):
                 right_boolean = bool(right_value.value)
             else:
                 right_boolean = bool(right_value)
@@ -185,16 +193,12 @@ class Or(FHIRPathNode):
         if left_boolean is None:
             if right_boolean is True:
                 return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
-            elif right_boolean is False:
-                return FHIRPathCollection()
-            elif right_boolean is None:
+            else:
                 return FHIRPathCollection()
         elif right_boolean is None:
             if left_boolean is True:
                 return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
-            elif left_boolean is False:
-                return FHIRPathCollection()
-            elif left_boolean is None:
+            else:
                 return FHIRPathCollection()
         return FHIRPathCollection(
             [FHIRPathCollectionItem.wrap(left_boolean or right_boolean)]

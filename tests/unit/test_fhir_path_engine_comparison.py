@@ -13,7 +13,13 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
 from fhircraft.fhir.path.engine.literals import Quantity as FHIRPathQuantity
 from fhircraft.fhir.path.engine.comparison import *
 from fhircraft.fhir.path.engine.additional import GetValue
-from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem, Invocation
+from fhircraft.fhir.path.engine.core import (
+    Element,
+    EmptyCollection,
+    FHIRPathCollectionItem,
+    Invocation,
+    Literal,
+)
 
 env = FHIRPathEnvironment.empty()
 
@@ -69,17 +75,42 @@ greater_than_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", greater_than_cases)
-def test_greater_than_returns_correct_boolean(left, right, expected):
-    resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
-    collection = [FHIRPathCollectionItem(value=resource)]
+def test_greaterthan__returns_correct_boolean(left, right, expected):
+    collection = FHIRPathCollection()
     result = GreaterThan(
-        Element("left"),
-        Element("right"),
+        Literal(left),
+        Literal(right),
     ).evaluate(FHIRPathCollection(collection), env)
     assert result == [expected]
 
 
-def test_greaterthan_string_representation():
+@pytest.mark.parametrize(
+    "left, right",
+    (
+        (None, 1),
+        (1, None),
+        (None, None),
+    ),
+)
+def test_greaterthan__an_empty_operand_returns_empty_collection(left, right):
+    collection = FHIRPathCollection()
+    left = Literal(left) if left is not None else EmptyCollection()
+    right = Literal(right) if right is not None else EmptyCollection()
+    result = GreaterThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_greaterthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = GreaterThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == []
+
+
+def test_greaterthan__string_representation():
     expression = GreaterThan(Element("left"), Element("right"))
     assert str(expression) == "left > right"
 
@@ -135,7 +166,7 @@ less_than_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", less_than_cases)
-def test_less_than_returns_correct_boolean(left, right, expected):
+def test_lessthan_returns_correct_boolean(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = LessThan(
@@ -145,7 +176,33 @@ def test_less_than_returns_correct_boolean(left, right, expected):
     assert result == [expected]
 
 
-def test_lessthan_string_representation():
+@pytest.mark.parametrize(
+    "left, right",
+    (
+        (None, 1),
+        (1, None),
+        (None, None),
+    ),
+)
+def test_lessthan__an_empty_operand_returns_empty_collection(left, right):
+    collection = FHIRPathCollection()
+    left = Literal(left) if left is not None else EmptyCollection()
+    right = Literal(right) if right is not None else EmptyCollection()
+    result = LessThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_lessthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = LessThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == []
+
+
+def test_lessthan__string_representation():
     expression = LessThan(Element("left"), Element("right"))
     assert str(expression) == "left < right"
 
@@ -228,7 +285,7 @@ less_equal_than_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", less_equal_than_cases)
-def test_less_equal_than_returns_correct_boolean(left, right, expected):
+def test_lessequalthan__returns_correct_boolean(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = LessEqualThan(
@@ -238,7 +295,33 @@ def test_less_equal_than_returns_correct_boolean(left, right, expected):
     assert result == [expected]
 
 
-def test_lessequalthan_string_representation():
+@pytest.mark.parametrize(
+    "left, right",
+    (
+        (None, 1),
+        (1, None),
+        (None, None),
+    ),
+)
+def test_lessequalthan__an_empty_operand_returns_empty_collection(left, right):
+    collection = FHIRPathCollection()
+    left = Literal(left) if left is not None else EmptyCollection()
+    right = Literal(right) if right is not None else EmptyCollection()
+    result = LessEqualThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_lessequalthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = LessEqualThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == []
+
+
+def test_lessequalthan__string_representation():
     expression = LessEqualThan(Element("left"), Element("right"))
     assert str(expression) == "left <= right"
 
@@ -319,7 +402,7 @@ greater_equal_than_cases = (
 
 
 @pytest.mark.parametrize("left, right, expected", greater_equal_than_cases)
-def test_greater_equal_than_returns_correct_boolean(left, right, expected):
+def test_greaterequalthan__returns_correct_boolean(left, right, expected):
     resource = namedtuple("Resource", ["left", "right"])(left=left, right=right)
     collection = [FHIRPathCollectionItem(value=resource)]
     result = GreaterEqualThan(
@@ -329,6 +412,32 @@ def test_greater_equal_than_returns_correct_boolean(left, right, expected):
     assert result == [expected]
 
 
-def test_greater_equal_than_string_representation():
+@pytest.mark.parametrize(
+    "left, right",
+    (
+        (None, 1),
+        (1, None),
+        (None, None),
+    ),
+)
+def test_greaterequalthan__an_empty_operand_returns_empty_collection(left, right):
+    collection = FHIRPathCollection()
+    left = Literal(left) if left is not None else EmptyCollection()
+    right = Literal(right) if right is not None else EmptyCollection()
+    result = GreaterEqualThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_greaterequalthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = GreaterEqualThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == []
+
+
+def test_greaterequalthan__string_representation():
     expression = GreaterEqualThan(Element("left"), Element("right"))
     assert str(expression) == "left >= right"

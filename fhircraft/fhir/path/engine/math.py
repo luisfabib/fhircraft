@@ -12,7 +12,7 @@ from fhircraft.fhir.path.engine.core import (
     Literal,
 )
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
-from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
@@ -116,8 +116,12 @@ class Addition(FHIRMathOperator):
             else:
                 result = float(Decimal(str(left_value)) + Decimal(str(right_value)))
             return FHIRPathCollection.wrap(result)
+        # Quantity addition with unit compatibility check
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection.wrap(left_value + right_value)
+            try:
+                return FHIRPathCollection.wrap(left_value + right_value)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
         elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
             right_value
         ):
@@ -176,8 +180,12 @@ class Subtraction(FHIRMathOperator):
             else:
                 result = float(Decimal(str(left_value)) - Decimal(str(right_value)))
             return FHIRPathCollection.wrap(result)
+        # Quantity subtraction with unit compatibility check
         elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection.wrap(left_value - right_value)
+            try:
+                return FHIRPathCollection.wrap(left_value - right_value)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
         elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
             right_value
         ):
