@@ -71,9 +71,12 @@ class Equals(FHIRPathNode):
         left_collection, right_collection = _evaluate_left_right_expressions(
             self.left, self.right, collection, environment
         )
+        print(left_collection, right_collection)
         if len(left_collection) == 0 or len(right_collection) == 0:
             return FHIRPathCollection([])
         elif len(left_collection) == 1 and len(right_collection) == 1:
+            if left_collection[0] is None or right_collection[0] is None:
+                return FHIRPathCollection([])
             try:
                 equals = left_collection[0] == right_collection[0]
             except TypePrecisionError:
@@ -85,7 +88,7 @@ class Equals(FHIRPathNode):
                 equals = all(l == r for l, r in zip(left_collection, right_collection))
             except TypePrecisionError:
                 return FHIRPathCollection([])
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(equals)])
+        return FHIRPathCollection.wrap(equals)
 
     def __str__(self):
         return f"{self.left} = {self.right}"

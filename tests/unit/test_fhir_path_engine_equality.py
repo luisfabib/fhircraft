@@ -56,16 +56,8 @@ equals_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", equals_boolean_logic_cases)
 def test_equals_returns_correct_boolean(left, right, expected):
-    result = Equals(
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=left)] if left is not None else []
-        ),
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
-    if isinstance(expected, bool):
-        expected = [FHIRPathCollectionItem(value=expected)]
+    result = Equals(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env)
+    expected = [expected] if expected != [] else expected
     assert result == expected
 
 
@@ -76,17 +68,10 @@ def test_equals_string_representation():
 
 @pytest.mark.parametrize("left, right, expected", equals_boolean_logic_cases)
 def test_notequals_returns_correct_boolean(left, right, expected):
-    result = NotEquals(
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=left)] if left is not None else []
-        ),
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
-    if isinstance(expected, bool):
-        expected = [FHIRPathCollectionItem(value=not expected)]
-
+    result = NotEquals(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    )
+    expected = [not expected] if expected != [] else expected
     assert result == expected
 
 
@@ -109,6 +94,10 @@ equivalent_boolean_logic_cases = (
     ("ABC", "def", False),
     (123, 123, True),
     (123, 456, False),
+    (0.0, 0, True),
+    (4, 4.004, True),
+    (1.23, 1.23, True),
+    (1.23, 1.23123, True),
     (1.23, 1.23, True),
     (1.23, 1.23123, True),
     (1.23, 4.56, False),
@@ -144,15 +133,11 @@ equivalent_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", equivalent_boolean_logic_cases)
 def test_equivalent_returns_correct_boolean(left, right, expected):
-    result = Equivalent(
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=left)] if left is not None else []
-        ),
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
-    assert result == [expected]
+    result = Equivalent(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    )
+    expected = [expected] if expected != [] else expected
+    assert result == expected
 
 
 def test_equivalent_string_representation():
@@ -162,15 +147,11 @@ def test_equivalent_string_representation():
 
 @pytest.mark.parametrize("left, right, expected", equivalent_boolean_logic_cases)
 def test_notequivalent_returns_correct_boolean(left, right, expected):
-    result = NotEquivalent(
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=left)] if left is not None else []
-        ),
-        FHIRPathCollection(
-            [FHIRPathCollectionItem(value=right)] if right is not None else []
-        ),
-    ).evaluate(FHIRPathCollection([]), env)
-    assert result != [FHIRPathCollectionItem(value=expected)]
+    result = NotEquivalent(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    )
+    expected = [not expected] if expected != [] else expected
+    assert result == expected
 
 
 def test_notequivalent_string_representation():
