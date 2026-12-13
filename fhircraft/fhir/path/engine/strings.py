@@ -246,7 +246,6 @@ class Substring(StringManipulationFunction):
             if not start:
                 return FHIRPathCollection()
             else:
-                print(start)
                 raise FHIRPathException(
                     "Substring() start argument must resolve to an integer."
                 )
