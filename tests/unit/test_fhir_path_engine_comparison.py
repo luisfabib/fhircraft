@@ -92,11 +92,21 @@ def test_greaterthan__returns_correct_boolean(left, right, expected):
         (None, None),
     ),
 )
-def test_greaterthan_an_empty_operand_returns_empty_collection(left, right):
+def test_greaterthan__an_empty_operand_returns_empty_collection(left, right):
     collection = FHIRPathCollection()
     left = Literal(left) if left is not None else EmptyCollection()
     right = Literal(right) if right is not None else EmptyCollection()
     result = GreaterThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_greaterthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = GreaterThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -174,11 +184,21 @@ def test_lessthan_returns_correct_boolean(left, right, expected):
         (None, None),
     ),
 )
-def test_lessthan_an_empty_operand_returns_empty_collection(left, right):
+def test_lessthan__an_empty_operand_returns_empty_collection(left, right):
     collection = FHIRPathCollection()
     left = Literal(left) if left is not None else EmptyCollection()
     right = Literal(right) if right is not None else EmptyCollection()
     result = LessThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_lessthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = LessThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
@@ -291,6 +311,16 @@ def test_lessequalthan__an_empty_operand_returns_empty_collection(left, right):
     assert result == []
 
 
+def test_lessequalthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = LessEqualThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == []
+
+
 def test_lessequalthan__string_representation():
     expression = LessEqualThan(Element("left"), Element("right"))
     assert str(expression) == "left <= right"
@@ -395,6 +425,16 @@ def test_greaterequalthan__an_empty_operand_returns_empty_collection(left, right
     left = Literal(left) if left is not None else EmptyCollection()
     right = Literal(right) if right is not None else EmptyCollection()
     result = GreaterEqualThan(left, right).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_greaterequalthan__comparison_between_incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    left = FHIRPathQuantity(1, "mg")
+    right = FHIRPathQuantity(1, "h")
+    result = GreaterEqualThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(collection), env
+    )
     assert result == []
 
 
