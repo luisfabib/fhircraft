@@ -2872,6 +2872,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.exceptions.FHIRPathIncompatibleUnitsError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        FHIRPathIncompatibleUnitsError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.exceptions.FHIRPathOperationError" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3377,6 +3388,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         FHIRPathTypeError
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.exceptions.FHIRPathIncompatibleUnitsError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        FHIRPathIncompatibleUnitsError
       </span>
     </span>
   </a>
@@ -5464,6 +5486,68 @@ such as invalid operations, type mismatches, or other runtime-specific problems.
 
         <p>Exception raised when there are type mismatches during FHIRPath expression evaluation.</p>
 <p>This typically occurs when attempting incompatible operations on values of different types.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="fhircraft.exceptions.FHIRPathIncompatibleUnitsError" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">FHIRPathIncompatibleUnitsError</span>
+            <p class="module-import-path">
+                Path: <code>fhircraft.exceptions.FHIRPathIncompatibleUnitsError</code>
+            </p>
+
+
+<a href="#fhircraft.exceptions.FHIRPathIncompatibleUnitsError" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FHIRPathIncompatibleUnitsError</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">component</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s1">'fhirpath'</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathException&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathException&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.exceptions.FHIRPathException">FHIRPathException</a></code>, <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError">RuntimeError</a></code></p>
+
+
+
+        <p>Exception raised when incompatible units are encountered during FHIRPath evaluation.</p>
+<p>This exception is intended to signal issues related to unit incompatibility,
+such as attempting to compare or operate on quantities with incompatible units.</p>
 
 
 
