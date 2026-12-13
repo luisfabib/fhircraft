@@ -4,6 +4,7 @@ from collections import namedtuple
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.collection import *
 from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem, Invocation
+from fhircraft.fhir.path import parse_fhirpath
 
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
@@ -25,6 +26,21 @@ def test_union_returns_combined_collection_without_duplicates():
         FHIRPathCollectionItem(value="A"),
         FHIRPathCollectionItem(value="B"),
     }
+
+
+def test_union_operator_preserves_left_then_right_order():
+    expression = Union(
+        FHIRPathCollection(["b", "a", "b"]),
+        FHIRPathCollection(["a", "c", "c"]),
+    )
+    assert expression.evaluate(FHIRPathCollection(), env) == ["b", "a", "c"]
+
+
+def test_parsed_union_operator_preserves_left_then_right_order():
+    expression = parse_fhirpath("left | right")
+    resource = FHIRPathCollection([{"left": ["b", "a"], "right": ["a", "c"]}])
+
+    assert expression.evaluate(resource, env) == ["b", "a", "c"]
 
 
 def test_union_string_representation():

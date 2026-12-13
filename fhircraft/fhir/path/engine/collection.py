@@ -60,8 +60,8 @@ class Union(FHIRCollectionOperator):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Merge the two collections into a single collection, eliminating any duplicate values to
-        determine equality). There is no expectation of order in the resulting collection.
+        Merge the left and right collections in order, eliminating duplicate values
+        using FHIRPath equality.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -73,7 +73,7 @@ class Union(FHIRCollectionOperator):
         left_collection, right_collection = _evaluate_left_right_expressions(
             self.left, self.right, collection, environment
         )
-        return UnionFunction(left_collection).evaluate(right_collection, environment)
+        return UnionFunction(right_collection).evaluate(left_collection, environment)
 
     def __str__(self):
         return f"{self.left} | {self.right}"
