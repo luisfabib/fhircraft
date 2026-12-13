@@ -1,3 +1,6 @@
+import json
+import re
+
 import ply.lex
 
 from fhircraft import SUPPORTED_FHIR_RELEASES
@@ -29,6 +32,16 @@ class MergeLexerMetaclass(type):
             attrs["literals"] = list(set(literals + base_literals))
             attrs["reserved_words"] = base_reserved_words | reserved_words
             attrs["tokens"] = list(set(base_tokens + tokens))
+            attrs["root_nodes"] = {
+                resource
+                for resource in set(
+                    [
+                        resource
+                        for release in SUPPORTED_FHIR_RELEASES
+                        for resource in get_registry(release).all_names(kind="resource")
+                    ]
+                )
+            }
 
         return super().__new__(metacls, name, bases, attrs)
 
@@ -43,16 +56,7 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         self.debug = debug
         if self.__doc__ is None:
             raise FHIRPathLexingError("Docstrings have been removed by design of PLY.")
-        self.root_nodes = {
-            resource
-            for resource in set(
-                [
-                    resource
-                    for release in SUPPORTED_FHIR_RELEASES
-                    for resource in get_registry(release).all_names(kind="resource")
-                ]
-            )
-        }
+
         # Create the lexer once during initialization for better performance
         self.lexer = ply.lex.lex(module=self)
 
@@ -75,6 +79,17 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
 
         if self.lexer.string_value is not None:
             raise FHIRPathLexingError("Unexpected EOF in string literal or identifier")
+
+    def _decode_identifier_unicode(self, value):
+        return re.sub(
+            r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)",
+            lambda match: (
+                json.loads(f'"{match.group()}"')
+                if match.group().startswith(r"\u")
+                else match.group()
+            ),
+            value,
+        )
 
     # ============== PLY Lexer specification ==================
     #
@@ -198,7 +213,9 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         t.value = t.value.strip()
 
     def t_CHOICE_ELEMENT(self, t):
-        r"(?:\`[a-zA-Z][a-zA-Z0-9\-][^\`]*\[x\]\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*\[x\])"
+        r"(?:\`[^\`]*\[x\]\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*\[x\])"
+        if t.value.startswith("`"):
+            t.value = self._decode_identifier_unicode(t.value)
         t.value = t.value.replace("[x]", "")
         return t
 
@@ -207,7 +224,9 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # -------------------------------------------------------------------------------
         # A token introduced by a % refers to a value that is passed into the evaluation
         # engine by the calling environment.
-        r"(?:\%[a-zA-Z][a-zA-Z0-9\-]*|\%\`[a-zA-Z][a-zA-Z0-9\-][^\`]*\`)"
+        r"(?:\%[a-zA-Z][a-zA-Z0-9\-]*|\%\`[^\`]*\`)"
+        if t.value.startswith("%`"):
+            t.value = self._decode_identifier_unicode(t.value)
         return t
 
     def t_CONTEXTUAL_OPERATOR(self, t):
@@ -284,13 +303,18 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # - A simple identifier is any alphabetical character or an underscore, followed by
         #   any number of alpha-numeric characters or underscores
         # - A delimited identifier is any sequence of characters enclosed in backticks ( ` ):
-        r"(?:\`[a-zA-Z][a-zA-Z0-9\-][^\`]*\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*)"
+        r"(?:\`[^\`]*\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*)"
+        value = (
+            self._decode_identifier_unicode(t.value[1:-1])
+            if t.value.startswith("`")
+            else t.value
+        )
         t.type = (
             "ROOT_NODE"
-            if t.value.strip("`") in self.root_nodes
+            if value in self.root_nodes  # type: ignore
             else self.reserved_words.get(t.value, "IDENTIFIER")
         )
-        t.value = t.value.strip("`")
+        t.value = value
         return t
 
     def t_NOT_EQUAL(self, t):
