@@ -4,7 +4,7 @@ from collections import namedtuple
 from unittest.mock import patch
 import pytest
 
-from fhircraft.exceptions import FHIRPathWarning
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathWarning
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
@@ -71,6 +71,14 @@ def test_addition__empty_left_returns_empty_collection():
 def test_addition__empty_right_returns_empty_collection():
     collection = FHIRPathCollection()
     result = Addition(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_addition__incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Addition(Literal(Quantity(1, "h")), Literal(Quantity(1, "m"))).evaluate(
+        collection, env
+    )
     assert result == FHIRPathCollection()
 
 
@@ -211,7 +219,7 @@ def test_date_time_arithmetic_warns_when_fraction_is_ignored():
     ],
 )
 def test_date_time_arithmetic_rejects_unsupported_units(value, quantity):
-    with pytest.raises(ValueError):
+    with pytest.raises(FHIRPathIncompatibleUnitsError):
         _ = value + quantity
 
 
@@ -306,6 +314,14 @@ def test_multiplication__empty_left_returns_empty_collection():
 def test_multiplication__empty_right_returns_empty_collection():
     collection = FHIRPathCollection()
     result = Multiplication(Literal(2), EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_subtraction__incompatible_units_returns_empty_collection():
+    collection = FHIRPathCollection()
+    result = Subtraction(Literal(Quantity(1, "h")), Literal(Quantity(1, "m"))).evaluate(
+        collection, env
+    )
     assert result == FHIRPathCollection()
 
 

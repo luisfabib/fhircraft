@@ -2,6 +2,7 @@ from datetime import timedelta, timezone, datetime, date, time
 
 import pytest
 
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError
 from fhircraft.fhir.path.engine.literals import *
 
 from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
@@ -135,6 +136,11 @@ def test_fhirpath_type_quantity_div_same_unit():
 
 def test_fhirpath_type_quantity_abs():
     assert abs(Quantity(value=-3, unit="m")) == Quantity(value=3, unit="m")
+
+
+def test_fhirpath_type_quantity_incompatible_units_raises_exception():
+    with pytest.raises(FHIRPathIncompatibleUnitsError):
+        assert Quantity(value=3, unit="m") + Quantity(value=2, unit="s")
 
 
 def test_fhirpath_type_date_string_init():

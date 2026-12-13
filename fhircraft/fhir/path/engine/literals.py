@@ -204,44 +204,44 @@ class Quantity(FHIRPathLiteralType):
         return self.__comparison__(other, operator.ge)
 
     def __radd__(self, other):
-        result = self.__math__(other, operator.add)
         if not self.is_compatible_with(other):
             raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform additions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.add)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __add__(self, other):
-        result = self.__math__(other, operator.add)
         if not self.is_compatible_with(other):
             raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform additions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.add)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __sub__(self, other):
-        result = self.__math__(other, operator.sub)
         if not self.is_compatible_with(other):
             raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform subtractions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.sub)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
         )
 
     def __rsub__(self, other):
-        result = self.__math__(other, operator.sub)
         if not self.is_compatible_with(other):
             raise FHIRPathIncompatibleUnitsError(
                 f"Cannot perform subtractions between incompatible units: {self.unit} and {other.unit}"
             )
+        result = self.__math__(other, operator.sub)
         return Quantity(
             value=result.to(self.registry_unit).magnitude,
             unit=self.unit,
