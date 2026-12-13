@@ -150,6 +150,16 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
                 ]
             )
         },
+        **{
+            f"`{resource}`": "ROOT_NODE"
+            for resource in set(
+                [
+                    resource
+                    for release in SUPPORTED_FHIR_RELEASES
+                    for resource in get_registry(release).all_names(kind="resource")
+                ]
+            )
+        },
     }
 
     # List of token names
@@ -288,8 +298,8 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # - A delimited identifier is any sequence of characters enclosed in backticks ( ` ):
         r"(?:\`[a-zA-Z][a-zA-Z0-9\-][^\`]*\`)|(?:(?:_|[a-zA-Z])[a-zA-Z0-9_]*)"
         if t.value.startswith("`") and t.value.endswith("`"):
+            t.type = self.reserved_words.get(t.value, "IDENTIFIER")
             t.value = t.value.strip("`")
-            t.type = "IDENTIFIER"
         else:
             t.type = self.reserved_words.get(t.value, "IDENTIFIER")
         return t

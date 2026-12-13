@@ -165,6 +165,8 @@ token_test_cases = (
     ("Observation", (("Observation", "ROOT_NODE"),)),
     ("Patient", (("Patient", "ROOT_NODE"),)),
     ("GenomicStudy", (("GenomicStudy", "ROOT_NODE"),)),
+    ("`Observation`", (("Observation", "ROOT_NODE"),)),
+    ("`Patient`", (("Patient", "ROOT_NODE"),)),
 )
 
 
