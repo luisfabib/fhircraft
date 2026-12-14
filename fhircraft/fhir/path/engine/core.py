@@ -20,6 +20,7 @@ from fhircraft.fhir.path.collection import (
 
 if TYPE_CHECKING:
     from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+    from fhircraft.fhir.path.engine.literals import FHIRPathLiteral
 
 # Get logger name
 logger = logging.getLogger(__name__)
@@ -57,6 +58,16 @@ class FHIRPathNode(ABC):
     invocation, a literal, a function call -- and `evaluate()` transforms an
     input collection into an output collection.
     """
+
+    def validate_parameter(
+        self,
+        value: Any,
+        allowed_types: tuple[type["FHIRPathLiteral"], ...],
+    ) -> "FHIRPathLiteral":
+        """Validate and implicitly convert a function or operator parameter."""
+        from fhircraft.fhir.path.conversion import validate_fhirpath_parameter
+
+        return validate_fhirpath_parameter(value, allowed_types)
 
     def trace(
         self,

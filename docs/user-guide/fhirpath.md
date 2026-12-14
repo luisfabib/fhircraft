@@ -427,13 +427,14 @@ Fhircraft implements FHIRPath's native type system using specialized literal cla
 FHIRPath defines its own literal types that are separate from FHIR resource types:
 
 | FHIRPath Type | FHIR Type |
-|---------------|-----------------|
+|---------------|-----------|
 | `System.Boolean` | `FHIR.boolean` |
 | `System.Integer` | `FHIR.integer`, `FHIR.positiveInt`, `FHIR.unsignedInt` |
+| `System.Long` | `FHIR.integer64` |
 | `System.Decimal` | `FHIR.decimal` |
-| `System.String` | `FHIR.string`, `FHIR.code`, `FHIR.uuid`, `FHIR.oid`, `FHIR.uri`,`FHIR.id`, `FHIR.markdown`, `FHIR.base64binary` | 
-| `System.Date` | `FHIR.date` | 
-| `System.Time` | `FHIR.time` | 
+| `System.String` | `FHIR.string`, `FHIR.code`, `FHIR.uuid`, `FHIR.oid`, `FHIR.uri`,`FHIR.id`, `FHIR.markdown`, `FHIR.base64binary` |
+| `System.Date` | `FHIR.date` |
+| `System.Time` | `FHIR.time` |
 | `System.DateTime` | `FHIR.dateTime`, `FHIR.instant` |
 | `System.Quantity` | `FHIR.Quantity` |
 
