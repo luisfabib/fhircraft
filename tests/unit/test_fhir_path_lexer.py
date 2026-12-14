@@ -15,6 +15,7 @@ token_test_cases = (
         "%`custom-named-variable`",
         (("%`custom-named-variable`", "ENVIRONMENTAL_VARIABLE"),),
     ),
+    (r"%`\u006eame`", (("%`name`", "ENVIRONMENTAL_VARIABLE"),)),
     # ----------------- Symbols -----------------
     (".", ((".", "."),)),
     (",", ((",", ","),)),
@@ -118,6 +119,15 @@ token_test_cases = (
     ("`parent name`", (("parent name", "IDENTIFIER"),)),
     ("parent.child", (("parent", "IDENTIFIER"), (".", "."), ("child", "IDENTIFIER"))),
     ("parent.*", (("parent", "IDENTIFIER"), (".", "."), ("*", "*"))),
+    (r"`\u006eame`", (("name", "IDENTIFIER"),)),
+    (r"`caf\u00e9`", (("café", "IDENTIFIER"),)),
+    (r"`\uD83D\uDE00`", (("😀", "IDENTIFIER"),)),
+    (r"`é\u0061`", (("éa", "IDENTIFIER"),)),
+    (r"`\u0060`", (("`", "IDENTIFIER"),)),
+    (r"`\u006e\u0061me`", (("name", "IDENTIFIER"),)),
+    (r"`\\u006e`", ((r"\\u006e", "IDENTIFIER"),)),
+    (r"`\u0064iv`", (("div", "IDENTIFIER"),)),
+    (r"`\u0076alue[x]`", (("`value`", "CHOICE_ELEMENT"),)),
     # -------------  Functions --------------
     ("where", (("where", "IDENTIFIER"),)),
     (
@@ -165,6 +175,9 @@ token_test_cases = (
     ("Observation", (("Observation", "ROOT_NODE"),)),
     ("Patient", (("Patient", "ROOT_NODE"),)),
     ("GenomicStudy", (("GenomicStudy", "ROOT_NODE"),)),
+    ("`Observation`", (("Observation", "ROOT_NODE"),)),
+    ("`Patient`", (("Patient", "ROOT_NODE"),)),
+    (r"`\u0050atient`", (("Patient", "ROOT_NODE"),)),
 )
 
 

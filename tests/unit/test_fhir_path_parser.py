@@ -31,6 +31,9 @@ parser_test_cases = (
     ("foo", Element("foo")),
     ("`foo`", Element("foo")),
     ("`div`", Element("div")),
+    (r"`\u006eame`", Element("name")),
+    (r"`\u0050atient`", RootElement("Patient")),
+    (r"`\u0050atient`.`\u006eame`", Invocation(RootElement("Patient"), Element("name"))),
     ("foo[1]", Invocation(Element("foo"), Index(1))),
     ("Observation", RootElement("Observation")),
     # ----------------------------------
