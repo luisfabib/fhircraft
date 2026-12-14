@@ -75,7 +75,9 @@ def _string_to_temporal(
 
     match = re.fullmatch(pattern, text)
     if match is None:
-        raise FHIRPathTypeError(f"Cannot convert String {value!r} to {target.__name__}.")
+        raise FHIRPathTypeError(
+            f"Cannot convert String {value!r} to {target.__name__}."
+        )
     parts = match.groupdict()
     try:
         if target is not Time:
@@ -177,7 +179,9 @@ def _literal_from_python(value: Any) -> FHIRPathLiteral:
         return Boolean(value)
     if isinstance(value, int):
         return Integer(value)
-    if isinstance(value, (float, PythonDecimal)):
+    if isinstance(value, float):
+        return FHIRPathDecimal(str(value))
+    if isinstance(value, PythonDecimal):
         return FHIRPathDecimal(value)
     if isinstance(value, str):
         return String(value)

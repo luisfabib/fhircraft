@@ -46,7 +46,7 @@ class Empty(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(collection) == 0)])
+        return FHIRPathCollection.wrap(len(collection) == 0)
 
 
 class Exists(FHIRPathFunction):
@@ -80,7 +80,7 @@ class Exists(FHIRPathFunction):
         """
         if self.criteria:
             collection = Where(self.criteria).evaluate(collection, environment)
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(collection) > 0)])
+        return FHIRPathCollection.wrap(len(collection) > 0)
 
     def __str__(self):
         return f'{self.__class__.__name__.lower()}({self.criteria.__str__() if self.criteria else ""})'
@@ -119,7 +119,7 @@ class All(FHIRPathFunction):
             FHIRPathCollection: The output collection
         """
         if len(collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         return FHIRPathCollection(
             [
                 FHIRPathCollectionItem.wrap(
@@ -156,16 +156,16 @@ def _all_or_any_boolean(
     values = []
     if len(collection) == 0:
         if op == any:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+            return FHIRPathCollection.wrap(False)
         else:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
     for value in collection:
         if not isinstance(value, bool):
             raise FHIRPathException(
                 f"The collection evaluated by allTrue() has a non-boolean value: {value}"
             )
         values.append(value == boolean)
-    return FHIRPathCollection([FHIRPathCollectionItem.wrap(op(values))])
+    return FHIRPathCollection.wrap(op(values))
 
 
 class AllTrue(FHIRPathFunction):
@@ -287,17 +287,15 @@ class SubsetOf(FHIRPathFunction):
             is empty (`[]`), the result is `True`, otherwise if the other collection is empty, the result is `False`.
         """
         if len(collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
-        other_collection = (
-            self._evaluate_argument(self.other, collection, environment)
-        )
+            return FHIRPathCollection.wrap(True)
+        other_collection = self._evaluate_argument(self.other, collection, environment)
         if len(other_collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+            return FHIRPathCollection.wrap(False)
         for item in collection:
             if item not in other_collection:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+                return FHIRPathCollection.wrap(False)
         else:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
 
     def __eq__(self, other):
         return isinstance(other, self.__class__) and self.other == other.other
@@ -334,17 +332,15 @@ class SupersetOf(FHIRPathFunction):
             is empty (`[]`), the result is `True`, otherwise if the other collection is empty, the result is `False`.
         """
         if len(collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
-        other_collection = (
-            self._evaluate_argument(self.other, collection, environment)
-        )
+            return FHIRPathCollection.wrap(True)
+        other_collection = self._evaluate_argument(self.other, collection, environment)
         if len(other_collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         for item in other_collection:
             if item not in collection:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+                return FHIRPathCollection.wrap(False)
         else:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
 
     def __eq__(self, other):
         return isinstance(other, self.__class__) and self.other == other.other
@@ -369,7 +365,7 @@ class Count(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(collection))])
+        return FHIRPathCollection.wrap(len(collection))
 
 
 class Distinct(FHIRPathFunction):
@@ -391,9 +387,7 @@ class Distinct(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(item) for item in set(collection)]
-        )
+        return FHIRPathCollection([item for item in set(collection)])
 
 
 class IsDistinct(FHIRPathFunction):
@@ -415,6 +409,4 @@ class IsDistinct(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(len(list(set(collection))) == len(collection))]
-        )
+        return FHIRPathCollection.wrap(len(list(set(collection))) == len(collection))
