@@ -76,12 +76,23 @@ class FHIRPathLiteral(ABC):
 FHIRPathLiteralType = FHIRPathLiteral
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Boolean(FHIRPathLiteral):
     value: bool
 
     def to_python(self) -> bool:
         return self.value
+
+    def __bool__(self) -> bool:
+        return self.value
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Boolean):
+            return self.value == other.value
+        return self.value == other
+
+    def __hash__(self) -> int:
+        return hash(self.value)
 
     def __str__(self) -> str:
         return "true" if self.value else "false"
@@ -804,7 +815,7 @@ class DateTime(FHIRPathLiteral):
     ):
         if valuestring:
             match = re.match(
-                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?)?",
+                r"\@([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?(?:T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?",
                 valuestring,
             )
             if match:

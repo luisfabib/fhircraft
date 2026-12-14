@@ -8,48 +8,52 @@ __all__ = [
 ]
 
 from abc import ABC
+from operator import ge, gt, le, lt
 
-from fhircraft.exceptions import FHIRPathIncompatibleUnitsError
+from fhircraft.fhir.path.conversion import to_common_fhirpath_type
+from typing import Any
+
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathTypeError
 from fhircraft.fhir.path.engine.core import (
-    FHIRPathNode,
     FHIRPathCollection,
-    FHIRPathCollectionItem,
+    FHIRPathOperator,
+)
+from fhircraft.fhir.path.engine.literals import (
+    Date,
+    DateTime,
+    Decimal,
+    Integer,
+    Long,
+    Quantity,
+    String,
+    Time,
 )
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
-from fhircraft.fhir.path.utils import _evaluate_and_prepare_collection_values
+
+OrderingLiteral = String | Integer | Long | Decimal | Quantity | Date | DateTime | Time
+ORDERING_TYPES = (String, Integer, Long, Decimal, Quantity, Date, DateTime, Time)
 
 
-class FHIRComparisonOperator(FHIRPathNode, ABC):
+class ComparisonOperator(FHIRPathOperator, ABC):
     """
-    Abstract class definition for the category of comparison FHIRPath operators.
+    Compare singleton operands after converting them to a common FHIRPath type.
+
+    Unsupported or incompatible operand types raise FHIRPathTypeError.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
-
-    def __str__(self):
-        return f"{self.__class__.__name__.lower()}({self.left.__str__(), self.right})"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, self.__class__)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+    @staticmethod
+    def _ordering_operands(
+        left: Any, right: Any
+    ) -> tuple[OrderingLiteral, OrderingLiteral]:
+        left, right = to_common_fhirpath_type(left, right)
+        if not isinstance(left, ORDERING_TYPES) or not isinstance(right, ORDERING_TYPES):
+            raise FHIRPathTypeError(
+                f"FHIRPath {type(left).__name__} values do not support ordering."
+            )
+        return left, right
 
 
-class GreaterThan(FHIRComparisonOperator):
+class GreaterThan(ComparisonOperator):
     """
     A representation of the FHIRPath [`>`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -57,6 +61,8 @@ class GreaterThan(FHIRComparisonOperator):
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = ">"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -75,25 +81,20 @@ class GreaterThan(FHIRComparisonOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
-        )
-        if (not left_value and left_value != 0) or (
-            not right_value and right_value != 0
-        ):
-            return FHIRPathCollection([])
+        # Evaluate the left and right operands within the given context.
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either operand evaluates to an empty collection, return an empty collection.
+        if left is None or right is None:
+            return FHIRPathCollection()
+        left, right = self._ordering_operands(left, right)
+        # Attempt to compare the operands, handling incompatible units gracefully.
         try:
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value > right_value)]
-            )
-        except FHIRPathIncompatibleUnitsError as e:
-            return FHIRPathCollection([])
-
-    def __str__(self):
-        return f"{self.left} > {self.right}"
+            return FHIRPathCollection.wrap(gt(left, right))
+        except FHIRPathIncompatibleUnitsError:
+            return FHIRPathCollection()
 
 
-class LessThan(FHIRComparisonOperator):
+class LessThan(ComparisonOperator):
     """
     A representation of the FHIRPath [`<`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -102,13 +103,7 @@ class LessThan(FHIRComparisonOperator):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "<"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -127,25 +122,23 @@ class LessThan(FHIRComparisonOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
-        )
-        if (not left_value and left_value != 0) or (
-            not right_value and right_value != 0
-        ):
-            return FHIRPathCollection([])
+        # Evaluate the left and right operands within the given context.
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either operand evaluates to an empty collection, return an empty collection.
+        if left is None or right is None:
+            return FHIRPathCollection()
+        left, right = self._ordering_operands(left, right)
+        # Attempt to compare the operands, handling incompatible units gracefully.
         try:
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value < right_value)]
-            )
-        except FHIRPathIncompatibleUnitsError as e:
-            return FHIRPathCollection([])
+            return FHIRPathCollection.wrap(lt(left, right))
+        except FHIRPathIncompatibleUnitsError:
+            return FHIRPathCollection()
 
     def __str__(self):
         return f"{self.left} < {self.right}"
 
 
-class LessEqualThan(FHIRComparisonOperator):
+class LessEqualThan(ComparisonOperator):
     """
     A representation of the FHIRPath [`<=`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -154,13 +147,7 @@ class LessEqualThan(FHIRComparisonOperator):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "<="
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -179,25 +166,20 @@ class LessEqualThan(FHIRComparisonOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
-        )
-        if (not left_value and left_value != 0) or (
-            not right_value and right_value != 0
-        ):
-            return FHIRPathCollection([])
+        # Evaluate the left and right operands within the given context.
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either operand evaluates to an empty collection, return an empty collection.
+        if left is None or right is None:
+            return FHIRPathCollection()
+        left, right = self._ordering_operands(left, right)
+        # Attempt to compare the operands, handling incompatible units gracefully.
         try:
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value <= right_value)]
-            )
-        except FHIRPathIncompatibleUnitsError as e:
-            return FHIRPathCollection([])
-
-    def __str__(self):
-        return f"{self.left} <= {self.right}"
+            return FHIRPathCollection.wrap(le(left, right))
+        except FHIRPathIncompatibleUnitsError:
+            return FHIRPathCollection()
 
 
-class GreaterEqualThan(FHIRComparisonOperator):
+class GreaterEqualThan(ComparisonOperator):
     """
     A representation of the FHIRPath [`>=`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -206,13 +188,7 @@ class GreaterEqualThan(FHIRComparisonOperator):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = ">="
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -231,19 +207,14 @@ class GreaterEqualThan(FHIRComparisonOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
-        )
-        if (not left_value and left_value != 0) or (
-            not right_value and right_value != 0
-        ):
-            return FHIRPathCollection([])
+        # Evaluate the left and right operands within the given context.
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either operand evaluates to an empty collection, return an empty collection.
+        if left is None or right is None:
+            return FHIRPathCollection()
+        left, right = self._ordering_operands(left, right)
+        # Attempt to compare the operands, handling incompatible units gracefully.
         try:
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value >= right_value)]
-            )
-        except FHIRPathIncompatibleUnitsError as e:
-            return FHIRPathCollection([])
-
-    def __str__(self):
-        return f"{self.left} >= {self.right}"
+            return FHIRPathCollection.wrap(ge(left, right))
+        except FHIRPathIncompatibleUnitsError:
+            return FHIRPathCollection()

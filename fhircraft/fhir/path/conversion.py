@@ -1,5 +1,10 @@
-"""Implicit conversions for FHIRPath literal parameters."""
+"""Literal conversions, including target-directed temporal string parsing.
 
+FHIRPath defines String-to-temporal conversion as explicit; this module also
+supports it when a temporal type is required by validation or comparison.
+"""
+
+import re
 from datetime import date, datetime, time
 from decimal import Decimal as PythonDecimal
 from typing import Any, Callable
@@ -45,7 +50,73 @@ def _date_to_datetime(value: Date) -> FHIRPathLiteral:
         valuestring += f"-{value.month:02d}"
     if value.day is not None:
         valuestring += f"-{value.day:02d}"
-    return DateTime(valuestring=valuestring)
+    return DateTime(valuestring=f"{valuestring}T")
+
+
+_DATE_PATTERN = r"(?P<year>\d{4})(?:-(?P<month>\d{2})(?:-(?P<day>\d{2}))?)?"
+_TIME_PATTERN = (
+    r"(?P<hour>\d{2})(?::(?P<minute>\d{2})"
+    r"(?::(?P<second>\d{2})(?:\.\d+)?)?"
+    r"(?P<zone>Z|[+-]\d{2}:\d{2})?)?"
+)
+
+
+def _string_to_temporal(
+    value: String, target: type[Date] | type[DateTime] | type[Time]
+) -> FHIRPathLiteral:
+    text = str(value).removeprefix("@")
+    if target is Date:
+        pattern = _DATE_PATTERN
+    elif target is DateTime:
+        pattern = rf"{_DATE_PATTERN}(?:T(?:{_TIME_PATTERN})?)?"
+    else:
+        text = text.removeprefix("T")
+        pattern = _TIME_PATTERN
+
+    match = re.fullmatch(pattern, text)
+    if match is None:
+        raise FHIRPathTypeError(f"Cannot convert String {value!r} to {target.__name__}.")
+    parts = match.groupdict()
+    try:
+        if target is not Time:
+            date(
+                int(parts["year"]),
+                int(parts.get("month") or 1),
+                int(parts.get("day") or 1),
+            )
+        if parts.get("hour") is not None:
+            time(
+                int(parts["hour"]),
+                int(parts.get("minute") or 0),
+                int(parts.get("second") or 0),
+            )
+        zone = parts.get("zone")
+        if zone and zone != "Z":
+            hours, minutes = (int(part) for part in zone[1:].split(":"))
+            if hours > 14 or minutes > 59 or (hours == 14 and minutes):
+                raise ValueError("Invalid timezone offset")
+    except ValueError as exc:
+        raise FHIRPathTypeError(
+            f"Cannot convert String {value!r} to {target.__name__}."
+        ) from exc
+
+    if target is Date:
+        return Date(valuestring=f"@{text}")
+    if target is DateTime:
+        return DateTime(valuestring=f"@{text}" if "T" in text else f"@{text}T")
+    return Time(valuestring=f"@T{text}")
+
+
+def _string_to_date(value: String) -> FHIRPathLiteral:
+    return _string_to_temporal(value, Date)
+
+
+def _string_to_datetime(value: String) -> FHIRPathLiteral:
+    return _string_to_temporal(value, DateTime)
+
+
+def _string_to_time(value: String) -> FHIRPathLiteral:
+    return _string_to_temporal(value, Time)
 
 
 FHIRPATH_IMPLICIT_CONVERSIONS: dict[
@@ -58,6 +129,9 @@ FHIRPATH_IMPLICIT_CONVERSIONS: dict[
     (Long, Quantity): _long_to_quantity,
     (FHIRPathDecimal, Quantity): _decimal_to_quantity,
     (Date, DateTime): _date_to_datetime,
+    (String, Date): _string_to_date,
+    (String, DateTime): _string_to_datetime,
+    (String, Time): _string_to_time,
 }
 
 FHIR_TYPE_TO_LITERAL_TYPE: dict[str, type[FHIRPathLiteral]] = {
@@ -200,15 +274,67 @@ def _convert_to_allowed_type(
     if isinstance(value, allowed_types):
         return value
 
+    conversion_error = None
     for target_type in allowed_types:
         converter = FHIRPATH_IMPLICIT_CONVERSIONS.get((type(value), target_type))
         if converter is not None:
-            return converter(value)
+            try:
+                return converter(value)
+            except FHIRPathTypeError as exc:
+                conversion_error = exc
+
+    if conversion_error is not None:
+        raise conversion_error
 
     allowed_names = ", ".join(t.__name__ for t in allowed_types)
     raise FHIRPathTypeError(
         f"Cannot implicitly convert FHIRPath {type(value).__name__} to any of "
         f"the allowed types: {allowed_names}."
+    )
+
+
+def to_fhirpath_literal(value: Any) -> FHIRPathLiteral:
+    """Convert a Python or FHIR value to its corresponding FHIRPath literal.
+
+    Existing literals are returned unchanged. Unsupported values and FHIR
+    primitives without a value raise FHIRPathTypeError.
+    """
+    from fhircraft.fhir.resources.base import FHIRBaseModel
+
+    if isinstance(value, FHIRBaseModel):
+        return _literal_from_fhir_model(value)
+    return _literal_from_python(value)
+
+
+def to_common_fhirpath_type(
+    left: Any, right: Any
+) -> tuple[FHIRPathLiteral, FHIRPathLiteral]:
+    """Cast operands to literals and implicitly convert them to a common type."""
+    left_literal = to_fhirpath_literal(left)
+    right_literal = to_fhirpath_literal(right)
+    left_type, right_type = type(left_literal), type(right_literal)
+    if left_type is right_type:
+        return left_literal, right_literal
+
+    converter = FHIRPATH_IMPLICIT_CONVERSIONS.get((left_type, right_type))
+    if converter is not None:
+        return converter(left_literal), right_literal
+    converter = FHIRPATH_IMPLICIT_CONVERSIONS.get((right_type, left_type))
+    if converter is not None:
+        return left_literal, converter(right_literal)
+
+    for source_type, target_type in FHIRPATH_IMPLICIT_CONVERSIONS:
+        if source_type is left_type:
+            right_converter = FHIRPATH_IMPLICIT_CONVERSIONS.get(
+                (right_type, target_type)
+            )
+            if right_converter is not None:
+                left_converter = FHIRPATH_IMPLICIT_CONVERSIONS[(left_type, target_type)]
+                return left_converter(left_literal), right_converter(right_literal)
+
+    raise FHIRPathTypeError(
+        f"Cannot implicitly convert FHIRPath {left_type.__name__} and "
+        f"{right_type.__name__} to a common type."
     )
 
 
@@ -226,11 +352,4 @@ def validate_fhirpath_parameter(
     ):
         raise TypeError("allowed_types must contain only FHIRPathLiteral classes.")
 
-    from fhircraft.fhir.resources.base import FHIRBaseModel
-
-    literal = (
-        _literal_from_fhir_model(value)
-        if isinstance(value, FHIRBaseModel)
-        else _literal_from_python(value)
-    )
-    return _convert_to_allowed_type(literal, allowed_types)
+    return _convert_to_allowed_type(to_fhirpath_literal(value), allowed_types)

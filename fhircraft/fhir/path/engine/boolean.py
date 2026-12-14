@@ -11,81 +11,45 @@ __all__ = [
     "Not",
 ]
 
+from abc import ABC
+
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
     FHIRPathCollectionItem,
     FHIRPathFunction,
+    FHIRPathOperator,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+import fhircraft.fhir.path.engine.literals as System
 
 
-def _evaluate_boolean_expressions(
-    left: FHIRPathNode | FHIRPathCollection,
-    right: FHIRPathNode | FHIRPathCollection,
-    collection: FHIRPathCollection,
-    environment: FHIRPathEnvironment,
-) -> tuple[bool | None, bool | None]:
+class FHIRPathLogicalOperator(FHIRPathOperator, ABC):
     """
-    Evaluates the boolean values of two FHIRPath expressions or collections within a given context.
-
-    Args:
-        left (FHIRPathNode | FHIRPathCollection): The left operand, which can be a FHIRPath expression or a collection.
-        right (FHIRPathNode | FHIRPathCollection): The right operand, which can be a FHIRPath expression or a collection.
-        collection (FHIRPathCollection): The context collection used for evaluation.
-        environment (dict): The environment context for the evaluation.
-
-    Returns:
-        tuple[bool | None, bool | None]: A tuple containing the boolean values of the left and right operands.
-            Each value is True, False, or None if the operand cannot be evaluated to a boolean.
+    Abstract base class for all FHIRPath logical operators.
     """
-    from fhircraft.fhir.resources.base import BooleanBase
 
-    left_collection = (
-        left.evaluate(collection, environment)
-        if isinstance(left, FHIRPathNode)
-        else left
-    )
-    if isinstance(left_collection, bool):
-        left_boolean = left_collection
-    else:
-        if len(left_collection) > 0:
-            left_value = left_collection[0]
-            if left_value is None:
-                left_boolean = None
-            elif isinstance(left_value, FHIRPathCollectionItem):
-                left_boolean = left_value.value
-            elif isinstance(left_value, BooleanBase):
-                left_boolean = bool(left_value.value)
-            else:
-                left_boolean = left_value
-        else:
-            left_boolean = None
-    right_collection = (
-        right.evaluate(collection, environment)
-        if isinstance(right, FHIRPathNode)
-        else right
-    )
-    if isinstance(right_collection, bool):
-        right_boolean = right_collection
-    else:
-        if len(right_collection) > 0:
-            right_value = right_collection[0]
-            if right_value is None:
-                right_boolean = None
-            elif isinstance(right_value, FHIRPathCollectionItem):
-                right_boolean = right_value.value
-            elif isinstance(right_value, BooleanBase):
-                right_boolean = bool(right_value.value)
-            else:
-                right_boolean = bool(right_value)
-        else:
-            right_boolean = None
-    return left_boolean, right_boolean
+    def _evaluate_left_and_right_as_booleans(
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+    ) -> tuple[bool | None, bool | None]:
+        left_boolean, right_boolean = super()._evaluate_left_and_right(
+            collection, environment
+        )
+        if left_boolean is not None:
+            left_boolean = self.validate_parameter(
+                left_boolean, (System.Boolean,)
+            ).to_python()
+        if right_boolean is not None:
+            right_boolean = self.validate_parameter(
+                right_boolean, (System.Boolean,)
+            ).to_python()
+        return left_boolean, right_boolean
 
 
-class And(FHIRPathNode):
+class And(FHIRPathLogicalOperator):
     """
     A representation of the FHIRPath [`and`](https://hl7.org/fhirpath/N1/#and) boolean logic operator.
 
@@ -94,13 +58,7 @@ class And(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "and"
 
     def evaluate(
         self,
@@ -117,45 +75,27 @@ class And(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection
         """
-        left_boolean, right_boolean = _evaluate_boolean_expressions(
-            self.left, self.right, collection, environment
+        left_boolean, right_boolean = self._evaluate_left_and_right_as_booleans(
+            collection, environment
         )
         if left_boolean is None:
             if right_boolean is True:
                 return FHIRPathCollection()
             elif right_boolean is False:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+                return FHIRPathCollection.wrap(False)
             elif right_boolean is None:
                 return FHIRPathCollection()
         elif right_boolean is None:
             if left_boolean is True:
                 return FHIRPathCollection()
             elif left_boolean is False:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+                return FHIRPathCollection.wrap(False)
             elif left_boolean is None:
                 return FHIRPathCollection()
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_boolean and right_boolean)]
-        )
-
-    def __str__(self):
-        return f"{self.left} and {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, And)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+        return FHIRPathCollection.wrap(left_boolean and right_boolean)
 
 
-class Or(FHIRPathNode):
+class Or(FHIRPathLogicalOperator):
     """
     A representation of the FHIRPath [`or`](https://hl7.org/fhirpath/N1/#or) boolean logic operator.
 
@@ -164,13 +104,7 @@ class Or(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "or"
 
     def evaluate(
         self,
@@ -187,41 +121,23 @@ class Or(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection
         """
-        left_boolean, right_boolean = _evaluate_boolean_expressions(
-            self.left, self.right, collection, environment
+        left_boolean, right_boolean = self._evaluate_left_and_right_as_booleans(
+            collection, environment
         )
         if left_boolean is None:
             if right_boolean is True:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             else:
                 return FHIRPathCollection()
         elif right_boolean is None:
             if left_boolean is True:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             else:
                 return FHIRPathCollection()
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_boolean or right_boolean)]
-        )
-
-    def __str__(self):
-        return f"{self.left} or {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, Or)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+        return FHIRPathCollection.wrap(left_boolean or right_boolean)
 
 
-class Xor(FHIRPathNode):
+class Xor(FHIRPathLogicalOperator):
     """
     A representation of the FHIRPath [`xor`](https://hl7.org/fhirpath/N1/#xor) boolean logic operator.
 
@@ -230,13 +146,7 @@ class Xor(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "xor"
 
     def evaluate(
         self,
@@ -253,33 +163,15 @@ class Xor(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection
         """
-        left_boolean, right_boolean = _evaluate_boolean_expressions(
-            self.left, self.right, collection, environment
+        left_boolean, right_boolean = self._evaluate_left_and_right_as_booleans(
+            collection, environment
         )
         if left_boolean is None or right_boolean is None:
             return FHIRPathCollection()
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(left_boolean ^ right_boolean)]
-        )
-
-    def __str__(self):
-        return f"{self.left} xor {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, Xor)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+        return FHIRPathCollection.wrap(left_boolean ^ right_boolean)
 
 
-class Implies(FHIRPathNode):
+class Implies(FHIRPathLogicalOperator):
     """
     A representation of the FHIRPath [`implies`](https://hl7.org/fhirpath/N1/#implies) boolean logic operator.
 
@@ -288,13 +180,7 @@ class Implies(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "implies"
 
     def evaluate(
         self,
@@ -313,12 +199,12 @@ class Implies(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection
         """
-        left_boolean, right_boolean = _evaluate_boolean_expressions(
-            self.left, self.right, collection, environment
+        left_boolean, right_boolean = self._evaluate_left_and_right_as_booleans(
+            collection, environment
         )
         if left_boolean is None:
             if right_boolean is True:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             elif right_boolean is False:
                 return FHIRPathCollection()
             elif right_boolean is None:
@@ -327,38 +213,22 @@ class Implies(FHIRPathNode):
             if left_boolean is True:
                 return FHIRPathCollection()
             elif left_boolean is False:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             elif left_boolean is None:
                 return FHIRPathCollection()
         elif left_boolean is True:
             if right_boolean is True:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             elif right_boolean is False:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
+                return FHIRPathCollection.wrap(False)
         elif right_boolean is True:
             if left_boolean is True:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
             elif left_boolean is False:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+                return FHIRPathCollection.wrap(True)
         elif right_boolean is False and left_boolean is False:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         return FHIRPathCollection()
-
-    def __str__(self):
-        return f"{self.left} implies {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, Implies)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
 
 
 class Not(FHIRPathFunction):

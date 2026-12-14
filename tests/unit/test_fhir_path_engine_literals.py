@@ -1,5 +1,6 @@
 from datetime import timedelta, timezone, datetime, date, time
 from inspect import isabstract
+import operator
 
 import pytest
 
@@ -23,6 +24,7 @@ from fhircraft.fhir.resources.datatypes.R5.complex.quantity import (
         (Boolean(True), True),
         (String("text"), "text"),
         (Integer(12), 12),
+        (Long(12), 12),
         (Decimal(12.5), 12.5),
     ],
 )
@@ -34,6 +36,124 @@ def test_fhirpath_scalar_literal__to_python(literal, value):
 
 def test_fhirpath_literal__abstract():
     assert isabstract(FHIRPathLiteral)
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [("", 0), ("FHIRPath", 8), ("café", 4)],
+)
+def test_fhirpath_string_length(value, expected):
+    assert len(String(value)) == expected
+
+
+def test_fhirpath_string_operations():
+    value = String("FHIRPath")
+    assert value + String(" test") == "FHIRPath test"
+    assert value[0] == "F"
+    assert value[4:] == "Path"
+    assert "Path" in value
+    assert value.lower() == "fhirpath"
+    assert String("abc") < String("def")
+
+
+@pytest.mark.parametrize("literal_type", [Integer, Long, Decimal])
+def test_fhirpath_numeric_operations(literal_type):
+    left = literal_type(6)
+    right = literal_type(2)
+
+    assert left + right == 8
+    assert left - right == 4
+    assert left * right == 12
+    assert left / right == 3
+    assert left // right == 3
+    assert left % right == 0
+    assert -left == -6
+    assert left > right
+    assert left == literal_type(6)
+    assert bool(literal_type(0)) is False
+    with pytest.raises(ZeroDivisionError):
+        operator.truediv(left, literal_type(0))
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_fhirpath_boolean_equality_and_string(value):
+    literal = Boolean(value)
+    assert literal == Boolean(value)
+    assert literal != Boolean(not value)
+    assert literal == value
+    assert value == literal
+    assert literal != (not value)
+    assert literal == int(value)
+    assert hash(literal) == hash(value)
+    assert {literal, value} == {value}
+    assert bool(literal) is value
+    assert str(literal) == ("true" if value else "false")
+
+
+def test_fhirpath_false_boolean_is_falsy():
+    assert not Boolean(False)
+
+
+@pytest.mark.parametrize(
+    "literal",
+    [
+        Boolean(True),
+        Integer(1),
+        Long(1),
+        Decimal(1.0),
+        Quantity(1, "m"),
+        Date("@2024-01-01"),
+        Time("@T12:15"),
+        DateTime("@2024-01-01T12:15"),
+    ],
+)
+def test_fhirpath_non_string_literal_has_no_length(literal):
+    with pytest.raises(TypeError):
+        len(literal)
+
+
+@pytest.mark.parametrize(
+    "literal",
+    [
+        Quantity(1, "m"),
+        Date("@2024-01-01"),
+        Time("@T12:15"),
+        DateTime("@2024-01-01T12:15"),
+    ],
+)
+@pytest.mark.xfail(strict=True, reason="Structured literal string conversion recurses")
+def test_fhirpath_structured_literal_string_conversion(literal):
+    assert isinstance(str(literal), str)
+
+
+@pytest.mark.parametrize(
+    "literal, amount, added, subtracted",
+    [
+        (
+            Date("@2024-01-01"),
+            Quantity(1, "day"),
+            Date("@2024-01-02"),
+            Date("@2023-12-31"),
+        ),
+        (
+            Time("@T12:15"),
+            Quantity(1, "hour"),
+            Time("@T13:15"),
+            Time("@T11:15"),
+        ),
+        (
+            DateTime("@2024-01-01T12:15"),
+            Quantity(1, "hour"),
+            DateTime("@2024-01-01T13:15"),
+            DateTime("@2024-01-01T11:15"),
+        ),
+    ],
+)
+def test_fhirpath_temporal_literal_quantity_arithmetic(
+    literal, amount, added, subtracted
+):
+    assert literal + amount == added
+    assert literal - amount == subtracted
 
 
 @pytest.mark.parametrize(

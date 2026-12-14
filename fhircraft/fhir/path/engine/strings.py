@@ -7,7 +7,6 @@ To use these functions over a collection with multiple items, one may use filter
 """
 
 import re
-from typing import Any, List, Optional
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
