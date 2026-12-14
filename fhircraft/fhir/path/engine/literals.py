@@ -5,6 +5,7 @@ __all__ = [
     "Boolean",
     "String",
     "Integer",
+    "Long",
     "Decimal",
     "Quantity",
     "Date",
@@ -92,6 +93,11 @@ class String(str, FHIRPathLiteral):
 
 
 class Integer(int, FHIRPathLiteral):
+    def to_python(self) -> int:
+        return int(self)
+
+
+class Long(int, FHIRPathLiteral):
     def to_python(self) -> int:
         return int(self)
 

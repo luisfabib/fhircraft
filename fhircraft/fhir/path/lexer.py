@@ -156,6 +156,7 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
     tokens = list(set(reserved_words.values())) + [
         "IDENTIFIER",
         "INTEGER",
+        "LONG",
         "DECIMAL",
         "DATE",
         "TIME",
@@ -254,8 +255,11 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         return t
 
     def t_NUMBER(self, t):
-        r"\d+(\.\d+)?"
-        if "." in t.value:
+        r"\d+(?:L|\.\d+)?"
+        if t.value.endswith("L"):
+            t.value = int(t.value[:-1])
+            t.type = "LONG"
+        elif "." in t.value:
             # Decimal (http://hl7.org/fhirpath/N1/#decimal)
             # -------------------------------------------------------------------------------
             t.value = float(t.value)

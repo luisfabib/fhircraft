@@ -52,12 +52,19 @@ parser_test_cases = (
     ("0.5", Literal(0.5)),
     ("12", Literal(12)),
     ("-12", Literal(-12)),
+    ("0L", Literal(Long(0))),
+    ("45L", Literal(Long(45))),
+    ("+45L", Literal(Long(45))),
+    ("-5L", Literal(Long(-5))),
+    ("-9223372036854775808L", Literal(Long(-(2**63)))),
+    ("9223372036854775807L", Literal(Long(2**63 - 1))),
     ("12 'mg'", Literal(Quantity(12, "mg"))),
     ("+12 'mg'", Literal(Quantity(12, "mg"))),
     ("12.5 'kg'", Literal(Quantity(12.5, "kg"))),
     ("+12.5 'kg'", Literal(Quantity(12.5, "kg"))),
     ("-12 'mg'", Literal(Quantity(-12, "mg"))),
     ("-12.5 'kg'", Literal(Quantity(-12.5, "kg"))),
+    ("5L 'mg'", Literal(Quantity(5, "mg"))),
     ("5 days", Literal(Quantity(5, "days"))),
     ("@2024-01-01", Literal(Date("@2024-01-01"))),
     ("@2024-01", Literal(Date("@2024-01"))),
@@ -467,6 +474,9 @@ def test_parser(parser, string, expected_object):
         ("12", Integer, 12),
         ("+12", Integer, 12),
         ("-12", Integer, -12),
+        ("5L", Long, 5),
+        ("+5L", Long, 5),
+        ("-5L", Long, -5),
         ("12.5", Decimal, 12.5),
         ("+12.5", Decimal, 12.5),
         ("-12.5", Decimal, -12.5),
@@ -481,9 +491,15 @@ def test_parser_scalar_literals_use_types_and_evaluate(
     assert parsed.evaluate(FHIRPathCollection(), FHIRPathEnvironment()) == [value]
 
 
+def test_parser_preserves_long_suffix_in_string_representation(parser):
+    assert str(parser.parse("-5L")) == "-5L"
+
+
 parser_error_cases = (
     ("*"),
     ("baz,bizzle"),
+    ("9223372036854775808L"),
+    ("-9223372036854775809L"),
 )
 
 

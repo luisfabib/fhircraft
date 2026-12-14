@@ -444,6 +444,7 @@ class Literal(FHIRPathNode):
 
     def __str__(self):
         from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+        from fhircraft.fhir.path.engine.literals import Long
 
         _value = (
             self.value.value
@@ -453,6 +454,8 @@ class Literal(FHIRPathNode):
 
         if isinstance(_value, bool):
             return "true" if _value else "false"
+        elif isinstance(_value, Long):
+            return f"{_value}L"
         elif isinstance(_value, str):
             return f"'{_value}'"
         elif isinstance(_value, (datetime.date, datetime.datetime, datetime.time)):

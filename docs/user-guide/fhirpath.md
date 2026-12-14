@@ -438,6 +438,8 @@ FHIRPath defines its own literal types that are separate from FHIR resource type
 | `System.DateTime` | `FHIR.dateTime`, `FHIR.instant` |
 | `System.Quantity` | `FHIR.Quantity` |
 
+FHIRPath Long literals use an uppercase `L` suffix (for example, `42L` or `-42L`) and are limited to the signed 64-bit range.
+
 Some of these literal types support FHIRPath-specific aritmethical and comparison operations that aren't available in standard FHIR types, such as unit conversion between quantities with compatible UCUM units and partial dates/times.
 
 !!! example "FHIRPath specific type operations"
