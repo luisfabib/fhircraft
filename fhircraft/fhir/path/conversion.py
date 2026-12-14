@@ -306,6 +306,25 @@ def to_fhirpath_literal(value: Any) -> FHIRPathLiteral:
     return _literal_from_python(value)
 
 
+def common_fhirpath_literal_type(
+    left_type: type[FHIRPathLiteral], right_type: type[FHIRPathLiteral]
+) -> type[FHIRPathLiteral] | None:
+    """Find a common type without attempting value-dependent conversions."""
+    if left_type is right_type:
+        return left_type
+    if (left_type, right_type) in FHIRPATH_IMPLICIT_CONVERSIONS:
+        return right_type
+    if (right_type, left_type) in FHIRPATH_IMPLICIT_CONVERSIONS:
+        return left_type
+    for source_type, target_type in FHIRPATH_IMPLICIT_CONVERSIONS:
+        if (
+            source_type is left_type
+            and (right_type, target_type) in FHIRPATH_IMPLICIT_CONVERSIONS
+        ):
+            return target_type
+    return None
+
+
 def to_common_fhirpath_type(
     left: Any, right: Any
 ) -> tuple[FHIRPathLiteral, FHIRPathLiteral]:
@@ -313,24 +332,12 @@ def to_common_fhirpath_type(
     left_literal = to_fhirpath_literal(left)
     right_literal = to_fhirpath_literal(right)
     left_type, right_type = type(left_literal), type(right_literal)
-    if left_type is right_type:
-        return left_literal, right_literal
-
-    converter = FHIRPATH_IMPLICIT_CONVERSIONS.get((left_type, right_type))
-    if converter is not None:
-        return converter(left_literal), right_literal
-    converter = FHIRPATH_IMPLICIT_CONVERSIONS.get((right_type, left_type))
-    if converter is not None:
-        return left_literal, converter(right_literal)
-
-    for source_type, target_type in FHIRPATH_IMPLICIT_CONVERSIONS:
-        if source_type is left_type:
-            right_converter = FHIRPATH_IMPLICIT_CONVERSIONS.get(
-                (right_type, target_type)
-            )
-            if right_converter is not None:
-                left_converter = FHIRPATH_IMPLICIT_CONVERSIONS[(left_type, target_type)]
-                return left_converter(left_literal), right_converter(right_literal)
+    common_type = common_fhirpath_literal_type(left_type, right_type)
+    if common_type is not None:
+        return (
+            _convert_to_allowed_type(left_literal, (common_type,)),
+            _convert_to_allowed_type(right_literal, (common_type,)),
+        )
 
     raise FHIRPathTypeError(
         f"Cannot implicitly convert FHIRPath {left_type.__name__} and "

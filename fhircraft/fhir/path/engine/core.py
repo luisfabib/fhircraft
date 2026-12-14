@@ -420,6 +420,7 @@ class FHIRPathOperator(FHIRPathNode, ABC):
         operand: FHIRPathNode | FHIRPathCollection,
         collection: FHIRPathCollection,
         environment: FHIRPathEnvironment,
+        singleton: bool = True,
     ) -> Any | None:
         """
         Evaluates an operand within the given context.
@@ -441,15 +442,18 @@ class FHIRPathOperator(FHIRPathNode, ABC):
         if len(operand_collection) == 0:
             return None
         if len(operand_collection) > 1:
-            raise FHIRPathRuntimeError(
-                "Boolean operand must be an empty or singleton collection."
-            )
+            if singleton:
+                raise FHIRPathRuntimeError(
+                    "Boolean operand must be an empty or singleton collection."
+                )
+            return operand_collection
         return operand_collection[0]
 
     def _evaluate_left_and_right(
         self,
         collection: FHIRPathCollection,
         environment: FHIRPathEnvironment,
+        singleton: bool = True,
     ) -> tuple[Any | None, Any | None]:
         """
         Evaluates the boolean values of two FHIRPath expressions or collections within a given context.
@@ -464,8 +468,8 @@ class FHIRPathOperator(FHIRPathNode, ABC):
             tuple[Any | None, Any | None]: A tuple containing the values of the left and right operands.
                 Each value is of type Any or None if the operand cannot be evaluated.
         """
-        left = self._evaluate_operand(self.left, collection, environment)
-        right = self._evaluate_operand(self.right, collection, environment)
+        left = self._evaluate_operand(self.left, collection, environment, singleton)
+        right = self._evaluate_operand(self.right, collection, environment, singleton)
         return left, right
 
     def __str__(self):
