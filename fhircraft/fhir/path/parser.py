@@ -685,7 +685,12 @@ class FHIRPathParser:
         if p[1] == "+":
             p[0] = Literal(p[2])
         elif p[1] == "-":
-            p[0] = Literal(-p[2])
+            literal_type = (
+                literals.Integer
+                if isinstance(p[2], literals.Integer)
+                else literals.Decimal
+            )
+            p[0] = Literal(literal_type(-p[2]))
 
     def p_fhirpath_literal(self, p):
         """literal : number
@@ -696,7 +701,8 @@ class FHIRPathParser:
         | datetime
         | quantity
         """
-        p[0] = Literal(p[1])
+        value = literals.String(p[1]) if isinstance(p[1], str) else p[1]
+        p[0] = Literal(value)
 
     def p_fhirpath_literal_empty(self, p):
         """literal : '{' '}'"""
@@ -704,7 +710,7 @@ class FHIRPathParser:
 
     def p_fhirpath_boolean(self, p):
         "boolean : BOOLEAN"
-        p[0] = True if p[1] == "true" else False
+        p[0] = literals.Boolean(p[1] == "true")
 
     def p_fhirpath_datetime(self, p):
         "datetime : DATETIME"
@@ -724,13 +730,13 @@ class FHIRPathParser:
                 | '-' number unit
         """
         if p[1] == "+":
-            p[0] = literals.Quantity(p[2], p[3])
+            p[0] = literals.Quantity(p[2].to_python(), p[3])
         elif p[1] == "-":
-            p[0] = literals.Quantity(-p[2], p[3])
+            p[0] = literals.Quantity(-p[2].to_python(), p[3])
 
     def p_fhirpath_quantity(self, p):
         """quantity : number unit"""
-        p[0] = literals.Quantity(p[1], p[2])
+        p[0] = literals.Quantity(p[1].to_python(), p[2])
 
     def p_fhirpath_unit(self, p):
         """unit : STRING
@@ -740,7 +746,10 @@ class FHIRPathParser:
     def p_fhirpath_number(self, p):
         """number : INTEGER
         | DECIMAL"""
-        p[0] = p[1]
+        literal_type = (
+            literals.Integer if p.slice[1].type == "INTEGER" else literals.Decimal
+        )
+        p[0] = literal_type(p[1])
 
     def p_fhirpath_empty(self, p):
         """empty :"""

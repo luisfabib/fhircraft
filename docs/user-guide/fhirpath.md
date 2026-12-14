@@ -422,7 +422,7 @@ FHIRPath provides contextual variables that give you access to the current evalu
 
 FHIRPath expressions operate with their own type system that is distinct from FHIR resource types. Understanding this distinction helps you work effectively with FHIRPath evaluation results and type checking operations.
 
-Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.
+Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. Each literal class derives from the abstract `FHIRPathLiteral` base class. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.
 
 FHIRPath defines its own literal types that are separate from FHIR resource types:
 

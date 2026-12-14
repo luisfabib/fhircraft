@@ -53,7 +53,9 @@ parser_test_cases = (
     ("12", Literal(12)),
     ("-12", Literal(-12)),
     ("12 'mg'", Literal(Quantity(12, "mg"))),
+    ("+12 'mg'", Literal(Quantity(12, "mg"))),
     ("12.5 'kg'", Literal(Quantity(12.5, "kg"))),
+    ("+12.5 'kg'", Literal(Quantity(12.5, "kg"))),
     ("-12 'mg'", Literal(Quantity(-12, "mg"))),
     ("-12.5 'kg'", Literal(Quantity(-12.5, "kg"))),
     ("5 days", Literal(Quantity(5, "days"))),
@@ -455,6 +457,28 @@ def parser():
 @pytest.mark.parametrize("string, expected_object", parser_test_cases)
 def test_parser(parser, string, expected_object):
     assert parser.parse(string) == expected_object
+
+
+@pytest.mark.parametrize(
+    "expression, literal_type, value",
+    [
+        ("'text'", String, "text"),
+        ("true", Boolean, True),
+        ("12", Integer, 12),
+        ("+12", Integer, 12),
+        ("-12", Integer, -12),
+        ("12.5", Decimal, 12.5),
+        ("+12.5", Decimal, 12.5),
+        ("-12.5", Decimal, -12.5),
+    ],
+)
+def test_parser_scalar_literals_use_types_and_evaluate(
+    parser, expression, literal_type, value
+):
+    parsed = parser.parse(expression)
+
+    assert isinstance(parsed.value, literal_type)
+    assert parsed.evaluate(FHIRPathCollection(), FHIRPathEnvironment()) == [value]
 
 
 parser_error_cases = (

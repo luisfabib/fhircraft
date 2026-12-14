@@ -1,4 +1,5 @@
 from datetime import timedelta, timezone, datetime, date, time
+from inspect import isabstract
 
 import pytest
 
@@ -16,9 +17,44 @@ from fhircraft.fhir.resources.datatypes.R5.complex.quantity import (
 )
 
 
+@pytest.mark.parametrize(
+    "literal, value",
+    [
+        (Boolean(True), True),
+        (String("text"), "text"),
+        (Integer(12), 12),
+        (Decimal(12.5), 12.5),
+    ],
+)
+def test_fhirpath_scalar_literal__to_python(literal, value):
+    assert isinstance(literal, FHIRPathLiteral)
+    assert literal.to_python() == value
+    assert type(literal.to_python()) is type(value)
+
+
+def test_fhirpath_literal__abstract():
+    assert isabstract(FHIRPathLiteral)
+
+
+@pytest.mark.parametrize(
+    "literal",
+    [
+        Quantity(value=1, unit="m"),
+        Date("@2024-01-01"),
+        Time("@T12:15"),
+        DateTime("@2024-01-01T12:15"),
+    ],
+)
+def test_fhirpath_structured_literal__inherits_base(literal):
+    assert isinstance(literal, FHIRPathLiteral)
+    assert literal.to_python() is literal
+
+
 def test_fhirpath_quantity__init():
     value = Quantity(value=1, unit="m")
     assert isinstance(value, Quantity)
+    assert isinstance(value, FHIRPathLiteral)
+    assert value.to_python() is value
 
 
 @pytest.mark.parametrize(
