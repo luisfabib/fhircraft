@@ -292,16 +292,26 @@ def test_skip_returns_empty_for_empty_collection():
     assert result == []
 
 
-def test_skip_returns_original_if_num_is_zero_or_less():
-    collection = [
-        FHIRPathCollectionItem(value="item1"),
-        FHIRPathCollectionItem(value="item2"),
-        FHIRPathCollectionItem(value="item3"),
-    ]
-    result = Skip(-1).evaluate(FHIRPathCollection(collection), env)
-    assert result == []
-    result = Skip(0).evaluate(FHIRPathCollection(collection), env)
-    assert result == []
+@pytest.mark.parametrize("num", [-1, 0])
+def test_skip_returns_original_if_num_is_zero_or_less(num):
+    source = FHIRPathCollection(
+        [
+            FHIRPathCollectionItem(value="item3"),
+            FHIRPathCollectionItem(value="item1"),
+            FHIRPathCollectionItem(value="item3"),
+        ]
+    )
+    result = Skip(num).evaluate(source, env)
+    assert result == ["item3", "item1", "item3"]
+
+
+@pytest.mark.parametrize("num", [-1, 0])
+def test_parsed_skip_returns_original_if_num_is_zero_or_less(num):
+    from fhircraft.fhir.path import parse_fhirpath
+
+    expression = parse_fhirpath(f"(3 | 1 | 2).skip({num})")
+    result = expression.evaluate(FHIRPathCollection(), env)
+    assert result == [3, 1, 2]
 
 
 def test_skip_returns_empty_if_num_larger_than_list():
