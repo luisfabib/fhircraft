@@ -27,6 +27,7 @@ from fhircraft.fhir.path.engine.literals import (
     Quantity,
     String,
     Time,
+    TypePrecisionError,
 )
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
@@ -90,7 +91,7 @@ class GreaterThan(ComparisonOperator):
         # Attempt to compare the operands, handling incompatible units gracefully.
         try:
             return FHIRPathCollection.wrap(gt(left, right))
-        except FHIRPathIncompatibleUnitsError:
+        except (FHIRPathIncompatibleUnitsError, TypePrecisionError):
             return FHIRPathCollection()
 
 
@@ -131,7 +132,7 @@ class LessThan(ComparisonOperator):
         # Attempt to compare the operands, handling incompatible units gracefully.
         try:
             return FHIRPathCollection.wrap(lt(left, right))
-        except FHIRPathIncompatibleUnitsError:
+        except (FHIRPathIncompatibleUnitsError, TypePrecisionError):
             return FHIRPathCollection()
 
     def __str__(self):
@@ -175,7 +176,7 @@ class LessEqualThan(ComparisonOperator):
         # Attempt to compare the operands, handling incompatible units gracefully.
         try:
             return FHIRPathCollection.wrap(le(left, right))
-        except FHIRPathIncompatibleUnitsError:
+        except (FHIRPathIncompatibleUnitsError, TypePrecisionError):
             return FHIRPathCollection()
 
 
@@ -216,5 +217,5 @@ class GreaterEqualThan(ComparisonOperator):
         # Attempt to compare the operands, handling incompatible units gracefully.
         try:
             return FHIRPathCollection.wrap(ge(left, right))
-        except FHIRPathIncompatibleUnitsError:
+        except (FHIRPathIncompatibleUnitsError, TypePrecisionError):
             return FHIRPathCollection()

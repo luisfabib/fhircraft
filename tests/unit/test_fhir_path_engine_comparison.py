@@ -118,6 +118,24 @@ def test_parsed_comparison_converts_operands(expression, expected):
     ]
 
 
+@pytest.mark.parametrize("operator", ["<", ">", "<=", ">="])
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        ("@2018-03", "@2018-03-01"),
+        ("@2018-03-01T10:30", "@2018-03-01T10:30:00"),
+        ("@T10:30", "@T10:30:00"),
+    ],
+)
+def test_comparison_with_different_temporal_precision_returns_empty_collection(
+    operator, left, right
+):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    expression = FHIRPathParser().parse(f"{left} {operator} {right}")
+    assert expression.evaluate(FHIRPathCollection(), env) == []
+
+
 # -------------
 # GreaterThan
 # -------------
