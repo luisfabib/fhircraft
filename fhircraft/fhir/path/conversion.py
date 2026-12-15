@@ -143,6 +143,7 @@ FHIR_TYPE_TO_LITERAL_TYPE: dict[str, type[FHIRPathLiteral]] = {
     "code": String,
     "oid": String,
     "id": String,
+    "canonical": String,
     "uuid": String,
     "markdown": String,
     "base64Binary": String,

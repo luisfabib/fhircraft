@@ -21,7 +21,11 @@ __all__ = [
 from pydantic import BaseModel
 from pydantic_core import PydanticCustomError
 from fhircraft.config import get_config
-from fhircraft.exceptions import FhirValidationWarning, FHIRPathWarning
+from fhircraft.exceptions import (
+    FHIRPathException,
+    FhirValidationWarning,
+    FHIRPathWarning,
+)
 from fhircraft.fhir.resources.base import FHIRPrimitiveModel
 from fhircraft.utils import (
     capitalize,
@@ -123,7 +127,7 @@ def _validate_FHIR_element_constraint(
             if valid is None:
                 valid = True
         except (
-            ValueError,
+            FHIRPathException,
             FHIRPathLexingError,
             FHIRPathParsingError,
             AttributeError,
