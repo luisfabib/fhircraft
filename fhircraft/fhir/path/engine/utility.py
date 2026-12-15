@@ -22,6 +22,7 @@ from fhircraft.fhir.path.engine.filtering import Select
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
+import fhircraft.fhir.path.engine.literals as System
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
@@ -35,6 +36,7 @@ class Trace(FHIRPathFunction):
 
     Attributes:
         name  (str | FHIRPathNode): Subtring query or FHIRPath to evaluate for the trace name.
+        projection (FHIRPathNode, optional): The projection expression to evaluate for the trace.
     """
 
     def __init__(
@@ -64,11 +66,8 @@ class Trace(FHIRPathFunction):
         log_collection = collection
         if self.projection:
             log_collection = Select(self.projection).evaluate(collection, environment)
-        if not isinstance(
-            name := self._evaluate_argument(self.name, collection, environment).single(),
-            str,
-        ):
-            raise TypeError("Trace name must evaluate to a string.")
+        name = self._evaluate_argument(self.name, collection, environment).single()
+        name = self.validate_parameter(name, (System.String,)).to_python()
         logger.debug(
             f"FHIRPath trace: {name} - {[str(item.value) if isinstance(item, FHIRPathCollectionItem) else str(item) for item in ensure_list(log_collection)]}"
         )

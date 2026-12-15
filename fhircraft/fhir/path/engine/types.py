@@ -59,12 +59,15 @@ class FHIRTypesOperator(FHIRPathNode):
         """
         # Laxy import to avoid circular dependencies
         from fhircraft.fhir.resources.datatypes import utils as type_utils
+        from fhircraft.fhir.resources.base import FHIRBaseModel
 
         type_: type = self.type_specifier.evaluate(FHIRPathCollection(), environment)[0]
         namespace = self.type_specifier.namespace or "FHIR"
         if namespace == "FHIR":
             # Handle the FHIRPath literal types as special cases
-            if isinstance(value, fhirpath_literals.Quantity):
+            if isinstance(value, FHIRBaseModel):
+                return isinstance(value, type_)
+            elif isinstance(value, fhirpath_literals.Quantity):
                 return type_.__name__ == "Quantity"
             elif isinstance(value, fhirpath_literals.Date):
                 return type_.__name__ == "Date"

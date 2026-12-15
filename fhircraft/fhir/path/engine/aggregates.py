@@ -8,6 +8,8 @@ __all__ = [
 
 from typing import Any
 from fhircraft.fhir.path.engine.core import (
+    Literal,
+    EmptyCollection,
     FHIRPathNode,
     FHIRPathCollection,
     FHIRPathCollectionItem,
@@ -23,22 +25,21 @@ class Aggregate(FHIRPathFunction):
 
     Args:
         expression (FHIRPathNode): The aggregator expression to be evaluated for each element of the input collection.
-        init (Optional[Any]): Initial value for the $total variable, defaults to an empty collection if not provided.
+        init (FHIRPathCollection | None): Initial value for the $total variable, defaults to an empty collection if not provided.
     """
 
     def __init__(
         self,
         expression: FHIRPathNode,
-        init: Any | None = None,
+        init: Literal | FHIRPathCollection | FHIRPathNode | None = None,
     ):
         self.expression = expression
         if init is None:
             self.init = None
         else:
-            init = ensure_list(init)
-            if len(init) != 1:
-                raise ValueError("Aggregation init must be a single value, not a list")
-            self.init = FHIRPathCollectionItem.wrap(init[0]).value
+            if not isinstance(init, FHIRPathNode):
+                init = Literal(init)
+            self.init = init
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -58,10 +59,16 @@ class Aggregate(FHIRPathFunction):
             FHIRPathCollection: The output collection.
         """
         local_environment = environment.copy()
-        if isinstance(self.init, FHIRPathNode):
-            initial = self._evaluate_argument(self.init, collection, local_environment).single()
+        # Get the initial value for the $total variable
+        if self.init:
+            initial = self._evaluate_argument(
+                self.init, collection, local_environment
+            ).single()
         else:
-            initial = self.init
+            initial = FHIRPathCollection()
+            # If the input collection is empty, return an empty collection
+            if not collection:
+                return FHIRPathCollection()
         local_environment.set_contextual("$total", initial)
         for index, item in enumerate(collection):
             # Set up the environment for evaluating the expression

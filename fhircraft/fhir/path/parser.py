@@ -41,6 +41,17 @@ from fhircraft.utils import ensure_list
 
 logger = logging.getLogger(__name__)
 
+_LONG_MIN = -(2**63)
+_LONG_MAX = 2**63 - 1
+
+
+def _validated_long(value: int) -> literals.Long:
+    if not _LONG_MIN <= value <= _LONG_MAX:
+        raise FHIRPathParsingError(
+            f"FHIRPath Long literal is outside the signed 64-bit range: {value}"
+        )
+    return literals.Long(value)
+
 
 class FHIRPathParser:
     """
@@ -683,9 +694,26 @@ class FHIRPathParser:
                 | '-' number
         """
         if p[1] == "+":
-            p[0] = Literal(p[2])
+            value = (
+                _validated_long(int(p[2])) if isinstance(p[2], literals.Long) else p[2]
+            )
+            p[0] = Literal(value)
         elif p[1] == "-":
-            p[0] = Literal(-p[2])
+            literal_type = (
+                literals.Long
+                if isinstance(p[2], literals.Long)
+                else (
+                    literals.Integer
+                    if isinstance(p[2], literals.Integer)
+                    else literals.Decimal
+                )
+            )
+            value = -p[2]
+            p[0] = Literal(
+                _validated_long(value)
+                if literal_type is literals.Long
+                else literal_type(value)
+            )
 
     def p_fhirpath_literal(self, p):
         """literal : number
@@ -696,7 +724,10 @@ class FHIRPathParser:
         | datetime
         | quantity
         """
-        p[0] = Literal(p[1])
+        value = literals.String(p[1]) if isinstance(p[1], str) else p[1]
+        if isinstance(value, literals.Long):
+            value = _validated_long(value)
+        p[0] = Literal(value)
 
     def p_fhirpath_literal_empty(self, p):
         """literal : '{' '}'"""
@@ -704,7 +735,7 @@ class FHIRPathParser:
 
     def p_fhirpath_boolean(self, p):
         "boolean : BOOLEAN"
-        p[0] = True if p[1] == "true" else False
+        p[0] = literals.Boolean(p[1] == "true")
 
     def p_fhirpath_datetime(self, p):
         "datetime : DATETIME"
@@ -723,14 +754,23 @@ class FHIRPathParser:
         quantity : '+' number unit
                 | '-' number unit
         """
+        number = p[2].to_python()
         if p[1] == "+":
-            p[0] = literals.Quantity(p[2], p[3])
+            if isinstance(p[2], literals.Long):
+                number = _validated_long(number)
+            p[0] = literals.Quantity(number, p[3])
         elif p[1] == "-":
-            p[0] = literals.Quantity(-p[2], p[3])
+            signed_number = -number
+            if isinstance(p[2], literals.Long):
+                signed_number = _validated_long(signed_number)
+            p[0] = literals.Quantity(signed_number, p[3])
 
     def p_fhirpath_quantity(self, p):
         """quantity : number unit"""
-        p[0] = literals.Quantity(p[1], p[2])
+        number = p[1].to_python()
+        if isinstance(p[1], literals.Long):
+            number = _validated_long(number)
+        p[0] = literals.Quantity(number, p[2])
 
     def p_fhirpath_unit(self, p):
         """unit : STRING
@@ -739,8 +779,14 @@ class FHIRPathParser:
 
     def p_fhirpath_number(self, p):
         """number : INTEGER
+        | LONG
         | DECIMAL"""
-        p[0] = p[1]
+        literal_type = {
+            "INTEGER": literals.Integer,
+            "LONG": literals.Long,
+            "DECIMAL": literals.Decimal,
+        }[p.slice[1].type]
+        p[0] = literal_type(p[1])
 
     def p_fhirpath_empty(self, p):
         """empty :"""

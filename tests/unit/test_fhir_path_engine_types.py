@@ -123,6 +123,10 @@ test_cases = (
     # Cross-type checks — primitive instance against wrong type specifier
     (FHIRString(value="ABC"), "FHIR.integer", False),
     (FHIRInteger(value=12), "FHIR.string", False),
+    (FHIRDateTime(value="2024-01-01T10:30:00Z"), "FHIR.canonical", False),
+    (FHIRString(value="http://example.com"), "FHIR.uri", False),
+    (FHIRCanonical(value="http://example.com"), "FHIR.uri", True),
+    (FHIRPositiveInt(value=5), "FHIR.integer", True),
 )
 
 

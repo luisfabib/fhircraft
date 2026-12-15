@@ -5,12 +5,14 @@ from typing import Callable
 from decimal import Decimal
 
 from fhircraft.fhir.path.engine.core import (
+    FHIRPathOperator,
     FHIRPathNode,
     FHIRPathCollection,
     FHIRPathCollectionItem,
     FHIRPathFunction,
     Literal,
 )
+import fhircraft.fhir.path.engine.literals as System
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
@@ -38,37 +40,31 @@ __all__ = [
 ]
 
 
-class FHIRMathOperator(FHIRPathNode):
+class FHIRPathMathOperator(FHIRPathOperator):
     """
     Abstract class definition for the category of math FHIRPath operators.
     """
 
-    def __init__(
+    def _evaluate_left_and_right_as_numb(
         self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
-
-    def __str__(self):
-        raise NotImplementedError("Subclasses must implement __str__ method.")
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, self.__class__)
-            and other.left == self.left
-            and other.right == self.right
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+    ) -> tuple[bool | None, bool | None]:
+        left_boolean, right_boolean = super()._evaluate_left_and_right(
+            collection, environment
         )
+        if left_boolean is not None:
+            left_boolean = self.validate_parameter(
+                left_boolean, (System.Boolean,)
+            ).to_python()
+        if right_boolean is not None:
+            right_boolean = self.validate_parameter(
+                right_boolean, (System.Boolean,)
+            ).to_python()
+        return left_boolean, right_boolean
 
-    def __hash__(self):
-        return hash((self.left, self.right))
 
-
-class Addition(FHIRMathOperator):
+class Addition(FHIRPathMathOperator):
     """
     A representation of the FHIRPath [`+`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -76,6 +72,8 @@ class Addition(FHIRMathOperator):
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = "+"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -95,56 +93,45 @@ class Addition(FHIRMathOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase, StringBase
-
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
+        ALLOWED_TYPES = (
+            System.Long,
+            System.Integer,
+            System.Decimal,
+            System.Quantity,
+            System.String,
+            System.Date,
+            System.DateTime,
+            System.Time,
         )
-        if left_value is None or right_value is None:
+        # Evaluate left and right operands
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either value is None, return an empty collection.
+        if left is None or right is None:
             return FHIRPathCollection()
-        elif isinstance(left_value, (str, StringBase)) and isinstance(
-            right_value, (str, StringBase)
-        ):
-            return FHIRPathCollection.wrap(left_value + right_value)
-        elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            if isinstance(left_value, (int, IntegerBase)) and isinstance(
-                right_value, (int, IntegerBase)
-            ):
-                result = left_value + right_value
-            else:
-                result = float(Decimal(str(left_value)) + Decimal(str(right_value)))
-            return FHIRPathCollection.wrap(result)
-        # Quantity addition with unit compatibility check
-        elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            try:
-                return FHIRPathCollection.wrap(left_value + right_value)
-            except FHIRPathIncompatibleUnitsError:
-                return FHIRPathCollection()
-        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
-            right_value
-        ):
+        left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
+        right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        # Perform addition based on the types of the operands
+        if isinstance(left, float) or isinstance(right, float):
             return FHIRPathCollection.wrap(
-                left_value + Quantity.parse_quantity(right_value)
+                float(Decimal(str(left)) + Decimal(str(right)))
             )
         else:
-            raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot add {type(left_value).__name__} and {type(right_value).__name__}."
-            )
-
-    def __str__(self):
-        return f"{self.left} + {self.right}"
+            try:
+                return FHIRPathCollection.wrap(left + right)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
 
 
-class Subtraction(FHIRMathOperator):
+class Subtraction(FHIRPathMathOperator):
     """
-    A representation of the FHIRPath [`-`](https://hl7.org/fhirpath/N1/#and) operator.
+    A representation of the FHIRPath [`-`](https://hl7.org/fhirpath/N1/#subtraction) operator.
 
     Attributes:
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = "-"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -163,45 +150,36 @@ class Subtraction(FHIRMathOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
-
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
+        ALLOWED_TYPES = (
+            System.Long,
+            System.Integer,
+            System.Decimal,
+            System.Quantity,
+            System.String,
+            System.Date,
+            System.DateTime,
+            System.Time,
         )
-        if left_value is None or right_value is None:
+        # Evaluate left and right operands
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either value is None, return an empty collection.
+        if left is None or right is None:
             return FHIRPathCollection()
-        elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            if isinstance(left_value, (int, IntegerBase)) and isinstance(
-                right_value, (int, IntegerBase)
-            ):
-                result = left_value - right_value
-            else:
-                result = float(Decimal(str(left_value)) - Decimal(str(right_value)))
-            return FHIRPathCollection.wrap(result)
-        # Quantity subtraction with unit compatibility check
-        elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            try:
-                return FHIRPathCollection.wrap(left_value - right_value)
-            except FHIRPathIncompatibleUnitsError:
-                return FHIRPathCollection()
-        elif isinstance(left_value, (Date, DateTime, Time)) and Quantity.is_quantity(
-            right_value
-        ):
+        left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
+        right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        # Perform subtraction based on the types of the operands
+        if isinstance(left, float) or isinstance(right, float):
             return FHIRPathCollection.wrap(
-                left_value - Quantity.parse_quantity(right_value)
+                float(Decimal(str(left)) - Decimal(str(right)))
             )
         else:
-            raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot subtract {type(left_value).__name__} and {type(right_value).__name__}."
-            )
-
-    def __str__(self):
-        return f"{self.left} - {self.right}"
+            try:
+                return FHIRPathCollection.wrap(left - right)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
 
 
-class Multiplication(FHIRMathOperator):
+class Multiplication(FHIRPathMathOperator):
     """
     A representation of the FHIRPath [`*`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -209,6 +187,8 @@ class Multiplication(FHIRMathOperator):
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = "*"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -228,40 +208,44 @@ class Multiplication(FHIRMathOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
-
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
+        ALLOWED_TYPES = (
+            System.Long,
+            System.Integer,
+            System.Decimal,
+            System.Quantity,
+            System.Date,
+            System.DateTime,
+            System.Time,
         )
-        if left_value is None or right_value is None:
+        # Evaluate left and right operands
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either value is None, return an empty collection.
+        if left is None or right is None:
             return FHIRPathCollection()
-        elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value * right_value)]
-            )
-        elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value * right_value)]
+        left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
+        right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        # Perform subtraction based on the types of the operands
+        if isinstance(left, float) or isinstance(right, float):
+            return FHIRPathCollection.wrap(
+                float(Decimal(str(left)) * Decimal(str(right)))
             )
         else:
-            raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot multiply {type(left_value).__name__} and {type(right_value).__name__}."
-            )
-
-    def __str__(self):
-        return f"{self.left} * {self.right}"
+            try:
+                return FHIRPathCollection.wrap(left * right)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
 
 
-class Division(FHIRMathOperator):
+class Division(FHIRPathMathOperator):
     """
-    A representation of the FHIRPath [`/`](https://hl7.org/fhirpath/N1/#and) operator.
+    A representation of the FHIRPath [`/`](https://hl7.org/fhirpath/N1/#division) operator.
 
     Attributes:
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = "/"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -283,44 +267,46 @@ class Division(FHIRMathOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
-
-        left_value, right_value = _evaluate_and_prepare_collection_values(
-            self, self.left, self.right, collection, environment
+        ALLOWED_TYPES = (
+            System.Long,
+            System.Integer,
+            System.Decimal,
+            System.Quantity,
+            System.Date,
+            System.DateTime,
+            System.Time,
         )
-        if left_value is None or right_value is None:
+        # Evaluate left and right operands
+        left, right = self._evaluate_left_and_right(collection, environment)
+        # If either value is None, return an empty collection.
+        if left is None or right is None:
             return FHIRPathCollection()
-        if (Quantity.is_quantity(right_value) and right_value.value == 0) or (
-            right_value == 0
-        ):
+        left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
+        right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        if right == 0 or (isinstance(right, System.Quantity) and right.value == 0):
             return FHIRPathCollection()
-        elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value / right_value)]
-            )
-        elif Quantity.is_quantity(left_value) and Quantity.is_quantity(right_value):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(left_value / right_value)]
+        # Perform subtraction based on the types of the operands
+        if isinstance(left, float) or isinstance(right, float):
+            return FHIRPathCollection.wrap(
+                float(Decimal(str(left)) / Decimal(str(right)))
             )
         else:
-            raise FHIRPathRuntimeError(
-                f"FHIRPath operator {self.__str__()} cannot divide {type(left_value).__name__} and {type(right_value).__name__}."
-            )
-
-    def __str__(self):
-        return f"{self.left} / {self.right}"
+            try:
+                return FHIRPathCollection.wrap(left / right)
+            except FHIRPathIncompatibleUnitsError:
+                return FHIRPathCollection()
 
 
-class Div(FHIRMathOperator):
+class Div(FHIRPathMathOperator):
     """
-    A representation of the FHIRPath [`div`](https://hl7.org/fhirpath/N1/#and) operator.
+    A representation of the FHIRPath [`div`](https://hl7.org/fhirpath/N1/#div) operator.
 
     Attributes:
         left (FHIRPathNode | FHIRPathCollection): Left operand.
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
+
+    operator = "div"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -365,9 +351,9 @@ class Div(FHIRMathOperator):
         return f"{self.left} div {self.right}"
 
 
-class Mod(FHIRMathOperator):
+class Mod(FHIRPathMathOperator):
     """
-    A representation of the FHIRPath [`mod`](https://hl7.org/fhirpath/N1/#and) operator.
+    A representation of the FHIRPath [`mod`](https://hl7.org/fhirpath/N1/#mod) operator.
 
     Attributes:
         left (FHIRPathNode | FHIRPathCollection): Left operand.

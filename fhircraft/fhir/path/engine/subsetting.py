@@ -22,6 +22,7 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.exceptions import FHIRPathException
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+import fhircraft.fhir.path.engine.literals as System
 
 
 class Index(FHIRPathNode):
@@ -218,7 +219,8 @@ class Skip(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         if not isinstance(
-            num := self._evaluate_argument(self.num, collection, environment).single(), int
+            num := self._evaluate_argument(self.num, collection, environment).single(),
+            int,
         ):
             raise FHIRPathException(
                 "Skip() argument must evaluate to an integer number."
@@ -254,12 +256,9 @@ class Take(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        if not isinstance(
-            num := self._evaluate_argument(self.num, collection, environment).single(), int
-        ):
-            raise FHIRPathException(
-                "Take() argument must evaluate to an integer number."
-            )
+        num = self._evaluate_argument(self.num, collection, environment).single()
+        num = self.validate_parameter(num, (System.Integer,)).to_python()
+
         if num <= 0:
             return FHIRPathCollection()
         return FHIRPathCollection(collection._items[:num])
@@ -327,9 +326,5 @@ class Exclude(FHIRPathFunction):
             self.other_collection, collection, environment
         )
         return FHIRPathCollection(
-            [
-                item
-                for item in collection._items
-                if item not in other_collection._items
-            ]
+            [item for item in collection._items if item not in other_collection._items]
         )

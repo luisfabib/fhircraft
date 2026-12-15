@@ -1,8 +1,10 @@
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from collections import namedtuple
+from datetime import date
 
 import pytest
 
+from fhircraft.exceptions import FHIRPathTypeError
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.equality import *
@@ -14,8 +16,126 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
     Boolean as FHIRBoolean,
     Decimal as FHIRDecimal,
 )
+from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
+    Quantity as FHIRQuantity,
+)
 
 env = FHIRPathEnvironment.empty()
+
+
+@pytest.mark.parametrize(
+    "left,right",
+    [
+        (1, Decimal(1)),
+        (Long(1), Integer(1)),
+        (FHIRInteger(value=1), Decimal(1)),
+        (FHIRDecimal(value=1), 1),
+        (Quantity(1, "1"), 1),
+        (
+            FHIRQuantity(value=1, system="http://unitsofmeasure.org", code="m"),
+            Quantity(100, "cm"),
+        ),
+        ("2024-02-03", Date("@2024-02-03")),
+        (date(2024, 2, 3), DateTime("@2024-02-03T")),
+        ("12:30", Time("@T12:30")),
+    ],
+)
+@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_equality_operators_convert_operands(left, right, op, reverse):
+    if reverse:
+        left, right = right, left
+    expected = op in (Equals, Equivalent)
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
+@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+def test_equality_operators_compare_converted_collection_items(op):
+    left = FHIRPathCollection([Integer(1), "2024-02-03"])
+    right = FHIRPathCollection([Decimal(1), Date("@2024-02-03")])
+    expected = op in (Equals, Equivalent)
+    assert op(left, right).evaluate(FHIRPathCollection(), env) == [expected]
+
+
+def test_equivalence_matches_heterogeneous_collections_unordered():
+    left = FHIRPathCollection([1, "A"])
+    right = FHIRPathCollection(["a", Decimal(1)])
+    assert Equivalent(left, right).evaluate(FHIRPathCollection(), env) == [True]
+
+
+def test_equivalence_skips_invalid_temporal_candidate_when_other_items_match():
+    left = FHIRPathCollection([Date("@2024"), "text"])
+    right = FHIRPathCollection(["text", Date("@2024")])
+    assert Equivalent(left, right).evaluate(FHIRPathCollection(), env) == [True]
+
+
+def test_equivalence_skips_incompatible_units_when_other_items_match():
+    left = FHIRPathCollection([Quantity(1, "m"), Quantity(1, "s")])
+    right = FHIRPathCollection([Quantity(1, "s"), Quantity(1, "m")])
+    assert Equivalent(left, right).evaluate(FHIRPathCollection(), env) == [True]
+
+
+def test_equivalence_finds_non_greedy_collection_match():
+    left = FHIRPathCollection([1.0, 1.4])
+    right = FHIRPathCollection([1.4, 1.2])
+    assert Equivalent(left, right).evaluate(FHIRPathCollection(), env) == [True]
+
+
+@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+def test_equality_incompatible_types_do_not_compare_as_python_values(op):
+    expected = op in (NotEquals, NotEquivalent)
+    assert op(Literal(True), Literal(1)).evaluate(FHIRPathCollection(), env) == [expected]
+
+
+@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+def test_equality_incompatible_quantity_units_returns_empty(op):
+    left, right = Quantity(1, "m"), Quantity(1, "s")
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == []
+
+
+@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+def test_equality_rejects_invalid_temporal_string(op):
+    with pytest.raises(FHIRPathTypeError):
+        op(Literal("2024-02-30"), Literal(Date("@2024-02-29"))).evaluate(
+            FHIRPathCollection(), env
+        )
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("'2024-02-03' = @2024-02-03", True),
+        ("@T12:30 ~ '12:30'", True),
+        ("1 != 1 '1'", False),
+        ("1 !~ 1.0", False),
+        ("(1 | 'ABC') ~ ('abc' | 1.0)", True),
+    ],
+)
+def test_parsed_equality_converts_operands(expression, expected):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    assert FHIRPathParser().parse(expression).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
+def test_equivalence_does_not_mutate_complex_values():
+    left = {"id": "a", "value": 1}
+    right = {"id": "b", "value": 1}
+    assert Equivalent(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    ) == [True]
+    assert left == {"id": "a", "value": 1}
+    assert right == {"id": "b", "value": 1}
+
+
+def test_equality_false_pair_takes_precedence_over_unknown_precision():
+    left = FHIRPathCollection([Date("@2024"), 1])
+    right = FHIRPathCollection([Date("@2024-01"), 2])
+    assert Equals(left, right).evaluate(FHIRPathCollection(), env) == [False]
+
 
 # -------------
 # Equals

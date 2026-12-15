@@ -35,8 +35,8 @@ addition_cases = (
     ("AB", "C", "ABC"),
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg")),
     (
-        R4_Quantity(value=2, unit="g"),
-        R4_Quantity(value=500, unit="mg"),
+        R4_Quantity(value=2, code="g", system="http://unitsofmeasure.org"),
+        R4_Quantity(value=500, code="mg", system="http://unitsofmeasure.org"),
         Quantity(value=2.5, unit="g"),
     ),
     (
@@ -233,8 +233,8 @@ subtraction_cases = (
     (1.8, 1.2, 0.6),
     (Quantity(5, "mg"), Quantity(2, "mg"), Quantity(3, "mg")),
     (
-        R4_Quantity(value=2, unit="g"),
-        R4_Quantity(value=500, unit="mg"),
+        R4_Quantity(value=2, code="g", system="http://unitsofmeasure.org"),
+        R4_Quantity(value=500, code="mg", system="http://unitsofmeasure.org"),
         Quantity(value=1.5, unit="g"),
     ),
     (
@@ -283,8 +283,8 @@ multiplication_cases = (
     (Quantity(2, "mg"), Quantity(2, "mg"), Quantity(4, "mg*mg")),
     (Quantity(2, "mg"), Quantity(2, "L"), Quantity(4, "mg*L")),
     (
-        R4_Quantity(value=2, unit="g"),
-        R4_Quantity(value=500, unit="mg"),
+        R4_Quantity(value=2, code="g", system="http://unitsofmeasure.org"),
+        R4_Quantity(value=500, code="mg", system="http://unitsofmeasure.org"),
         Quantity(value=1000, unit="g*mg"),
     ),
     (
@@ -341,8 +341,8 @@ division_cases = (
     (Quantity(4, "mg"), Quantity(2, "mg"), Quantity(2, "")),
     (Quantity(4, "mg"), Quantity(2, "L"), Quantity(2, "mg/L")),
     (
-        R4_Quantity(value=8, unit="g"),
-        R4_Quantity(value=2, unit="g"),
+        R4_Quantity(value=8, code="g", system="http://unitsofmeasure.org"),
+        R4_Quantity(value=2, code="g", system="http://unitsofmeasure.org"),
         Quantity(value=4, unit=""),
     ),
     (

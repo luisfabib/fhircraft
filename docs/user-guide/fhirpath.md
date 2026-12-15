@@ -422,20 +422,23 @@ FHIRPath provides contextual variables that give you access to the current evalu
 
 FHIRPath expressions operate with their own type system that is distinct from FHIR resource types. Understanding this distinction helps you work effectively with FHIRPath evaluation results and type checking operations.
 
-Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.
+Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. Each literal class derives from the abstract `FHIRPathLiteral` base class. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.
 
 FHIRPath defines its own literal types that are separate from FHIR resource types:
 
 | FHIRPath Type | FHIR Type |
-|---------------|-----------------|
+|---------------|-----------|
 | `System.Boolean` | `FHIR.boolean` |
 | `System.Integer` | `FHIR.integer`, `FHIR.positiveInt`, `FHIR.unsignedInt` |
+| `System.Long` | `FHIR.integer64` |
 | `System.Decimal` | `FHIR.decimal` |
-| `System.String` | `FHIR.string`, `FHIR.code`, `FHIR.uuid`, `FHIR.oid`, `FHIR.uri`,`FHIR.id`, `FHIR.markdown`, `FHIR.base64binary` | 
-| `System.Date` | `FHIR.date` | 
-| `System.Time` | `FHIR.time` | 
+| `System.String` | `FHIR.string`, `FHIR.code`, `FHIR.uuid`, `FHIR.oid`, `FHIR.uri`,`FHIR.id`, `FHIR.markdown`, `FHIR.base64binary` |
+| `System.Date` | `FHIR.date` |
+| `System.Time` | `FHIR.time` |
 | `System.DateTime` | `FHIR.dateTime`, `FHIR.instant` |
 | `System.Quantity` | `FHIR.Quantity` |
+
+FHIRPath Long literals use an uppercase `L` suffix (for example, `42L` or `-42L`) and are limited to the signed 64-bit range.
 
 Some of these literal types support FHIRPath-specific aritmethical and comparison operations that aren't available in standard FHIR types, such as unit conversion between quantities with compatible UCUM units and partial dates/times.
 

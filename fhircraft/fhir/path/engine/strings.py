@@ -7,7 +7,6 @@ To use these functions over a collection with multiple items, one may use filter
 """
 
 import re
-from typing import Any, List, Optional
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
@@ -21,6 +20,7 @@ from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
 )
+import fhircraft.fhir.path.engine.literals as System
 
 __all__ = [
     "IndexOf",
@@ -45,7 +45,7 @@ class StringManipulationFunction(FHIRPathFunction):
     Abstract class definition for category of string manipulation FHIRPath functions.
     """
 
-    def _validate_collection(self, collection: FHIRPathCollection) -> str:
+    def _validate_as_singleton(self, collection: FHIRPathCollection) -> str:
         """
         Validates the input collection of a FHIRPath string manipulation function.
 
@@ -59,28 +59,11 @@ class StringManipulationFunction(FHIRPathFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
-        from fhircraft.fhir.resources.datatypes.R4.primitive import String as R4_String
-        from fhircraft.fhir.resources.datatypes.R4B.primitive import (
-            String as R4B_String,
-        )
-        from fhircraft.fhir.resources.datatypes.R5.primitive import String as R5_String
-
         if len(collection) > 1:
             raise FHIRPathException(
                 f"FHIRPath function {self.__str__()} expected a single-item collection, instead got a {len(collection)}-items collection."
             )
-        value = collection[0]
-        if (
-            isinstance(value, (R4_String, R4B_String, R5_String))
-            and value.value is not None
-        ):
-            return value.value
-        elif isinstance(value, str):
-            return value
-        else:
-            raise FHIRPathException(
-                f"FHIRPath function {self.__str__()} expected a string, instead got a {type(collection[0])}"
-            )
+        return collection[0]
 
     def _process_regex_flags(
         self,
@@ -106,17 +89,8 @@ class StringManipulationFunction(FHIRPathFunction):
         import re
 
         if flags:
-            if not isinstance(
-                flags := self._evaluate_argument(
-                    flags, collection, environment
-                ).single(),
-                (str, StringBase),
-            ) or (
-                isinstance(flags, StringBase) and (flags.value) is None
-            ):  # type: ignore
-                raise FHIRPathException(
-                    f"{self.__str__()} flag argument must resolve to a string."
-                )
+            flags = self._evaluate_argument(flags, collection, environment).single()
+            flags = self.validate_parameter(flags, (System.String,)).to_python()
             if flags == "m":
                 return re.MULTILINE
             elif flags == "i":
@@ -164,27 +138,24 @@ class IndexOf(StringManipulationFunction):
             FHIRPathException: If the item in the input collection is not a string.
 
         """
-        from fhircraft.fhir.resources.base import StringBase
-
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+
         # Get string value
-        string_item = collection[0]
-        if not isinstance(
-            substring := self._evaluate_argument(
-                self.substring, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (
-            isinstance(substring, StringBase) and (substring := substring.value) is None
-        ):
+        string_item = self._validate_as_singleton(collection)
+        # Evaluate parameters
+        substring = self._evaluate_argument(
+            self.substring, collection, environment
+        ).single()
+        # Validate all components
+        string_item = self.validate_parameter(string_item, (System.String,))
+        substring = self.validate_parameter(substring, (System.String,))
+        # Do not allow empty substring
+        if substring is None:
             raise FHIRPathException(
                 "IndexOf() argument must resolve in a non-empty string."
             )
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(collection[0].find(substring))]
-        )
+        return FHIRPathCollection.wrap(collection[0].find(substring))
 
 
 class Substring(StringManipulationFunction):
@@ -229,64 +200,35 @@ class Substring(StringManipulationFunction):
             FHIRPathException: If the item in the input collection is not a string.
 
         """
-        from fhircraft.fhir.resources.base import IntegerBase
-
+        # Return empty collection if input collection is empty
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
-        # Get start position
-        if not isinstance(
-            (
-                start := self._evaluate_argument(
-                    self.start, collection, environment
-                ).single()
-            ),
-            (int, IntegerBase),
-        ) or (isinstance(start, IntegerBase) and (start := start.value) is None):
-            if not start:
-                return FHIRPathCollection()
-            else:
-                raise FHIRPathException(
-                    "Substring() start argument must resolve to an integer."
-                )
-        length = (
-            self._evaluate_argument(self.length, collection, environment).single()
-            if self.length
-            else None
-        )
-        if (
-            (
-                length := (
-                    self._evaluate_argument(
-                        self.length, collection, environment
-                    ).single()
-                    if self.length
-                    else None
-                )
-            )
-            and not isinstance(length, (int, IntegerBase))
-            or (isinstance(length, IntegerBase) and (length := length.value) is None)
-        ):
-            raise FHIRPathException(
-                "Substring() length argument must resolve to an integer."
-            )
-        if start < 0 or start > len(string_item) - 1:
+        # Get string value
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Evaluate parameters
+        start = self._evaluate_argument(self.start, collection, environment).single()
+        if start is None:
+            # If start evaluates to empty, return empty collection
+            return FHIRPathCollection()
+        start = self.validate_parameter(start, (System.Integer,)).to_python()
+        if self.length:
+            length = self._evaluate_argument(
+                self.length, collection, environment
+            ).single()
+            if length is not None:
+                length = self.validate_parameter(length, (System.Integer,)).to_python()
+        else:
+            length = None
+        # If start is outside the valid range of the string, return empty collection
+        if start < 0 or start > len(string) - 1:
             return FHIRPathCollection()
         # Apply substring extraction
         if length is None or length == []:
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(string_item[start:])]
-            )
-        elif isinstance(length, int):
-            if length <= 0:
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap("")])
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(string_item[start : start + length])]
-            )
-        else:
-            raise FHIRPathException(
-                "Substring() length argument must resolve to an integer."
-            )
+            return FHIRPathCollection.wrap(string[start:])
+        if length <= 0:
+            return FHIRPathCollection.wrap("")
+        return FHIRPathCollection.wrap(string[start : start + length])
 
 
 class StartsWith(StringManipulationFunction):
@@ -326,25 +268,20 @@ class StartsWith(StringManipulationFunction):
             FHIRPathException: If the item in the input collection is not a string.
 
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Get prefix value
-        if not isinstance(
-            prefix := self._evaluate_argument(
-                self.prefix, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(prefix, StringBase) and (prefix := prefix.value) is None):
-            raise FHIRPathException("StartsWith() argument must resolve to a string.")
+        prefix = self._evaluate_argument(self.prefix, collection, environment).single()
+        prefix = self.validate_parameter(prefix, (System.String,)).to_python()
+        # If prefix is empty string, return True
         if not prefix:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         # Check for prefix presence
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(string_item.startswith(prefix))]
-        )
+        return FHIRPathCollection.wrap(string.startswith(prefix))
 
 
 class EndsWith(StringManipulationFunction):
@@ -384,25 +321,19 @@ class EndsWith(StringManipulationFunction):
             FHIRPathException: If the item in the input collection is not a string.
 
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Get suffix value
-        if not isinstance(
-            suffix := self._evaluate_argument(
-                self.suffix, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(suffix, StringBase) and (suffix := suffix.value) is None):
-            raise FHIRPathException("EndsWith() argument must resolve to a string.")
+        suffix = self._evaluate_argument(self.suffix, collection, environment).single()
+        suffix = self.validate_parameter(suffix, (System.String,)).to_python()
         if not suffix:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         # Check for suffix presence
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(string_item.endswith(suffix))]
-        )
+        return FHIRPathCollection.wrap(string.endswith(suffix))
 
 
 class Contains(StringManipulationFunction):
@@ -447,27 +378,21 @@ class Contains(StringManipulationFunction):
             is a list operator that looks for an element in a list.
 
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Get substring value
-        if not isinstance(
-            substring := self._evaluate_argument(
-                self.substring, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (
-            isinstance(substring, StringBase) and (substring := substring.value) is None
-        ):
-            raise FHIRPathException("Contains() argument must resolve to a string.")
+        substring = self._evaluate_argument(
+            self.substring, collection, environment
+        ).single()
+        substring = self.validate_parameter(substring, (System.String,)).to_python()
         if not substring:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
+            return FHIRPathCollection.wrap(True)
         # Check for substring presence
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(substring in string_item)]
-        )
+        return FHIRPathCollection.wrap(substring in string)
 
 
 class Upper(StringManipulationFunction):
@@ -493,11 +418,14 @@ class Upper(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Apply upper case transformation
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(string_item.upper())])
+        return FHIRPathCollection.wrap(string.upper())
 
 
 class Lower(StringManipulationFunction):
@@ -523,11 +451,14 @@ class Lower(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Apply lower case transformation
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(string_item.lower())])
+        return FHIRPathCollection.wrap(string.lower())
 
 
 class Replace(StringManipulationFunction):
@@ -603,43 +534,30 @@ class Replace(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
-        # Validate pattern and substitution
-        if (
-            len(self._evaluate_argument(self.substitution, collection, environment))
-            == 0
-            or len(self._evaluate_argument(self.pattern, collection, environment)) == 0
-        ):
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Evaluate parameters
+        substitution = self._evaluate_argument(
+            self.substitution, collection, environment
+        ).single()
+        pattern = self._evaluate_argument(
+            self.pattern, collection, environment
+        ).single()
+        # If either the substitution or pattern is empty, return an empty collection
+        if len(substitution) is None or len(pattern) is None:
             return FHIRPathCollection()
-        # Get pattern and substitution values
-        if not isinstance(
-            pattern := self._evaluate_argument(
-                self.pattern, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(pattern, StringBase) and (pattern := pattern.value) is None):
-            raise FHIRPathException(
-                "Replace() pattern argument must resolve to a string."
-            )
-        if not isinstance(
-            substitution := self._evaluate_argument(
-                self.substitution, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (
-            isinstance(substitution, StringBase)
-            and (substitution := substitution.value) is None
-        ):
-            raise FHIRPathException(
-                "Replace() substitution argument must resolve to a string."
-            )
+        # Validate parameters
+        substitution = self.validate_parameter(
+            substitution, (System.String,)
+        ).to_python()
+        pattern = self.validate_parameter(pattern, (System.String,)).to_python()
         # Apply replacement
         return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(string_item.replace(pattern, substitution))]
+            [FHIRPathCollectionItem.wrap(string.replace(pattern, substitution))]
         )
 
 
@@ -689,31 +607,24 @@ class Matches(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Get regex value
-        if len(self._evaluate_argument(self.regex, collection, environment)) == 0:
+        regex = self._evaluate_argument(self.regex, collection, environment).single()
+        # If the regex evaluates to empty collection, return an empty collection
+        if regex is None:
             return FHIRPathCollection()
-        if not isinstance(
-            regex := self._evaluate_argument(
-                self.regex, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
-            if regex is None:
-                return FHIRPathCollection()
-            raise FHIRPathException("Matches() argument must resolve to a string.")
+        regex = self.validate_parameter(regex, (System.String,)).to_python()
         # Process regex flags
         flags = self._process_regex_flags(self.flag, collection, environment)
         # Ensure DOTALL mode is always enabled
         flags = flags | re.DOTALL
         # Apply regex match
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(bool(re.search(regex, string_item, flags)))]
-        )
+        return FHIRPathCollection.wrap(bool(re.search(regex, string, flags)))
 
 
 class MatchesFull(StringManipulationFunction):
@@ -764,29 +675,24 @@ class MatchesFull(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
         # Get regex value
-        if len(self._evaluate_argument(self.regex, collection, environment)) == 0:
+        regex = self._evaluate_argument(self.regex, collection, environment).single()
+        # If the regex evaluates to an empty collection, return an empty collection
+        if regex is None:
             return FHIRPathCollection()
-        if not isinstance(
-            regex := self._evaluate_argument(
-                self.regex, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
-            raise FHIRPathException("MatchesFull() argument must resolve to a string.")
+        regex = self.validate_parameter(regex, (System.String,)).to_python()
         # Process regex flags
         flags = self._process_regex_flags(self.flag, collection, environment)
         # Ensure DOTALL mode is always enabled
         flags = flags | re.DOTALL
         # Apply regex match
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(bool(re.match(regex, string_item, flags)))]
-        )
+        return FHIRPathCollection.wrap(bool(re.match(regex, string, flags)))
 
 
 class ReplaceMatches(StringManipulationFunction):
@@ -846,49 +752,31 @@ class ReplaceMatches(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
-        from fhircraft.fhir.resources.base import StringBase
-
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
-        # Validate pattern and substitution
-        if (
-            len(self._evaluate_argument(self.regex, collection, environment)) == 0
-            or len(self._evaluate_argument(self.substitution, collection, environment))
-            == 0
-        ):
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Evaluate regex pattern
+        regex = self._evaluate_argument(self.regex, collection, environment).single()
+        regex = self.validate_parameter(regex, (System.String,)).to_python()
+        # Evaluate substitution parameters
+        substitution = self._evaluate_argument(
+            self.substitution, collection, environment
+        ).single()
+        substitution = self.validate_parameter(
+            substitution, (System.String,)
+        ).to_python()
+        # If either the substitution or pattern is empty, return an empty collection
+        if len(substitution) is None or len(regex) is None:
             return FHIRPathCollection()
-        if not isinstance(
-            regex := self._evaluate_argument(
-                self.regex, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (isinstance(regex, StringBase) and (regex := regex.value) is None):
-            raise FHIRPathException(
-                "ReplaceMatches() regex argument must resolve to a string."
-            )
-        if not isinstance(
-            substitution := self._evaluate_argument(
-                self.substitution, collection, environment
-            ).single(),
-            (str, StringBase),
-        ) or (
-            isinstance(substitution, StringBase)
-            and (substitution := substitution.value) is None
-        ):
-            raise FHIRPathException(
-                "ReplaceMatches() substitution argument must resolve to a string."
-            )
+        # Evaluate regex flags
         flags = self._process_regex_flags(self.flag, collection, environment)
+        # If the regex pattern is empty, return the original string as a collection
         if regex == "":
-            return FHIRPathCollection.wrap(string_item)
-        return FHIRPathCollection(
-            [
-                FHIRPathCollectionItem.wrap(
-                    re.sub(regex, substitution, string_item, flags=flags)
-                )
-            ]
-        )
+            return FHIRPathCollection.wrap(string)
+        return FHIRPathCollection.wrap(re.sub(regex, substitution, string, flags=flags))
 
 
 class Length(StringManipulationFunction):
@@ -913,10 +801,14 @@ class Length(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
-        return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(string_item))])
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Return the length of the string as a collection
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(len(string))])
 
 
 class ToChars(StringManipulationFunction):
@@ -941,12 +833,14 @@ class ToChars(StringManipulationFunction):
             FHIRPathException: If input collection has more than one item.
             FHIRPathException: If the item in the input collection is not a string.
         """
+        # If the input collection is empty, return an empty collection
         if not collection:
             return FHIRPathCollection()
-        string_item = self._validate_collection(collection)
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(character) for character in string_item]
-        )
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Split into characters
+        return FHIRPathCollection([character for character in string])
 
 
 class Concatenation(FHIRPathNode):
@@ -994,8 +888,13 @@ class Concatenation(FHIRPathNode):
             environment,
             prevent_all_empty=False,
         )
-        left_value = left_value or ""
-        right_value = right_value or ""
+        # Ensure left and right values are strings
+        left_value = self.validate_parameter(
+            left_value or "", (System.String,)
+        ).to_python()
+        right_value = self.validate_parameter(
+            right_value or "", (System.String,)
+        ).to_python()
         return FHIRPathCollection(
             [FHIRPathCollectionItem.wrap(f"{left_value}{right_value}")]
         )

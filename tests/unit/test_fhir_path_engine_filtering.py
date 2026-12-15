@@ -11,7 +11,13 @@ from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import parse_fhirpath
 from fhircraft.fhir.resources.base import FHIRBaseModel
 from fhircraft.fhir.resources.datatypes.R4.core import DomainResource
-from fhircraft.fhir.resources.datatypes.R4.primitive import PositiveInt, String
+from fhircraft.fhir.resources.datatypes.R4.primitive import (
+    Canonical,
+    DateTime,
+    PositiveInt,
+    String,
+    Uri,
+)
 from fhircraft.fhir.resources.datatypes.R5.core.canonical_resource import (
     CanonicalResource,
 )
@@ -212,6 +218,27 @@ def test_ofType_uses_input_items_not_enclosing_context():
         env.with_context("outer", 0),
     )
     assert result == [42, 7]
+
+
+def test_ofType_filters_fhir_primitive_instances_by_type_not_convertibility():
+    canonical = Canonical(value="http://example.com")
+    uri = Uri(value="http://example.org")
+    collection = FHIRPathCollection(
+        [
+            DateTime(value="2024-01-01T10:30:00Z"),
+            String(value="http://example.net"),
+            canonical,
+            uri,
+        ]
+    )
+
+    assert OfType(TypeSpecifier("FHIR.canonical")).evaluate(collection, env) == [
+        canonical
+    ]
+    assert OfType(TypeSpecifier("FHIR.uri")).evaluate(collection, env) == [
+        canonical,
+        uri,
+    ]
 
 
 def test_ofType_string_representation():

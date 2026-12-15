@@ -8,21 +8,60 @@ __all__ = [
 ]
 
 import re
+from datetime import date, time
+from decimal import Decimal as PythonDecimal
 from typing import Any, cast
 
 from pydantic import BaseModel
 
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathTypeError
+from fhircraft.fhir.path.conversion import (
+    common_fhirpath_literal_type,
+    to_common_fhirpath_type,
+    to_fhirpath_literal,
+)
 from fhircraft.fhir.path.engine.core import (
-    FHIRPathNode,
     FHIRPathCollection,
     FHIRPathCollectionItem,
+    FHIRPathOperator,
 )
-from fhircraft.fhir.path.engine.literals import TypePrecisionError
+from fhircraft.fhir.path.engine.literals import Boolean, FHIRPathLiteral, TypePrecisionError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_left_right_expressions
 
 
-class Equals(FHIRPathNode):
+def _is_literal_value(value: Any) -> bool:
+    from fhircraft.fhir.resources.base import FHIRBaseModel, FHIRPrimitiveModel
+
+    return isinstance(
+        value,
+        (FHIRPathLiteral, FHIRPrimitiveModel, bool, int, float, PythonDecimal, str, date, time),
+    ) or (
+        isinstance(value, FHIRBaseModel)
+        and getattr(type(value), "_type", None) == "Quantity"
+    )
+
+
+def _prepare_values(left: Any, right: Any) -> tuple[Any, Any] | None:
+    left_is_literal = _is_literal_value(left)
+    right_is_literal = _is_literal_value(right)
+    if left_is_literal and right_is_literal:
+        left_literal = to_fhirpath_literal(left)
+        right_literal = to_fhirpath_literal(right)
+        if common_fhirpath_literal_type(type(left_literal), type(right_literal)) is None:
+            return None
+        return to_common_fhirpath_type(left_literal, right_literal)
+    if left_is_literal != right_is_literal or type(left) is not type(right):
+        return None
+    return left, right
+
+
+def _equals_values(left: Any, right: Any) -> bool:
+    values = _prepare_values(left, right)
+    return values is not None and values[0] == values[1]
+
+
+class Equals(FHIRPathOperator):
     """
     A representation of the FHIRPath [`=`](https://hl7.org/fhirpath/N1/#equals) operator.
 
@@ -31,35 +70,13 @@ class Equals(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "="
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         Returns true if the left collection is equal to the right collection:
-        As noted above, if either operand is an empty collection, the result is an empty collection. Otherwise:
-        If both operands are collections with a single item, they must be of the same type (or be implicitly convertible to the same type), and:
-            - For primitives:
-                - String: comparison is based on Unicode values
-                - Integer: values must be exactly equal
-                - Decimal: values must be equal, trailing zeroes after the decimal are ignored
-                - Boolean: values must be the same
-                - Date: must be exactly the same
-                - DateTime: must be exactly the same, respecting the timezone offset (though +00:00 = -00:00 = Z)
-                - Time: must be exactly the same
-            - For complex types, equality requires all child properties to be equal, recursively.=
-        If both operands are collections with multiple items:
-            - Each item must be equal
-            - Comparison is order dependent
-        Otherwise, equals returns false.
-        Note that this implies that if the collections have a different number of items to compare, the result will be false.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -68,45 +85,29 @@ class Equals(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        left_collection, right_collection = _evaluate_left_right_expressions(
-            self.left, self.right, collection, environment
+        left, right = self._evaluate_left_and_right(
+            collection, environment, singleton=False
         )
-        if len(left_collection) == 0 or len(right_collection) == 0:
-            return FHIRPathCollection([])
-        elif len(left_collection) == 1 and len(right_collection) == 1:
-            if left_collection[0] is None or right_collection[0] is None:
-                return FHIRPathCollection([])
+        # If either left or right is empty, return empty collection.
+        if left is None or right is None:
+            return FHIRPathCollection()
+        left_values = left if isinstance(left, FHIRPathCollection) else [left]
+        right_values = right if isinstance(right, FHIRPathCollection) else [right]
+        if len(left_values) != len(right_values):
+            return FHIRPathCollection.wrap(False)
+        unknown = False
+        for left_value, right_value in zip(left_values, right_values):
             try:
-                equals = left_collection[0] == right_collection[0]
-            except TypePrecisionError:
-                return FHIRPathCollection([])
-        elif len(left_collection) != len(right_collection):
-            equals = False
-        else:
-            try:
-                equals = all(l == r for l, r in zip(left_collection, right_collection))
-            except TypePrecisionError:
-                return FHIRPathCollection([])
-        return FHIRPathCollection.wrap(equals)
-
-    def __str__(self):
-        return f"{self.left} = {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, Equals)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+                if not _equals_values(left_value, right_value):
+                    return FHIRPathCollection.wrap(False)
+            except (TypePrecisionError, FHIRPathIncompatibleUnitsError):
+                unknown = True
+        if unknown:
+            return FHIRPathCollection()
+        return FHIRPathCollection.wrap(True)
 
 
-class Equivalent(FHIRPathNode):
+class Equivalent(FHIRPathOperator):
     """
     A representation of the FHIRPath [`~`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -115,31 +116,13 @@ class Equivalent(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "~"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Returns true if the collections are the same. In particular, comparing empty collections for equivalence { } ~ { } will result in true.
-        If both operands are collections with a single item, they must be of the same type (or implicitly convertible to the same type), and:
-            - For primitives
-                - String: the strings must be the same, ignoring case and locale, and normalizing whitespace.
-                - Integer: exactly equal
-                - Decimal: values must be equal, comparison is done on values rounded to the precision of the least precise operand. Trailing zeroes after the decimal are ignored in determining precision.
-                - Date, DateTime and Time: values must be equal, except that if the input values have different levels of precision, the comparison returns false, not empty ({ }).
-                - Boolean: the values must be the same
-            - For complex types, equivalence requires all child properties to be equivalent, recursively, except for "id" elements.
-        If both operands are collections with multiple items:
-            - Each item must be equivalent
-            - Comparison is not order dependent
-        Note that this implies that if the collections have a different number of items to compare, or if one input is a value and the other is empty ({ }), the result will be false.
+        Returns true if the collections are the same.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -159,41 +142,46 @@ class Equivalent(FHIRPathNode):
         elif len(left_collection) != len(right_collection):
             equivalent = False
         else:
-            # Order-independent comparison: each item in left must have an equivalent in right
-            # and vice versa (since lengths are equal, we only need to check one direction)
-            remaining_right = list(right_collection)
-            equivalent = True
+            matches: list[list[int]] = [[] for _ in left_collection]
+            indeterminate: list[list[int]] = [[] for _ in left_collection]
+            failed: list[list[int]] = [[] for _ in left_collection]
+            conversion_error: FHIRPathTypeError | None = None
+            for left_index, left in enumerate(left_collection):
+                for right_index, right in enumerate(right_collection):
+                    try:
+                        if self._is_equivalent(left, right):
+                            matches[left_index].append(right_index)
+                    except FHIRPathIncompatibleUnitsError:
+                        indeterminate[left_index].append(right_index)
+                    except FHIRPathTypeError as exc:
+                        failed[left_index].append(right_index)
+                        conversion_error = exc
 
-            for left in left_collection:
-                found_equivalent = False
-                for i, right in enumerate(remaining_right):
-                    # Use equivalence logic based on FHIRPath specification
-                    if self._is_equivalent(left, right):
-                        remaining_right.pop(i)
-                        found_equivalent = True
-                        break
+            def can_match(*edge_sets: list[list[int]]) -> bool:
+                assigned: dict[int, int] = {}
 
-                if not found_equivalent:
-                    equivalent = False
-                    break
+                def assign(left_index: int, seen: set[int]) -> bool:
+                    for edges in edge_sets:
+                        for right_index in edges[left_index]:
+                            if right_index in seen:
+                                continue
+                            seen.add(right_index)
+                            if right_index not in assigned or assign(assigned[right_index], seen):
+                                assigned[right_index] = left_index
+                                return True
+                    return False
+
+                return all(assign(index, set()) for index in range(len(left_collection)))
+
+            equivalent = can_match(matches)
+            if not equivalent and can_match(matches, indeterminate):
+                return FHIRPathCollection()
+            if not equivalent and conversion_error is not None and can_match(
+                matches, indeterminate, failed
+            ):
+                raise conversion_error
 
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(equivalent)])
-
-    def __str__(self):
-        return f"{self.left} ~ {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, Equivalent)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
 
     def _is_equivalent(self, left: Any, right: Any) -> bool:
         """
@@ -206,26 +194,21 @@ class Equivalent(FHIRPathNode):
         Returns:
             bool: True if the items are equivalent, False otherwise
         """
-        from fhircraft.fhir.resources.base import FHIRPrimitiveModel
-
-        if isinstance(left, FHIRPrimitiveModel):
-            left = left.value
-        if isinstance(right, FHIRPrimitiveModel):
-            right = right.value
         # Handle None values
         if left is None and right is None:
             return True
         if left is None or right is None:
             return False
 
-        # Integers and decimals are implicitly convertible for numeric equivalence.
+        values = _prepare_values(left, right)
+        if values is None:
+            return False
+        left, right = values
+
         left_is_numeric = isinstance(left, (int, float)) and not isinstance(left, bool)
         right_is_numeric = isinstance(right, (int, float)) and not isinstance(
             right, bool
         )
-        if type(left) != type(right) and not (left_is_numeric and right_is_numeric):
-            return False
-
         # String equivalence: case-insensitive and normalized whitespace
         if isinstance(left, str) and isinstance(right, str):
             left = re.sub(r"\s+", " ", left).strip().lower()
@@ -250,7 +233,7 @@ class Equivalent(FHIRPathNode):
             )
 
         # Boolean equivalence
-        elif isinstance(left, bool):
+        elif isinstance(left, (bool, Boolean)):
             return left == right
 
         # For complex types and other cases, fall back to regular equality
@@ -259,15 +242,15 @@ class Equivalent(FHIRPathNode):
                 left = left.model_dump(exclude={"id"}, exclude_unset=True)
                 right = right.model_dump(exclude={"id"}, exclude_unset=True)
             if isinstance(left, dict) and isinstance(right, dict):
-                left.pop("id", None)
-                right.pop("id", None)
+                left = {key: value for key, value in left.items() if key != "id"}
+                right = {key: value for key, value in right.items() if key != "id"}
             try:
                 return left == right
             except TypePrecisionError:
                 return False
 
 
-class NotEquals(FHIRPathNode):
+class NotEquals(FHIRPathOperator):
     """
     A representation of the FHIRPath [`!=`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -276,13 +259,7 @@ class NotEquals(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "!="
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -299,33 +276,13 @@ class NotEquals(FHIRPathNode):
         Returns:
             FHIRPathCollection: The output collection
         """
-        if equals_collection := Equals(self.left, self.right).evaluate(
-            collection, environment
-        ):
-            return FHIRPathCollection(
-                [FHIRPathCollectionItem.wrap(not equals_collection[0])]
-            )
+        if equals := Equals(self.left, self.right).evaluate(collection, environment):
+            return FHIRPathCollection.wrap(not equals[0])
         else:
-            return FHIRPathCollection([])
-
-    def __str__(self):
-        return f"{self.left} != {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, NotEquals)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+            return FHIRPathCollection()
 
 
-class NotEquivalent(FHIRPathNode):
+class NotEquivalent(FHIRPathOperator):
     """
     A representation of the FHIRPath [`!~`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -334,13 +291,7 @@ class NotEquivalent(FHIRPathNode):
         right (FHIRPathNode | FHIRPathCollection): Right operand.
     """
 
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
+    operator = "!~"
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
@@ -357,30 +308,7 @@ class NotEquivalent(FHIRPathNode):
         Returns:
             (FHIRPathCollection): The output collection.
         """
-        return FHIRPathCollection(
-            [
-                FHIRPathCollectionItem.wrap(
-                    not (
-                        Equivalent(self.left, self.right).evaluate(
-                            collection, environment
-                        )
-                    )[0]
-                )
-            ]
-        )
-
-    def __str__(self):
-        return f"{self.left} !~ {self.right}"
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, NotEquivalent)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
+        equivalent = Equivalent(self.left, self.right).evaluate(collection, environment)
+        if not equivalent:
+            return FHIRPathCollection()
+        return FHIRPathCollection.wrap(not equivalent[0])

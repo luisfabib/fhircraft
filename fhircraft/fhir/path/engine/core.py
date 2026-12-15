@@ -3,7 +3,7 @@ import inspect
 import logging
 import warnings
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any, List, TypeVar
 
 from fhircraft.exceptions import (
     FHIRPathException,
@@ -17,13 +17,16 @@ from fhircraft.fhir.path.collection import (
     FHIRPathCollection,
     FHIRPathCollectionItem,
 )
+from fhircraft.fhir.path.engine import literals as System
 
 if TYPE_CHECKING:
     from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+    from fhircraft.fhir.path.engine.literals import FHIRPathLiteral
 
 # Get logger name
 logger = logging.getLogger(__name__)
 
+TLiteralType = TypeVar("TLiteralType", bound="FHIRPathLiteral")
 
 __all__ = [
     "FHIRPathNode",
@@ -57,6 +60,16 @@ class FHIRPathNode(ABC):
     invocation, a literal, a function call -- and `evaluate()` transforms an
     input collection into an output collection.
     """
+
+    def validate_parameter(
+        self,
+        value: Any,
+        allowed_types: tuple[type["FHIRPathLiteral"], ...],
+    ) -> "FHIRPathLiteral":
+        """Validate and implicitly convert a function or operator parameter."""
+        from fhircraft.fhir.path.conversion import validate_fhirpath_parameter
+
+        return validate_fhirpath_parameter(value, allowed_types)
 
     def trace(
         self,
@@ -387,6 +400,95 @@ class FHIRPathFunction(FHIRPathNode, ABC):
         return f"{self.__class__.__name__}({','.join([repr(arg) for arg in self.__arguments__()])})"
 
 
+class FHIRPathOperator(FHIRPathNode, ABC):
+    """
+    Abstract base class representing a FHIRPath operator.
+    """
+
+    operator: str = ""
+
+    def __init__(
+        self,
+        left: FHIRPathNode | FHIRPathCollection,
+        right: FHIRPathNode | FHIRPathCollection,
+    ):
+        self.left = left
+        self.right = right
+
+    def _evaluate_operand(
+        self,
+        operand: FHIRPathNode | FHIRPathCollection,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+        singleton: bool = True,
+    ) -> Any | None:
+        """
+        Evaluates an operand within the given context.
+
+        Args:
+            operand (FHIRPathNode | FHIRPathCollection): The operand to evaluate.
+            collection (FHIRPathCollection): The context collection used for evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            Any | None: The value of the operand, or None if the operand evaluates to an empty collection.
+        """
+        # Evaluate the operand within the given context.
+        if isinstance(operand, FHIRPathNode):
+            operand_collection = operand.evaluate(collection, environment)
+        else:
+            operand_collection = operand
+
+        if len(operand_collection) == 0:
+            return None
+        if len(operand_collection) > 1:
+            if singleton:
+                raise FHIRPathRuntimeError(
+                    "Boolean operand must be an empty or singleton collection."
+                )
+            return operand_collection
+        return operand_collection[0]
+
+    def _evaluate_left_and_right(
+        self,
+        collection: FHIRPathCollection,
+        environment: FHIRPathEnvironment,
+        singleton: bool = True,
+    ) -> tuple[Any | None, Any | None]:
+        """
+        Evaluates the boolean values of two FHIRPath expressions or collections within a given context.
+
+        Args:
+            left (FHIRPathNode | FHIRPathCollection): The left operand, which can be a FHIRPath expression or a collection.
+            right (FHIRPathNode | FHIRPathCollection): The right operand, which can be a FHIRPath expression or a collection.
+            collection (FHIRPathCollection): The context collection used for evaluation.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            tuple[Any | None, Any | None]: A tuple containing the values of the left and right operands.
+                Each value is of type Any or None if the operand cannot be evaluated.
+        """
+        left = self._evaluate_operand(self.left, collection, environment, singleton)
+        right = self._evaluate_operand(self.right, collection, environment, singleton)
+        return left, right
+
+    def __str__(self):
+        return f"{self.left} {self.operator} {self.right}"
+
+    def __repr__(self):
+        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, self.__class__)
+            and other.left == self.left
+            and other.right == self.right
+        )
+
+    def __hash__(self):
+        return hash((self.left, self.right))
+
+
 class EmptyCollection(FHIRPathNode):
     """
     A class representing an empty collection in FHIRPath.
@@ -429,10 +531,16 @@ class Literal(FHIRPathNode):
         Returns:
             FHIRPathCollection: The collection containing the literal value.
         """
-        return FHIRPathCollection([FHIRPathCollectionItem(self.value)])
+        from fhircraft.fhir.path.engine.literals import Boolean
+
+        value = (
+            self.value.to_python() if isinstance(self.value, Boolean) else self.value
+        )
+        return FHIRPathCollection([FHIRPathCollectionItem(value)])
 
     def __str__(self):
         from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+        from fhircraft.fhir.path.engine.literals import Long
 
         _value = (
             self.value.value
@@ -442,6 +550,8 @@ class Literal(FHIRPathNode):
 
         if isinstance(_value, bool):
             return "true" if _value else "false"
+        elif isinstance(_value, Long):
+            return f"{_value}L"
         elif isinstance(_value, str):
             return f"'{_value}'"
         elif isinstance(_value, (datetime.date, datetime.datetime, datetime.time)):

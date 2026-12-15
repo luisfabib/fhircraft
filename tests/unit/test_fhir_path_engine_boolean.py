@@ -6,10 +6,36 @@ import pytest
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.boolean import *
 from fhircraft.fhir.path.engine.core import *
+from fhircraft.fhir.path.engine.literals import Boolean as FHIRPathBoolean
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import Boolean
 
 env = FHIRPathEnvironment()
+
+
+@pytest.mark.parametrize("value", [False, True])
+def test_boolean_literal_evaluates_to_native_boolean(value):
+    result = Literal(FHIRPathBoolean(value)).evaluate(FHIRPathCollection(), env)
+    assert result == [value]
+    assert result[0] is value
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("true xor false", [True]),
+        ("false and {}", [False]),
+        ("true or {}", [True]),
+        ("false implies {}", [True]),
+        ("true ~ true", [True]),
+        ("false.not()", [True]),
+    ],
+)
+def test_parsed_boolean_expressions(expression, expected):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    parsed = FHIRPathParser().parse(expression)
+    assert parsed.evaluate(FHIRPathCollection(), env) == expected
 
 
 # -------------
@@ -34,7 +60,10 @@ and_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", and_boolean_logic_cases)
 def test_and__returns_correct_logic_boolean(left, right, expected):
-    result = And(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
+    result = And(
+        Literal(left) if left is not None else EmptyCollection(),
+        Literal(right) if right is not None else EmptyCollection(),
+    ).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
@@ -66,7 +95,10 @@ or_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", or_boolean_logic_cases)
 def test_or__returns_correct_logic_boolean(left, right, expected):
-    result = Or(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
+    result = Or(
+        Literal(left) if left is not None else EmptyCollection(),
+        Literal(right) if right is not None else EmptyCollection(),
+    ).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
@@ -98,7 +130,10 @@ xor_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", xor_boolean_logic_cases)
 def test_xor_returns_correct_logic_boolean(left, right, expected):
-    result = Xor(Literal(left), Literal(right)).evaluate(FHIRPathCollection([]), env)
+    result = Xor(
+        Literal(left) if left is not None else EmptyCollection(),
+        Literal(right) if right is not None else EmptyCollection(),
+    ).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 
@@ -130,9 +165,10 @@ implies_boolean_logic_cases = (
 
 @pytest.mark.parametrize("left, right, expected", implies_boolean_logic_cases)
 def test_implies__returns_correct_logic_boolean(left, right, expected):
-    result = Implies(Literal(left), Literal(right)).evaluate(
-        FHIRPathCollection([]), env
-    )
+    result = Implies(
+        Literal(left) if left is not None else EmptyCollection(),
+        Literal(right) if right is not None else EmptyCollection(),
+    ).evaluate(FHIRPathCollection([]), env)
     result = result[0] if len(result) == 1 else result
     assert result == expected
 

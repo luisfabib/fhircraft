@@ -1,5 +1,12 @@
 __all__ = [
     "TypePrecisionError",
+    "FHIRPathLiteral",
+    "FHIRPathLiteralType",
+    "Boolean",
+    "String",
+    "Integer",
+    "Long",
+    "Decimal",
     "Quantity",
     "Date",
     "Time",
@@ -10,7 +17,7 @@ __all__ = [
 import operator
 import re
 import warnings
-from abc import ABC
+from abc import ABC, abstractmethod
 from calendar import monthrange
 from copy import copy
 from dataclasses import dataclass
@@ -41,14 +48,6 @@ ureg = UnitRegistry(autoconvert_offset_to_baseunit=True)
 ureg.load_definitions(Path(__file__).resolve().parent / "ucum_to_pint.txt")
 
 
-class TypePrecisionError(TypeError):
-    pass
-
-
-class FHIRPathLiteralType(ABC):
-    pass
-
-
 def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[int]]:
     if offset is None:
         return None, None
@@ -61,8 +60,66 @@ def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[
     return total_minutes // 60, total_minutes % 60
 
 
+class TypePrecisionError(TypeError):
+    pass
+
+
+class FHIRPathLiteral(ABC):
+    @abstractmethod
+    def to_python(self) -> Any:
+        """Return the Python value represented by this literal."""
+
+    def __str__(self) -> str:
+        return str(self.to_python())
+
+
+FHIRPathLiteralType = FHIRPathLiteral
+
+
+@dataclass(frozen=True, eq=False)
+class Boolean(FHIRPathLiteral):
+    value: bool
+
+    def to_python(self) -> bool:
+        return self.value
+
+    def __bool__(self) -> bool:
+        return self.value
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Boolean):
+            return self.value == other.value
+        return self.value == other
+
+    def __hash__(self) -> int:
+        return hash(self.value)
+
+    def __str__(self) -> str:
+        return "true" if self.value else "false"
+
+
+class String(str, FHIRPathLiteral):
+    def to_python(self) -> str:
+        return str(self)
+
+
+class Integer(int, FHIRPathLiteral):
+    def to_python(self) -> int:
+        return int(self)
+
+
+class Long(int, FHIRPathLiteral):
+    def to_python(self) -> int:
+        return int(self)
+
+
+class Decimal(float, FHIRPathLiteral):
+    def to_python(self) -> float:
+        return float(self)
+
+
 @dataclass
-class Quantity(FHIRPathLiteralType):
+class Quantity(FHIRPathLiteral):
     value: Union[int, float]
     unit: Optional[str]
 
@@ -331,6 +388,9 @@ class Quantity(FHIRPathLiteralType):
     def __repr__(self):
         return f"Quantity({self.value}, '{self.unit}')"
 
+    def to_python(self) -> "Quantity":
+        return self
+
 
 _DATE_TIME_UNITS = {
     "year": "year",
@@ -534,7 +594,7 @@ def _add_time_quantity(
 
 
 @dataclass
-class Date(FHIRPathLiteralType):
+class Date(FHIRPathLiteral):
     year: int
     month: Optional[int]
     day: Optional[int]
@@ -607,9 +667,12 @@ class Date(FHIRPathLiteralType):
             return NotImplemented
         return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
 
+    def to_python(self) -> "Date":
+        return self
+
 
 @dataclass
-class Time(FHIRPathLiteralType):
+class Time(FHIRPathLiteral):
     hour: int
     minute: Optional[int]
     second: Optional[float]
@@ -732,9 +795,12 @@ class Time(FHIRPathLiteralType):
             return NotImplemented
         return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
 
+    def to_python(self) -> "Time":
+        return self
+
 
 @dataclass
-class DateTime(FHIRPathLiteralType):
+class DateTime(FHIRPathLiteral):
     year: int
     month: Optional[int]
     day: Optional[int]
@@ -749,7 +815,7 @@ class DateTime(FHIRPathLiteralType):
     ):
         if valuestring:
             match = re.match(
-                r"\@([0-9]{4})(?:-([0-9]{2})(?:-?([0-9]{2})T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?)?",
+                r"\@([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?(?:T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?",
                 valuestring,
             )
             if match:
@@ -874,3 +940,6 @@ class DateTime(FHIRPathLiteralType):
         if not Quantity.is_quantity(other):
             return NotImplemented
         return _add_time_quantity(self, Quantity.parse_quantity(other), -1)
+
+    def to_python(self) -> "DateTime":
+        return self
