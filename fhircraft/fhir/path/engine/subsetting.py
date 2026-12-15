@@ -208,8 +208,8 @@ class Skip(FHIRPathFunction):
         """
         Returns a collection containing all but the first `num` items in the input collection. Will return
         an empty collection if there are no items remaining after the indicated number of items have
-        been skipped, or if the input collection is empty. If `num` is less than or equal to zero, the
-        input collection is simply returned.
+        been skipped, if the input collection is empty, or if `num` evaluates to an empty
+        collection. If `num` is less than or equal to zero, the input collection is returned.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -218,10 +218,10 @@ class Skip(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        if not isinstance(
-            num := self._evaluate_argument(self.num, collection, environment).single(),
-            int,
-        ):
+        argument = self._evaluate_argument(self.num, collection, environment)
+        if not argument:
+            return FHIRPathCollection()
+        if not isinstance(num := argument.single(), int):
             raise FHIRPathException(
                 "Skip() argument must evaluate to an integer number."
             )
