@@ -3722,7 +3722,7 @@ a <code>FHIRPathEnvironment</code>, not a plain dictionary.</p>
 </div>
 <h2 id="fhirpath-type-system">FHIRPath Type System<a class="headerlink" href="#fhirpath-type-system" title="Permanent link">&para;</a></h2>
 <p>FHIRPath expressions operate with their own type system that is distinct from FHIR resource types. Understanding this distinction helps you work effectively with FHIRPath evaluation results and type checking operations.</p>
-<p>Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.</p>
+<p>Fhircraft implements FHIRPath's native type system using specialized literal classes in the engine. Each literal class derives from the abstract <code>FHIRPathLiteral</code> base class. These types handle FHIRPath-specific operations like date arithmetic, quantity comparisons, and precision handling that go beyond what standard FHIR types provide.</p>
 <p>FHIRPath defines its own literal types that are separate from FHIR resource types:</p>
 <table>
 <thead>
@@ -3739,6 +3739,10 @@ a <code>FHIRPathEnvironment</code>, not a plain dictionary.</p>
 <tr>
 <td><code>System.Integer</code></td>
 <td><code>FHIR.integer</code>, <code>FHIR.positiveInt</code>, <code>FHIR.unsignedInt</code></td>
+</tr>
+<tr>
+<td><code>System.Long</code></td>
+<td><code>FHIR.integer64</code></td>
 </tr>
 <tr>
 <td><code>System.Decimal</code></td>
@@ -3766,6 +3770,7 @@ a <code>FHIRPathEnvironment</code>, not a plain dictionary.</p>
 </tr>
 </tbody>
 </table>
+<p>FHIRPath Long literals use an uppercase <code>L</code> suffix (for example, <code>42L</code> or <code>-42L</code>) and are limited to the signed 64-bit range.</p>
 <p>Some of these literal types support FHIRPath-specific aritmethical and comparison operations that aren't available in standard FHIR types, such as unit conversion between quantities with compatible UCUM units and partial dates/times.</p>
 <div class="admonition example">
 <p class="admonition-title">FHIRPath specific type operations</p>
