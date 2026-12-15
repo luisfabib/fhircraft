@@ -26,6 +26,7 @@ from fhircraft.fhir.resources.datatypes.R4.primitive import (
     Date as FHIRDate,
     Integer as FHIRInteger,
     String as FHIRString,
+    Url as FHIRUrl,
 )
 from fhircraft.fhir.resources.datatypes.R5.primitive import (
     Integer64 as FHIRInteger64,
@@ -48,6 +49,7 @@ node = Element("field")
         (datetime(2024, 2, 3, 12, 30), DateTime, DateTime("@2024-02-03T12:30:00")),
         (time(12, 30), Time, Time("@T12:30:00")),
         (FHIRString(value="text"), String, "text"),
+        (FHIRUrl(value="http://example.org"), String, "http://example.org"),
         (FHIRBoolean(value=False), Boolean, False),
         (FHIRInteger(value=4), Integer, 4),
         (FHIRInteger64(value=4), Long, 4),
