@@ -226,7 +226,7 @@ class Skip(FHIRPathFunction):
                 "Skip() argument must evaluate to an integer number."
             )
         if num <= 0:
-            return FHIRPathCollection()
+            return FHIRPathCollection(collection)
         return FHIRPathCollection(collection._items[num:])
 
 
