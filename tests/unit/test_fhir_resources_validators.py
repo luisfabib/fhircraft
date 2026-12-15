@@ -6,6 +6,7 @@ from pydantic_core import PydanticCustomError
 from typing import List, Optional
 
 from fhircraft.config import override_config
+from fhircraft.exceptions import FHIRPathParsingError, FHIRPathTypeError, FHIRPathWarning
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     boolean,
@@ -482,11 +483,21 @@ def test__validate_FHIR_element_constraint__lenient_mode_converts_error_to_warni
     assert len(caught) == 1
 
 
+@pytest.mark.parametrize(
+    "exception, phase",
+    [
+        (FHIRPathParsingError("bad expression"), "parse"),
+        (FHIRPathTypeError("bad value"), "evaluate"),
+    ],
+)
 @patch("fhircraft.fhir.path.parse_fhirpath")
 def test__validate_FHIR_element_constraint__fhirpath_exception_emits_warning(
-    mock_fhirpath,
+    mock_fhirpath, exception, phase
 ):
-    mock_fhirpath.side_effect = ValueError("bad expression")
+    if phase == "parse":
+        mock_fhirpath.side_effect = exception
+    else:
+        mock_fhirpath.return_value.evaluate.side_effect = exception
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -496,7 +507,21 @@ def test__validate_FHIR_element_constraint__fhirpath_exception_emits_warning(
 
     assert result == "test_value"
     assert len(caught) == 1
-    assert "ValueError" in str(caught[0].message)
+    assert issubclass(caught[0].category, FHIRPathWarning)
+    assert type(exception).__name__ in str(caught[0].message)
+    assert "[key-1]" in str(caught[0].message)
+
+
+@patch("fhircraft.fhir.path.parse_fhirpath")
+def test__validate_FHIR_element_constraint__unrelated_value_error_propagates(
+    mock_fhirpath,
+):
+    mock_fhirpath.side_effect = ValueError("unexpected failure")
+
+    with pytest.raises(ValueError, match="unexpected failure"):
+        _validate_FHIR_element_constraint(
+            "test_value", Mock(), "bad.expr", "Human", "key-1", "error"
+        )
 
 
 @patch("fhircraft.fhir.path.parse_fhirpath")
