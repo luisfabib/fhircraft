@@ -33,7 +33,10 @@ parser_test_cases = (
     ("`div`", Element("div")),
     (r"`\u006eame`", Element("name")),
     (r"`\u0050atient`", RootElement("Patient")),
-    (r"`\u0050atient`.`\u006eame`", Invocation(RootElement("Patient"), Element("name"))),
+    (
+        r"`\u0050atient`.`\u006eame`",
+        Invocation(RootElement("Patient"), Element("name")),
+    ),
     ("foo[1]", Invocation(Element("foo"), Index(1))),
     ("Observation", RootElement("Observation")),
     # ----------------------------------
@@ -281,6 +284,8 @@ parser_test_cases = (
     ),
     ("parent.length()", Invocation(Element("parent"), Length())),
     ("parent.toChars()", Invocation(Element("parent"), ToChars())),
+    ("parent.encode('hex')", Invocation(Element("parent"), Encode("hex"))),
+    ("parent.decode('hex')", Invocation(Element("parent"), Decode("hex"))),
     ("left & right ", Concatenation(Element("left"), Element("right"))),
     # ----------------------------------
     # Math functions

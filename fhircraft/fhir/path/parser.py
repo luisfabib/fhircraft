@@ -588,6 +588,10 @@ class FHIRPathParser:
             p[0] = strings.Length()
         elif check(p, "toChars", nargs=0):
             p[0] = strings.ToChars()
+        elif check(p, "encode", nargs=1):
+            p[0] = strings.Encode(*p[3])
+        elif check(p, "decode", nargs=1):
+            p[0] = strings.Decode(*p[3])
         # -------------------------------------------------------------------------------
         # Math
         # -------------------------------------------------------------------------------

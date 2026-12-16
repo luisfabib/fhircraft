@@ -1,3 +1,4 @@
+from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.collection import FHIRPathCollection
 import pytest
 from unittest.mock import patch
@@ -9,6 +10,8 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.strings import *
+from fhircraft.fhir.path.engine.strings import Encode
+from fhircraft.fhir.path.engine.strings import Decode
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import String as FHIRString
 
@@ -881,3 +884,95 @@ def test_concatenation_returns_concatenated_string_with_fhir_string_primitives()
         FHIRPathCollection([FHIRPathCollectionItem(value=FHIRString(value="Bcd"))]),
     ).evaluate(FHIRPathCollection(collection), env)
     assert result == ["AbcBcd"]
+
+
+# -------------
+# Encode
+# -------------
+
+
+def test_encode__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Encode(Literal("hex")).evaluate(collection, env)
+    assert result == []
+
+
+def test_encode__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Encode(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "format, string, expected",
+    [
+        ("hex", "test", "74657374"),
+        ("base64", "test", "dGVzdA=="),
+        ("urlbase64", "test", "dGVzdA=="),
+        ("ascii", "test", "test"),
+    ],
+)
+def test_encode__returns_correct_encoding(format, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Encode(format).evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_encode__raises_error_for_unsupported_format():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    with pytest.raises(FHIRPathEvaluationError):
+        Encode("unsupported_format").evaluate(collection, env)
+
+
+def test_encode__string_representation():
+    expression = Encode("hex")
+    assert str(expression) == "encode('hex')"
+
+
+# -------------
+# Decode
+# -------------
+
+
+def test_decode__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Decode(Literal("hex")).evaluate(collection, env)
+    assert result == []
+
+
+def test_decode__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Decode(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "format, string, expected",
+    [
+        ("hex", "74657374", "test"),
+        ("base64", "dGVzdA==", "test"),
+        ("urlbase64", "dGVzdA==", "test"),
+        ("ascii", "test", "test"),
+    ],
+)
+def test_decode__returns_correct_encoding(format, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Decode(format).evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_decode__returns_empty_for_non_utf8():
+    collection = FHIRPathCollection.wrap("ff")
+    result = Decode("hex").evaluate(collection, env)
+    assert result == []
+
+
+def test_decode__raises_error_for_unsupported_format():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    with pytest.raises(FHIRPathEvaluationError):
+        Decode("unsupported_format").evaluate(collection, env)
+
+
+def test_decode__string_representation():
+    expression = Decode("hex")
+    assert str(expression) == "decode('hex')"
