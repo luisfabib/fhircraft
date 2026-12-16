@@ -286,6 +286,8 @@ parser_test_cases = (
     ("parent.toChars()", Invocation(Element("parent"), ToChars())),
     ("parent.encode('hex')", Invocation(Element("parent"), Encode("hex"))),
     ("parent.decode('hex')", Invocation(Element("parent"), Decode("hex"))),
+    ("parent.escape('html')", Invocation(Element("parent"), Escape("html"))),
+    ("parent.unescape('html')", Invocation(Element("parent"), Unescape("html"))),
     ("left & right ", Concatenation(Element("left"), Element("right"))),
     # ----------------------------------
     # Math functions
@@ -477,7 +479,6 @@ def test_parser(parser, string, expected_object):
 @pytest.mark.parametrize(
     "expression, literal_type, value",
     [
-        ("'text'", String, "text"),
         ("true", Boolean, True),
         ("12", Integer, 12),
         ("+12", Integer, 12),

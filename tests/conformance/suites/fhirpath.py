@@ -93,7 +93,9 @@ def _walk_tests(
                 (node for node in child if _local_name(node) == "expression"), None
             )
             if expression is None:
-                raise ValueError(f"FHIRPath case {child.get('name')!r} has no expression")
+                raise ValueError(
+                    f"FHIRPath case {child.get('name')!r} has no expression"
+                )
 
             outputs = tuple(
                 ExpectedOutput(
@@ -122,8 +124,11 @@ def load_fhirpath_cases() -> tuple[FHIRPathCase, ...]:
     require_corpora()
     cases = []
     for release in SUPPORTED_FHIR_RELEASES:
-        suite = FHIR_TEST_CASES / release.lower() / "fhirpath" / (
-            f"tests-fhir-{release.lower()}.xml"
+        suite = (
+            FHIR_TEST_CASES
+            / release.lower()
+            / "fhirpath"
+            / (f"tests-fhir-{release.lower()}.xml")
         )
         root = ET.parse(suite).getroot()
         cases.extend(_walk_tests(root, release))
@@ -144,7 +149,9 @@ def load_resource_input(release: str, input_file: str) -> ResourceInput:
 
     source = (release_root / relative).resolve()
     if not source.is_relative_to(release_root):
-        raise ValueError(f"FHIRPath input escapes its release directory: {input_file!r}")
+        raise ValueError(
+            f"FHIRPath input escapes its release directory: {input_file!r}"
+        )
     text = source.read_text(encoding="utf-8")
 
     if source.suffix.lower() == ".json":
@@ -184,9 +191,7 @@ def evaluate_case(
         data: Any = None
         if input_kind == "model":
             return list(parse_fhirpath(case.expression)._evaluate_wrapped(data))
-        environment = FHIRPathEnvironment.from_environmental(
-            fhirRelease=case.release
-        )
+        environment = FHIRPathEnvironment.from_environmental(fhirRelease=case.release)
         return list(
             parse_fhirpath(case.expression)._evaluate_wrapped(data, environment)
         )
@@ -198,9 +203,7 @@ def evaluate_case(
         model = resource.model.model_copy(deep=True)
         return list(model.query(case.expression))
     if input_kind == "dict":
-        environment = FHIRPathEnvironment.from_environmental(
-            fhirRelease=case.release
-        )
+        environment = FHIRPathEnvironment.from_environmental(fhirRelease=case.release)
         return list(
             parse_fhirpath(case.expression)._evaluate_wrapped(
                 deepcopy(resource.raw), environment
@@ -217,7 +220,7 @@ def assert_case_outputs(case: FHIRPathCase, actual: list[Any]) -> None:
         f"{case.case_id}\n"
         f"Expression: {case.expression}\n"
         f"Expected: {case.outputs!r}\n"
-        f"Actual: {actual!r}"
+        f"Actual: {actual}"
     )
     if len(actual) != len(case.outputs):
         raise AssertionError(
@@ -278,7 +281,9 @@ def _zone_signature(value: str | None) -> tuple[int, int] | None:
 def _normalize_temporal_text(value: str) -> str:
     value = _WHITESPACE.sub("", value.strip().removeprefix("@"))
     if match := _DATE_TYPO.match(value):
-        value = f"{match.group(1)}-{match.group(2)}-{match.group(3)}{value[match.end():]}"
+        value = (
+            f"{match.group(1)}-{match.group(2)}-{match.group(3)}{value[match.end():]}"
+        )
     return value
 
 
@@ -295,18 +300,22 @@ def _temporal_signature(kind: str, value: Any) -> tuple[Any, ...] | None:
             value.hour,
             value.minute,
             _format_second(value.second),
-            (value.hour_shift, value.minute_shift)
-            if value.hour_shift is not None
-            else None,
+            (
+                (value.hour_shift, value.minute_shift)
+                if value.hour_shift is not None
+                else None
+            ),
         )
     if kind == "time" and isinstance(value, Time):
         return (
             value.hour,
             value.minute,
             _format_second(value.second),
-            (value.hour_shift, value.minute_shift)
-            if value.hour_shift is not None
-            else None,
+            (
+                (value.hour_shift, value.minute_shift)
+                if value.hour_shift is not None
+                else None
+            ),
         )
     if kind == "date" and isinstance(value, datetime):
         value = value.date()
@@ -321,9 +330,7 @@ def _temporal_signature(kind: str, value: Any) -> tuple[Any, ...] | None:
             value.hour,
             value.minute,
             Decimal(value.second) + Decimal(value.microsecond) / Decimal(1_000_000),
-            None
-            if offset is None
-            else _offset_signature(offset),
+            None if offset is None else _offset_signature(offset),
         )
     if kind == "time" and isinstance(value, time):
         offset = value.utcoffset()
@@ -331,9 +338,7 @@ def _temporal_signature(kind: str, value: Any) -> tuple[Any, ...] | None:
             value.hour,
             value.minute,
             Decimal(value.second) + Decimal(value.microsecond) / Decimal(1_000_000),
-            None
-            if offset is None
-            else _offset_signature(offset),
+            None if offset is None else _offset_signature(offset),
         )
     if not isinstance(value, str):
         return None
