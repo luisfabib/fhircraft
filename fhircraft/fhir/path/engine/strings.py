@@ -147,6 +147,9 @@ class IndexOf(StringManipulationFunction):
         substring = self._evaluate_argument(
             self.substring, collection, environment
         ).single()
+        # Return empty collection if substring evaluates to empty collection.
+        if substring is None:
+            return FHIRPathCollection()
         # Validate all components
         string_item = self.validate_parameter(string_item, (System.String,))
         substring = self.validate_parameter(substring, (System.String,))

@@ -40,9 +40,15 @@ def test_string_manipulation_function_checks_type():
 # -------------
 
 
-def test_indexof_returns_empty_if_empty():
+def test_indexof_returns_empty_if_string_is_empty():
     collection = []
     result = IndexOf("").evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_indexof_returns_empty_if_substring_evaluates_to_empty_collection():
+    collection = []
+    result = IndexOf(EmptyCollection()).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
