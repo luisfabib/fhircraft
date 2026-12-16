@@ -74,10 +74,13 @@ def test_where_preserves_original_fhir_environment_for_contained_resource():
     ).single(resource)
 
     assert result is contained
-    assert parse_fhirpath(
-        "contained.where(%resource.id = 'root' and %context.id = 'root' "
-        "and $index = 1)"
-    ).single(resource) is other_contained
+    assert (
+        parse_fhirpath(
+            "contained.where(%resource.id = 'root' and %context.id = 'root' "
+            "and $index = 1)"
+        ).single(resource)
+        is other_contained
+    )
     assert parse_fhirpath("%resource").single(contained) is contained
     assert parse_fhirpath("%rootResource").single(contained) is resource
     assert parse_fhirpath("%context").single(contained) is contained
@@ -125,6 +128,13 @@ def test_select_returns_collection_of_projected_elements():
     )
     assert result[0] == 123
     assert result[1] == 456
+
+
+def test_select_length_and_endswith():
+    from fhircraft.fhir.path import parse_fhirpath
+
+    expr = """'123456789'.select(endsWith(length().toString()))"""
+    parse_fhirpath(expr).values(None)
 
 
 def test_select_string_representation():

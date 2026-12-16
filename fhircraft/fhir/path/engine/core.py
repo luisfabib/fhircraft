@@ -377,7 +377,12 @@ class FHIRPathFunction(FHIRPathNode, ABC):
             return argument
         if not isinstance(argument, FHIRPathNode):
             return FHIRPathCollection.wrap(argument)
-        context = environment.context_collection(collection)
+        # If argument is within a scope context and $this is defined, use it as the context for evaluation.
+        # otherwise, fall back to the context collection from the environment
+        context = (
+            environment.scoped_context_collection()
+            or environment.context_collection(collection)
+        )
         return argument.evaluate(context, environment)
 
     def __arguments__(self):
