@@ -15,7 +15,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     Literal,
 )
-from fhircraft.exceptions import FHIRPathException
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
@@ -37,6 +37,8 @@ __all__ = [
     "ToChars",
     "Length",
     "Concatenation",
+    "Decode",
+    "Encode",
 ]
 
 
@@ -147,9 +149,6 @@ class IndexOf(StringManipulationFunction):
         substring = self._evaluate_argument(
             self.substring, collection, environment
         ).single()
-        # Return empty collection if substring evaluates to empty collection.
-        if substring is None:
-            return FHIRPathCollection()
         # Validate all components
         string_item = self.validate_parameter(string_item, (System.String,))
         substring = self.validate_parameter(substring, (System.String,))
@@ -844,6 +843,127 @@ class ToChars(StringManipulationFunction):
         string = self.validate_parameter(string, (System.String,)).to_python()
         # Split into characters
         return FHIRPathCollection([character for character in string])
+
+
+class Encode(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`encode()`](https://hl7.org/fhirpath/STU3/en/#encodeformat--string--string) function.
+
+    Attributes:
+        format (FHIRPathNode | FHIRPathCollection): The format to use for encoding.
+    """
+
+    def __init__(self, format: str | FHIRPathNode):
+        if isinstance(format, str):
+            format = Literal(format)
+        self.format = format
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the encoded representation of the collection based on the specified format.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection): The output collection.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Evaluate the format argument
+        format = self._evaluate_argument(self.format, collection, environment).single()
+        # Return an empty collection if the format is not specified.
+        if format is None:
+            return FHIRPathCollection([])
+        format = self.validate_parameter(format, (System.String,)).to_python()
+
+        if format == "hex":
+            return FHIRPathCollection.wrap(string.encode().hex())
+        elif format == "base64":
+            import base64
+
+            return FHIRPathCollection.wrap(base64.b64encode(string.encode()).decode())
+        elif format == "urlbase64":
+            import base64
+            import urllib.parse
+
+            return FHIRPathCollection.wrap(
+                base64.urlsafe_b64encode(string.encode()).decode()
+            )
+        elif format == "ascii":
+            return FHIRPathCollection.wrap("".join([chr(ord(c)) for c in string]))
+        else:
+            raise FHIRPathEvaluationError(f"Unsupported format: {format}")
+
+
+class Decode(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`decode()`](https://hl7.org/fhirpath/STU3/en/#decodeformat--string--string) function.
+
+    Attributes:
+        format (FHIRPathNode | FHIRPathCollection): The format to use for decoding.
+    """
+
+    def __init__(self, format: str | FHIRPathNode):
+        if isinstance(format, str):
+            format = Literal(format)
+        self.format = format
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the decoded representation of the collection based on the specified format.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection): The output collection.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # If the content being decoded is not a valid UTF-8 value, the result will be empty.
+        try:
+            string.encode("utf-8")
+        except UnicodeEncodeError:
+            return FHIRPathCollection()
+        # Evaluate the format argument
+        format = self._evaluate_argument(self.format, collection, environment).single()
+        # Return an empty collection if the format is not specified.
+        if format is None:
+            return FHIRPathCollection([])
+        format = self.validate_parameter(format, (System.String,)).to_python()
+
+        if format == "hex":
+            return FHIRPathCollection.wrap(bytes.fromhex(string).decode())
+        elif format == "base64":
+            import base64
+
+            return FHIRPathCollection.wrap(base64.b64decode(string.encode()).decode())
+        elif format == "urlbase64":
+            import base64
+            import urllib.parse
+
+            return FHIRPathCollection.wrap(
+                base64.urlsafe_b64decode(string.encode()).decode()
+            )
+        elif format == "ascii":
+            return FHIRPathCollection.wrap("".join([chr(ord(c)) for c in string]))
+        else:
+            raise FHIRPathEvaluationError(f"Unsupported format: {format}")
 
 
 class Concatenation(FHIRPathNode):

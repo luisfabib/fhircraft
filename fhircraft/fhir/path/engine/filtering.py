@@ -111,7 +111,7 @@ class Select(FHIRPathFunction):
                 projected_item
                 for index, item in enumerate(collection._items)
                 for projected_item in self.projection.evaluate(
-                    FHIRPathCollection([item]),
+                    FHIRPathCollection.wrap(item),
                     environment.with_context(item, index),
                 )._items
             ]
