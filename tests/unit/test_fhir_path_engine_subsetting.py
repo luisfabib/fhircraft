@@ -6,6 +6,7 @@ import pytest
 
 from fhircraft.fhir.path.engine.core import (
     Element,
+    EmptyCollection,
     Invocation,
     FHIRPathCollectionItem,
     FHIRPathException,
@@ -359,6 +360,12 @@ def test_skip_returns_expected_collection_with_fhirpath():
 def test_take_returns_empty_for_empty_collection():
     collection = []
     result = Take(2).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+def test_take_returns_empty_if_num_is_empty_collection():
+    collection = []
+    result = Take(EmptyCollection()).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
