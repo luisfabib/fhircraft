@@ -105,7 +105,9 @@ class FHIRPathEnvironment:
         """Remove all contextual variables."""
         self._contextual.clear()
 
-    def with_context(self, item: Any, index: int | None = None) -> "FHIRPathEnvironment":
+    def with_context(
+        self, item: Any, index: int | None = None
+    ) -> "FHIRPathEnvironment":
         """
         Return a NEW environment with `$this` and `$index` set for the evaluation
         of the arguments of a scoped function. If `index` is `None`, `$index` is
@@ -123,6 +125,20 @@ class FHIRPathEnvironment:
         else:
             new_env.set_contextual("$index", index)
         return new_env
+
+    def scoped_context_collection(self, default: Any = None) -> Any:
+        """
+        Return the `$this` variable (the input of the evaluation entrypoint) as a collection.
+        Falls back to `default` if the engine entrypoint did not set `$this`.
+        """
+        from fhircraft.fhir.path.collection import FHIRPathCollection
+
+        context = self._contextual.get(f"{FHIRPATH_CONTEXT_PREFIX}this", None)
+        if context is None:
+            return default
+        if isinstance(context, FHIRPathCollection):
+            return context
+        return FHIRPathCollection.wrap(context)
 
     def context_collection(self, default: Any = None) -> Any:
         """
