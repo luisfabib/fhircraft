@@ -10,8 +10,6 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.strings import *
-from fhircraft.fhir.path.engine.strings import Encode
-from fhircraft.fhir.path.engine.strings import Decode
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.primitive import String as FHIRString
 
@@ -955,7 +953,7 @@ def test_decode__returns_empty_if_parameter_is_empty():
         ("ascii", "test", "test"),
     ],
 )
-def test_decode__returns_correct_encoding(format, string, expected):
+def test_decode__returns_correct_decoding(format, string, expected):
     collection = FHIRPathCollection.wrap(string)
     result = Decode(format).evaluate(collection, env)
     assert result == [expected]
@@ -970,3 +968,86 @@ def test_decode__raises_error_for_unsupported_format():
 def test_decode__string_representation():
     expression = Decode("hex")
     assert str(expression) == "decode('hex')"
+
+
+# -------------
+# Escape
+# -------------
+
+
+def test_escape__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Escape(Literal("html")).evaluate(collection, env)
+    assert result == []
+
+
+def test_escape__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Escape(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "format, string, expected",
+    [
+        ("html", "<div>", "&lt;div&gt;"),
+        ("json", '{"key": "1<2"}', '{\\"key\\": \\"1<2\\"}'),
+    ],
+)
+def test_escape__returns_correct_escaped_string(format, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Escape(format).evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_escape__raises_error_for_unsupported_format():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    with pytest.raises(FHIRPathEvaluationError):
+        Escape("unsupported_format").evaluate(collection, env)
+
+
+def test_escape__string_representation():
+    expression = Escape("html")
+    assert str(expression) == "escape('html')"
+
+
+# -------------
+# Unescape
+# -------------
+
+
+def test_unescape__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Unescape(Literal("html")).evaluate(collection, env)
+    assert result == []
+
+
+def test_unescape__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Unescape(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "format, string, expected",
+    [
+        ("html", "&lt;div&gt;", "<div>"),
+        ("json", '\\\\"1<2\\\\"', '"1<2"'),
+        ("json", r"\u0041B", "AB"),
+    ],
+)
+def test_unescape__returns_correct_unescaped_string(format, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Unescape(format).evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_unescape__raises_error_for_unsupported_format():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    with pytest.raises(FHIRPathEvaluationError):
+        Unescape("unsupported_format").evaluate(collection, env)
+
+
+def test_unescape__string_representation():
+    expression = Unescape("html")
+    assert str(expression) == "unescape('html')"

@@ -7,6 +7,8 @@ To use these functions over a collection with multiple items, one may use filter
 """
 
 import re
+import html
+import json
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
@@ -39,6 +41,8 @@ __all__ = [
     "Concatenation",
     "Decode",
     "Encode",
+    "Escape",
+    "Unescape",
 ]
 
 
@@ -964,6 +968,137 @@ class Decode(StringManipulationFunction):
             return FHIRPathCollection.wrap("".join([chr(ord(c)) for c in string]))
         else:
             raise FHIRPathEvaluationError(f"Unsupported format: {format}")
+
+
+class Escape(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`escape()`](https://hl7.org/fhirpath/N1/#escape-string-string) function.
+
+    Attributes:
+        target (str | FHIRPathNode): Target system either `html` or `json`
+    """
+
+    def __init__(self, target: str | FHIRPathNode):
+        if isinstance(target, str):
+            target = Literal(target)
+        if not isinstance(target, FHIRPathNode):
+            raise FHIRPathException(
+                "escape() `target` argument must be a string literal or a valid FHIRPath."
+            )
+        self.target = target
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the escaped string for the given target system.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathEvaluationError: If the target system is not supported.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Get suffix value
+        target = self._evaluate_argument(self.target, collection, environment).single()
+        # If the target is empty, return an empty collection
+        if target is None:
+            return FHIRPathCollection()
+        target = self.validate_parameter(target, (System.String,)).to_python()
+        if target is None:
+            return FHIRPathCollection()
+
+        # Escape string based on target system
+        if target == "html":
+            import html
+
+            escaped_string = html.escape(string)
+        elif target == "json":
+            import json
+
+            escaped_string = json.dumps(string)[1:-1]  # Remove surrounding quotes
+        else:
+            raise FHIRPathEvaluationError(
+                f"Unsupported escape target: {target}. Supported targets are 'html' and 'json'."
+            )
+
+        return FHIRPathCollection.wrap(escaped_string)
+
+
+class Unescape(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`unescape()`](https://hl7.org/fhirpath/N1/#unescape-string-string) function.
+
+    Attributes:
+        target (str | FHIRPathNode): Target system either `html` or `json`
+    """
+
+    def __init__(self, target: str | FHIRPathNode):
+        if isinstance(target, str):
+            target = Literal(target)
+        if not isinstance(target, FHIRPathNode):
+            raise FHIRPathException(
+                "unescape() `target` argument must be a string literal or a valid FHIRPath."
+            )
+        self.target = target
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the unescaped string for the given target system.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathEvaluationError: If the target system is not supported.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Get suffix value
+        target = self._evaluate_argument(self.target, collection, environment).single()
+        # If the target is empty, return an empty collection
+        if target is None:
+            return FHIRPathCollection()
+        target = self.validate_parameter(target, (System.String,)).to_python()
+        if target is None:
+            return FHIRPathCollection()
+
+        # Unescape string based on target system
+        if target == "html":
+            unescaped_string = html.unescape(string)
+        elif target == "json":
+            unescaped_string = (
+                string.encode()
+                .decode("unicode_escape")
+                .encode()
+                .decode("unicode_escape")
+            )
+        else:
+            raise FHIRPathEvaluationError(
+                f"Unsupported unescape target: {target}. Supported targets are 'html' and 'json'."
+            )
+
+        return FHIRPathCollection.wrap(unescaped_string)
 
 
 class Concatenation(FHIRPathNode):

@@ -286,6 +286,8 @@ parser_test_cases = (
     ("parent.toChars()", Invocation(Element("parent"), ToChars())),
     ("parent.encode('hex')", Invocation(Element("parent"), Encode("hex"))),
     ("parent.decode('hex')", Invocation(Element("parent"), Decode("hex"))),
+    ("parent.escape('html')", Invocation(Element("parent"), Escape("html"))),
+    ("parent.unescape('html')", Invocation(Element("parent"), Unescape("html"))),
     ("left & right ", Concatenation(Element("left"), Element("right"))),
     # ----------------------------------
     # Math functions
@@ -478,6 +480,9 @@ def test_parser(parser, string, expected_object):
     "expression, literal_type, value",
     [
         ("'text'", String, "text"),
+        (r"'\u0041'", String, "A"),
+        (r"'\\u0041'", String, r"\u0041"),
+        (r"'\''", String, "'"),
         ("true", Boolean, True),
         ("12", Integer, 12),
         ("+12", Integer, 12),
@@ -497,6 +502,27 @@ def test_parser_scalar_literals_use_types_and_evaluate(
 
     assert isinstance(parsed.value, literal_type)
     assert parsed.evaluate(FHIRPathCollection(), FHIRPathEnvironment()) == [value]
+
+
+@pytest.mark.parametrize("value", ["'", r"\u0041", "\\", "café\n\t\r\f"])
+def test_string_literal_representation_round_trips(parser, value):
+    assert parser.parse(str(Literal(value))).value == value
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        (r"'\\u0041B'.unescape('json')", "AB"),
+        (r"'\u0041B'.unescape('json')", "AB"),
+        (r"'café\\uD83D\\uDE00'.unescape('json')", "café😀"),
+        (r"""'\\"1<2\\"'.unescape('json')""", '"1<2"'),
+        (r"'café \\'.escape('json').unescape('json')", "café \\"),
+    ],
+)
+def test_string_escape_expressions(parser, expression, expected):
+    assert parser.parse(expression).evaluate(
+        FHIRPathCollection(), FHIRPathEnvironment()
+    ) == [expected]
 
 
 def test_parser_preserves_long_suffix_in_string_representation(parser):

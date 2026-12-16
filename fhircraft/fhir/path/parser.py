@@ -592,6 +592,10 @@ class FHIRPathParser:
             p[0] = strings.Encode(*p[3])
         elif check(p, "decode", nargs=1):
             p[0] = strings.Decode(*p[3])
+        elif check(p, "escape", nargs=1):
+            p[0] = strings.Escape(*p[3])
+        elif check(p, "unescape", nargs=1):
+            p[0] = strings.Unescape(*p[3])
         # -------------------------------------------------------------------------------
         # Math
         # -------------------------------------------------------------------------------
