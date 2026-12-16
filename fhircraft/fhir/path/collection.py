@@ -132,7 +132,7 @@ class FHIRPathCollection(list[Any]):
         if not self._items:
             return None
         if len(self._items) > 1:
-            raise ValueError("Collection contains more than one item")
+            raise FHIRPathEvaluationError("Collection contains more than one item")
         return self[0]
 
     @property

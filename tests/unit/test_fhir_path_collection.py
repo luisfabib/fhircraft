@@ -381,5 +381,5 @@ def test_single__returns_single_item(patient):
 def test_single__raises_for_multiple_items(patient):
     patient.telecom = ["a", "b"]
     result = select(patient, "telecom")
-    with pytest.raises(ValueError):
+    with pytest.raises(FHIRPathEvaluationError):
         result.single()
