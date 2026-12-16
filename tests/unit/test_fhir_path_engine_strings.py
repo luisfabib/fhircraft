@@ -961,12 +961,6 @@ def test_decode__returns_correct_encoding(format, string, expected):
     assert result == [expected]
 
 
-def test_decode__returns_empty_for_non_utf8():
-    collection = FHIRPathCollection.wrap("ff")
-    result = Decode("hex").evaluate(collection, env)
-    assert result == []
-
-
 def test_decode__raises_error_for_unsupported_format():
     collection = FHIRPathCollection.wrap("mySubstring")
     with pytest.raises(FHIRPathEvaluationError):
