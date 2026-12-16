@@ -5980,6 +5980,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        scoped_context_collection
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10454,6 +10465,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         with_context
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        scoped_context_collection
       </span>
     </span>
   </a>
@@ -40584,6 +40606,14 @@ but still return the input to the trace function unchanged.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;scoped_context_collection&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection&lt;/code&gt;)" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection">scoped_context_collection</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Return the <code>$this</code> variable (the input of the evaluation entrypoint) as a collection.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;context_collection&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection&lt;/code&gt;)" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment.context_collection">context_collection</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -40849,6 +40879,27 @@ but still return the input to the trace function unchanged.</p>
 of the arguments of a scoped function. If <code>index</code> is <code>None</code>, <code>$index</code> is
 left undefined (as for functions that do not iterate over their input).
 Does not mutate self.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">scoped_context_collection</span>
+
+
+<a href="#fhircraft.fhir.path.environment.FHIRPathEnvironment.scoped_context_collection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">scoped_context_collection</span><span class="p">(</span><span class="n">default</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the <code>$this</code> variable (the input of the evaluation entrypoint) as a collection.
+Falls back to <code>default</code> if the engine entrypoint did not set <code>$this</code>.</p>
 
 
     </div>
