@@ -257,6 +257,9 @@ class Take(FHIRPathFunction):
             FHIRPathCollection): The output collection.
         """
         num = self._evaluate_argument(self.num, collection, environment).single()
+        # Return empty collection if num evaluates to empty collection.
+        if num is None:
+            return FHIRPathCollection()
         num = self.validate_parameter(num, (System.Integer,)).to_python()
 
         if num <= 0:
