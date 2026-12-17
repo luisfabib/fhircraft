@@ -315,6 +315,16 @@ def test_parsed_skip_returns_original_if_num_is_zero_or_less(num):
     assert result == [3, 1, 2]
 
 
+@pytest.mark.parametrize(
+    "source",
+    ["(0 | 1 | 2).skip({})", "{}.skip({})", "{}.skip(2)"],
+)
+def test_parsed_skip_returns_empty_for_empty_argument_or_input(source):
+    from fhircraft.fhir.path import parse_fhirpath
+
+    assert parse_fhirpath(source).evaluate(FHIRPathCollection(), env) == []
+
+
 def test_skip_returns_empty_if_num_larger_than_list():
     collection = [
         FHIRPathCollectionItem(value="item1"),
