@@ -290,6 +290,7 @@ parser_test_cases = (
     ("parent.unescape('html')", Invocation(Element("parent"), Unescape("html"))),
     ("parent.join(',')", Invocation(Element("parent"), Join(Literal(",")))),
     ("parent.split(',')", Invocation(Element("parent"), Split(Literal(",")))),
+    ("parent.trim()", Invocation(Element("parent"), Trim())),
     ("left & right ", Concatenation(Element("left"), Element("right"))),
     # ----------------------------------
     # Math functions
