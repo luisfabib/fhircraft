@@ -596,6 +596,10 @@ class FHIRPathParser:
             p[0] = strings.Escape(*p[3])
         elif check(p, "unescape", nargs=1):
             p[0] = strings.Unescape(*p[3])
+        elif check(p, "join", nargs=1):
+            p[0] = strings.Join(*p[3])
+        elif check(p, "split", nargs=1):
+            p[0] = strings.Split(*p[3])
         # -------------------------------------------------------------------------------
         # Math
         # -------------------------------------------------------------------------------
