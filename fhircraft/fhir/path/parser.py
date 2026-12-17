@@ -476,10 +476,6 @@ class FHIRPathParser:
             p[0] = additional.GetValue()
         elif check(p, "htmlChecks", nargs=0):
             p[0] = additional.HtmlChecks()
-        elif check(p, "lowBoundary", nargs=0):
-            p[0] = additional.LowBoundary()
-        elif check(p, "highBoundary", nargs=0):
-            p[0] = additional.HighBoundary()
         elif check(p, "elementDefinition", nargs=0):
             p[0] = additional.ElementDefinition()
         elif check(p, "slice", nargs=2):
@@ -648,6 +644,10 @@ class FHIRPathParser:
             p[0] = utility.Today()
         elif check(p, "defineVariable", nargs=[1, 2]):
             p[0] = utility.DefineVariable(*p[3])
+        elif check(p, "lowBoundary", nargs=0):
+            p[0] = utility.LowBoundary()
+        elif check(p, "highBoundary", nargs=0):
+            p[0] = utility.HighBoundary()
         # -------------------------------------------------------------------------------
         # Aggregation functions
         # -------------------------------------------------------------------------------
