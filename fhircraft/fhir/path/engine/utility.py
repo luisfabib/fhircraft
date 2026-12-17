@@ -162,9 +162,15 @@ class DefineVariable(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The input collection, unchanged.
         """
+        # ----------------------------------------------------------
+        # Unsure about whether this is needed or a bug in the official FHIRPath test suite
+        local_environment = environment.copy()
+        if collection:
+            local_environment.delete_environmental(r"%context")
+        # ----------------------------------------------------------
         if self.projection:
             projection = self._evaluate_argument(
-                self.projection, collection, environment
+                self.projection, collection, local_environment
             )
         else:
             projection = collection
