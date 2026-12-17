@@ -646,6 +646,8 @@ class FHIRPathParser:
             p[0] = utility.TimeOfDay()
         elif check(p, "today", nargs=0):
             p[0] = utility.Today()
+        elif check(p, "defineVariable", nargs=[1, 2]):
+            p[0] = utility.DefineVariable(*p[3])
         # -------------------------------------------------------------------------------
         # Aggregation functions
         # -------------------------------------------------------------------------------

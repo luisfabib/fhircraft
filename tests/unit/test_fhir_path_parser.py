@@ -330,6 +330,7 @@ parser_test_cases = (
     ("now()", Now()),
     ("timeOfDay()", TimeOfDay()),
     ("today()", Today()),
+    ("defineVariable('varName', 'B')", DefineVariable("varName", Literal("B"))),
     # ----------------------------------
     # Additional functions
     # ----------------------------------

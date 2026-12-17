@@ -1,16 +1,10 @@
 """The utility module contains the object representations of the utility FHIRPath functions."""
 
-__all__ = [
-    "Trace",
-    "Now",
-    "TimeOfDay",
-    "Today",
-]
-
 import datetime
 import logging
 from typing import Optional
 
+from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -28,6 +22,14 @@ logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger("FHIRPath")
+
+__all__ = [
+    "Trace",
+    "Now",
+    "TimeOfDay",
+    "Today",
+    "DefineVariable",
+]
 
 
 class Trace(FHIRPathFunction):
@@ -130,3 +132,53 @@ class Today(FHIRPathFunction):
         return FHIRPathCollection(
             [FHIRPathCollectionItem(Date(value_date=datetime.datetime.now().date()))]
         )
+
+
+class DefineVariable(FHIRPathFunction):
+    """
+    A representation of the FHIRPath [`defineVariable()`](http://hl7.org/fhirpath/N1/#defineVariable) function.
+    """
+
+    def __init__(
+        self,
+        name: str | FHIRPathNode,
+        projection: FHIRPathNode | FHIRPathCollection | None = None,
+    ):
+        if isinstance(name, str):
+            name = Literal(name)
+        if not isinstance(name, FHIRPathNode):
+            raise FHIRPathException(
+                "defineVariable() `name` argument must be a string literal or a valid FHIRPath."
+            )
+        self.name = name
+        self.projection = projection
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Defines a variable in the FHIRPath environment.
+
+        Returns:
+            FHIRPathCollection: The input collection, unchanged.
+        """
+        if self.projection:
+            projection = self._evaluate_argument(
+                self.projection, collection, environment
+            )
+        else:
+            projection = collection
+        # Evaluate the name argument
+        name = self._evaluate_argument(self.name, collection, environment).single()
+        # If the name evaluates empty is empty, return an empty collection
+        if name is None:
+            return FHIRPathCollection()
+        # Validate that the name is a string and convert it to a Python string.
+        name = self.validate_parameter(name, (System.String,)).to_python()
+
+        if environment.get(f"%{name}", None):
+            raise FHIRPathEvaluationError(
+                f"Variable %{name} is already defined in the environment."
+            )
+        environment.set_environmental(f"%{name}", [item for item in projection])
+        return collection
