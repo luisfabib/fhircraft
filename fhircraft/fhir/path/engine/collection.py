@@ -45,6 +45,10 @@ class Union(FHIRPathOperator):
         left, right = self._evaluate_left_and_right(
             collection, environment, singleton=False
         )
+        if left is None:
+            return FHIRPathCollection.wrap(right)
+        if right is None:
+            return FHIRPathCollection.wrap(left)
         return UnionFunction(FHIRPathCollection.wrap(right)).evaluate(
             FHIRPathCollection.wrap(left), environment
         )
