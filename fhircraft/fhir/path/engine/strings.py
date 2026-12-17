@@ -43,6 +43,8 @@ __all__ = [
     "Encode",
     "Escape",
     "Unescape",
+    "Split",
+    "Join",
 ]
 
 
@@ -1009,14 +1011,12 @@ class Escape(StringManipulationFunction):
         # Get string
         string = self._validate_as_singleton(collection)
         string = self.validate_parameter(string, (System.String,)).to_python()
-        # Get suffix value
+        # Get target value
         target = self._evaluate_argument(self.target, collection, environment).single()
         # If the target is empty, return an empty collection
         if target is None:
             return FHIRPathCollection()
         target = self.validate_parameter(target, (System.String,)).to_python()
-        if target is None:
-            return FHIRPathCollection()
 
         # Escape string based on target system
         if target == "html":
@@ -1074,14 +1074,12 @@ class Unescape(StringManipulationFunction):
         # Get string
         string = self._validate_as_singleton(collection)
         string = self.validate_parameter(string, (System.String,)).to_python()
-        # Get suffix value
+        # Get target value
         target = self._evaluate_argument(self.target, collection, environment).single()
         # If the target is empty, return an empty collection
         if target is None:
             return FHIRPathCollection()
         target = self.validate_parameter(target, (System.String,)).to_python()
-        if target is None:
-            return FHIRPathCollection()
 
         # Unescape string based on target system
         if target == "html":
@@ -1099,6 +1097,109 @@ class Unescape(StringManipulationFunction):
             )
 
         return FHIRPathCollection.wrap(unescaped_string)
+
+
+class Join(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`join()`](https://hl7.org/fhirpath/N1/#join-string-string) function.
+
+    Attributes:
+        separator (str | FHIRPathNode): The separator string used to join the collection items, defaults to an empty string.
+    """
+
+    def __init__(self, separator: str | FHIRPathNode = ""):
+        if isinstance(separator, str):
+            separator = Literal(separator)
+        if not isinstance(separator, FHIRPathNode):
+            raise FHIRPathException(
+                "join() `separator` argument must be a string literal or a valid FHIRPath."
+            )
+        self.separator = separator
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the joined string for the given collection using the specified separator.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get separator value
+        separator = self._evaluate_argument(
+            self.separator, collection, environment
+        ).single()
+        # If the separator is empty, return an empty collection
+        if separator is None:
+            return FHIRPathCollection()
+        separator = self.validate_parameter(separator, (System.String,)).to_python()
+        # Join all items in the collection using the separator
+        return FHIRPathCollection.wrap(
+            separator.join(
+                [
+                    self.validate_parameter(item, (System.String,)).to_python()
+                    for item in collection
+                ]
+            )
+        )
+
+
+class Split(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`split()`](https://hl7.org/fhirpath/N1/#split-string-string) function.
+
+    Attributes:
+        separator (str | FHIRPathNode): The separator string used to split the input string.
+    """
+
+    def __init__(self, separator: str | FHIRPathNode):
+        if isinstance(separator, str):
+            separator = Literal(separator)
+        if not isinstance(separator, FHIRPathNode):
+            raise FHIRPathException(
+                "split() `separator` argument must be a string literal or a valid FHIRPath."
+            )
+        self.separator = separator
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the split strings for the given input string using the specified separator.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathEvaluationError: If the target system is not supported.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Get separator value
+        separator = self._evaluate_argument(
+            self.separator, collection, environment
+        ).single()
+        # If the separator is empty, return an empty collection
+        if separator is None:
+            return FHIRPathCollection()
+        separator = self.validate_parameter(separator, (System.String,)).to_python()
+        # Split the string using the separator and wrap the result in a FHIRPathCollection
+        return FHIRPathCollection.wrap(string.split(separator))
 
 
 class Concatenation(FHIRPathNode):

@@ -288,6 +288,8 @@ parser_test_cases = (
     ("parent.decode('hex')", Invocation(Element("parent"), Decode("hex"))),
     ("parent.escape('html')", Invocation(Element("parent"), Escape("html"))),
     ("parent.unescape('html')", Invocation(Element("parent"), Unescape("html"))),
+    ("parent.join(',')", Invocation(Element("parent"), Join(Literal(",")))),
+    ("parent.split(',')", Invocation(Element("parent"), Split(Literal(",")))),
     ("left & right ", Concatenation(Element("left"), Element("right"))),
     # ----------------------------------
     # Math functions

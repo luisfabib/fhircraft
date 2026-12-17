@@ -1051,3 +1051,85 @@ def test_unescape__raises_error_for_unsupported_format():
 def test_unescape__string_representation():
     expression = Unescape("html")
     assert str(expression) == "unescape('html')"
+
+
+# -------------
+# Split
+# -------------
+
+
+def test_split__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Split(Literal(",")).evaluate(collection, env)
+    assert result == []
+
+
+def test_split__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Split(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "separator, string, expected",
+    [
+        (",", "A,B,C", ["A", "B", "C"]),
+        (",", "ABC", ["ABC"]),
+        (",", "A,,C", ["A", "", "C"]),
+        ("-", "2024-06-15", ["2024", "06", "15"]),
+        (" ", "hello world", ["hello", "world"]),
+    ],
+)
+def test_split__returns_correct_split(separator, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Split(Literal(separator)).evaluate(collection, env)
+    assert result == expected
+
+
+def test_split__string_representation():
+    expression = Split(Literal(","))
+    assert str(expression) == "split(',')"
+
+
+# -------------
+# Join
+# -------------
+
+
+def test_join__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Join(Literal(",")).evaluate(collection, env)
+    assert result == []
+
+
+def test_join__returns_empty_if_parameter_is_empty():
+    collection = FHIRPathCollection.wrap("mySubstring")
+    result = Join(EmptyCollection()).evaluate(collection, env)
+    assert result == []
+
+
+def test_join__defaults_to_empty_separator():
+    collection = FHIRPathCollection.wrap(["A", "B", "C"])
+    result = Join().evaluate(collection, env)
+    assert result == ["ABC"]
+
+
+@pytest.mark.parametrize(
+    "separator, string, expected",
+    [
+        (",", ["A", "B", "C"], "A,B,C"),
+        (",", ["ABC"], "ABC"),
+        (",", ["A", "", "C"], "A,,C"),
+        ("-", ["2024", "06", "15"], "2024-06-15"),
+        (" ", ["hello", "world"], "hello world"),
+    ],
+)
+def test_join__returns_correct_join(separator, string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Join(Literal(separator)).evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_join__string_representation():
+    expression = Join(Literal(","))
+    assert str(expression) == "join(',')"
