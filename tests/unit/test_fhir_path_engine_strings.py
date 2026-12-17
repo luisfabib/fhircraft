@@ -1133,3 +1133,35 @@ def test_join__returns_correct_join(separator, string, expected):
 def test_join__string_representation():
     expression = Join(Literal(","))
     assert str(expression) == "join(',')"
+
+
+# -------------
+# Trim
+# -------------
+
+
+def test_trim__returns_empty_if_empty():
+    collection = FHIRPathCollection()
+    result = Trim().evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "string, expected",
+    [
+        ("  mySubstring  ", "mySubstring"),
+        ("\tmySubstring\t", "mySubstring"),
+        ("\nmySubstring\n", "mySubstring"),
+        ("\rmySubstring\n", "mySubstring"),
+        ("\n mySubstring\t\r", "mySubstring"),
+    ],
+)
+def test_trim__returns_correct_trimmed_string(string, expected):
+    collection = FHIRPathCollection.wrap(string)
+    result = Trim().evaluate(collection, env)
+    assert result == [expected]
+
+
+def test_trim__string_representation():
+    expression = Trim()
+    assert str(expression) == "trim()"
