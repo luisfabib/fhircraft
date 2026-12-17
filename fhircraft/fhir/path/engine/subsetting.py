@@ -218,13 +218,13 @@ class Skip(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        if not isinstance(
-            num := self._evaluate_argument(self.num, collection, environment).single(),
-            int,
-        ):
-            raise FHIRPathException(
-                "Skip() argument must evaluate to an integer number."
-            )
+        # Evaluate the argument to determine the number of items to skip
+        num = self._evaluate_argument(self.num, collection, environment).single()
+        # Return empty collection if num evaluates to empty collection.
+        if num is None:
+            return FHIRPathCollection()
+        # Validate that num is an integer and convert it to a Python int.
+        num = self.validate_parameter(num, (System.Integer,)).to_python()
         if num <= 0:
             return FHIRPathCollection(collection)
         return FHIRPathCollection(collection._items[num:])
