@@ -1,10 +1,16 @@
 """The utility module contains the object representations of the utility FHIRPath functions."""
 
+from abc import ABC
+from typing import Literal as TypingLiteral
+from calendar import monthrange
 import datetime
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal as PythonDecimal, getcontext
+from dataclasses import dataclass, fields
 import logging
-from typing import Optional
+import math
+from typing import NamedTuple, Optional, Callable
 
-from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -13,7 +19,6 @@ from fhircraft.fhir.path.engine.core import (
     Literal,
 )
 from fhircraft.fhir.path.engine.filtering import Select
-from fhircraft.fhir.path.engine.literals import Date, DateTime, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 import fhircraft.fhir.path.engine.literals as System
@@ -29,7 +34,49 @@ __all__ = [
     "TimeOfDay",
     "Today",
     "DefineVariable",
+    "LowBoundary",
+    "HighBoundary",
 ]
+
+
+def _last_day_of_month(filled: dict[str, int]) -> int:
+    return monthrange(filled["year"], filled["month"])[1]
+
+
+Direction = TypingLiteral["low", "high"]
+
+
+class _Component(NamedTuple):
+    """A temporal component (month, day, hour, ...) that may be missing."""
+
+    attr: str
+    digits: int  # cumulative digits needed for this component to be "in precision"
+    low: int
+    high: int | Callable[[dict[str, int]], int]  # callable if it depends on other parts
+
+    def default(self, direction: Direction, filled: dict[str, int]) -> int:
+        bound = self.low if direction == "low" else self.high
+        return bound(filled) if callable(bound) else bound
+
+
+class _SecondSpec(NamedTuple):
+    int_digits: int  # cumulative digits up to whole seconds
+    frac_digits: int  # cumulative digits up to fractional seconds
+
+
+@dataclass(frozen=True)
+class _TemporalSpec:
+    full_digits: int  # maximum precision supported by the type
+    base_attr: str  # always-present, most significant component
+    base_digits: int
+    components: tuple[_Component, ...] = ()
+    seconds: _SecondSpec | None = None
+
+
+_DATE_COMPONENTS = (
+    _Component("month", 6, 1, 12),
+    _Component("day", 8, 1, _last_day_of_month),
+)
 
 
 class Trace(FHIRPathFunction):
@@ -92,7 +139,7 @@ class Now(FHIRPathFunction):
         """
         now = datetime.datetime.now(tz=datetime.timezone.utc)
         return FHIRPathCollection(
-            [FHIRPathCollectionItem(DateTime(value_datetime=now))]
+            [FHIRPathCollectionItem(System.DateTime(value_datetime=now))]
         )
 
 
@@ -111,7 +158,11 @@ class TimeOfDay(FHIRPathFunction):
             Time: The current time.
         """
         return FHIRPathCollection(
-            [FHIRPathCollectionItem(Time(value_time=datetime.datetime.now().time()))]
+            [
+                FHIRPathCollectionItem(
+                    System.Time(value_time=datetime.datetime.now().time())
+                )
+            ]
         )
 
 
@@ -130,7 +181,11 @@ class Today(FHIRPathFunction):
             Date: The current date.
         """
         return FHIRPathCollection(
-            [FHIRPathCollectionItem(Date(value_date=datetime.datetime.now().date()))]
+            [
+                FHIRPathCollectionItem(
+                    System.Date(value_date=datetime.datetime.now().date())
+                )
+            ]
         )
 
 
@@ -188,3 +243,259 @@ class DefineVariable(FHIRPathFunction):
             )
         environment.set_environmental(f"%{name}", [item for item in projection])
         return collection
+
+
+class BoundaryFunction(FHIRPathFunction, ABC):
+    """Abstract base class for boundary functions in FHIRPath."""
+
+    _SPECS = {
+        System.Date: _TemporalSpec(
+            full_digits=8,
+            base_attr="year",
+            base_digits=4,
+            components=_DATE_COMPONENTS,
+        ),
+        System.DateTime: _TemporalSpec(
+            full_digits=17,
+            base_attr="year",
+            base_digits=4,
+            components=_DATE_COMPONENTS
+            + (
+                _Component("hour", 10, 0, 23),
+                _Component("minute", 12, 0, 59),
+            ),
+            seconds=_SecondSpec(int_digits=14, frac_digits=17),
+        ),
+        System.Time: _TemporalSpec(
+            full_digits=9,
+            base_attr="hour",
+            base_digits=2,
+            components=(_Component("minute", 4, 0, 59),),
+            seconds=_SecondSpec(int_digits=6, frac_digits=9),
+        ),
+    }
+
+    def __init__(self, precision: int | FHIRPathNode | None = None):
+        if precision is not None:
+            if isinstance(precision, int):
+                precision = Literal(precision)
+            else:
+                raise FHIRPathException(
+                    "LowBoundary() `precision` argument must be an integer, FHIRPath, or None."
+                )
+        self.precision = precision
+
+    # ------------------------------------------------------------------
+    # Decimals
+    # ------------------------------------------------------------------
+    def _get_decimal_boundary(self, value, precision: int, direction: Direction):
+        # Precision beyond what the decimal context supports -> empty collection
+        if precision > getcontext().prec:
+            return FHIRPathCollection()
+
+        number = PythonDecimal(str(value.to_python()))
+        exponent = number.as_tuple().exponent
+        if not isinstance(exponent, int):
+            raise FHIRPathEvaluationError(
+                f"Invalid exponent type for {direction} boundary evaluation. "
+                f"Exponent must be an integer, got {type(exponent).__name__}"
+            )
+
+        # The value represents the interval [value - half_unit, value + half_unit]
+        half_unit = PythonDecimal(1).scaleb(exponent) / 2
+        boundary = number + half_unit if direction == "high" else number - half_unit
+
+        rounding = ROUND_CEILING if direction == "high" else ROUND_FLOOR
+        boundary = boundary.quantize(
+            PythonDecimal(1).scaleb(-precision), rounding=rounding
+        )
+        return float(boundary)
+
+    # ------------------------------------------------------------------
+    # Date / DateTime / Time
+    # ------------------------------------------------------------------
+    def _get_datetime_boundary(self, value, precision: int, direction: Direction):
+        spec = self._SPECS[type(value)]
+
+        if precision > spec.full_digits:
+            return FHIRPathCollection()
+        if precision < spec.base_digits:
+            raise FHIRPathEvaluationError(
+                f"precision {precision} is below the smallest component "
+                f"({spec.base_attr}) of a {type(value).__name__}"
+            )
+
+        # Start from a copy so other fields (e.g. timezone shift) are preserved
+        result = {f.name: getattr(value, f.name) for f in fields(value)}
+        filled = {spec.base_attr: getattr(value, spec.base_attr)}
+
+        for comp in spec.components:
+            if comp.digits > precision:
+                result[comp.attr] = None  # beyond requested precision: dropped
+                continue
+            part = getattr(value, comp.attr)
+            if part is None:
+                part = comp.default(direction, filled)
+            result[comp.attr] = part
+            filled[comp.attr] = part
+
+        if spec.seconds is not None:
+            result["second"] = self._get_second_boundary(
+                value.second, precision, direction, spec.seconds
+            )
+
+        return type(value)(**result)
+
+    @staticmethod
+    def _get_second_boundary(
+        second, precision: int, direction: Direction, spec: _SecondSpec
+    ):
+        int_digits, frac_digits = spec
+
+        if precision < int_digits:
+            return None  # seconds are beyond requested precision
+
+        if second is None:
+            if direction == "low":
+                return 0.0
+            return 59.999 if precision >= frac_digits else 59
+
+        if precision < frac_digits:
+            # Fractional part is beyond precision: shed it toward the boundary
+            return math.floor(second) if direction == "low" else math.ceil(second)
+
+        if direction == "high" and precision == frac_digits:
+            return BoundaryFunction._pad_fraction_with_nines(second, precision, spec)
+        return second
+
+    @staticmethod
+    def _pad_fraction_with_nines(second, precision: int, spec: _SecondSpec):
+        """Fill the unspecified fractional digits of `second` with 9s."""
+        int_digits, frac_digits = spec
+        max_decimals = frac_digits - int_digits
+
+        seconds = PythonDecimal(str(second))
+        if abs(int(seconds.as_tuple().exponent)) >= max_decimals:
+            return second  # already has all fractional digits
+
+        ten = PythonDecimal(10)
+        padding = ten ** -(frac_digits - precision) - ten**-max_decimals
+        return float(seconds + padding)
+
+
+class LowBoundary(BoundaryFunction):
+    """
+    A representation of the FHIRPath [`lowBoundary()`](https://hl7.org/fhirpath/STU3/en/#lowboundaryprecision-integer-decimal--date--datetime--time) function.
+    """
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the low boundary of a quantity or range based on precision.
+        For date/time values, returns the earliest possible moment.
+        For decimal values, returns the lowest value within precision range.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+        """
+        # Return an empty collection if the input collection is empty
+        if not collection:
+            return FHIRPathCollection()
+        # Validate input collection as singleton
+        value = self._validate_as_singleton(collection)
+        # Validate the parameter type against allowed FHIR types
+        value = self.validate_parameter(
+            value, (System.Decimal, System.Date, System.DateTime, System.Time)
+        )
+        # Evaluate and validate the precision argument if provided
+        if self.precision is not None:
+            precision = self._evaluate_argument(
+                self.precision, collection, environment
+            ).single()
+            precision = self.validate_parameter(
+                precision, (System.Integer,)
+            ).to_python()
+        else:
+            if isinstance(value, System.Decimal):
+                precision = 8
+            elif isinstance(value, System.Date):
+                precision = 4
+            elif isinstance(value, System.DateTime):
+                precision = 17
+            elif isinstance(value, System.Time):
+                precision = 9
+            else:
+                raise FHIRPathEvaluationError(
+                    "Unsupported value type for low boundary evaluation."
+                )
+
+        if isinstance(value, System.Decimal):
+            boundary = self._get_decimal_boundary(value, precision, direction="low")
+        else:
+            boundary = self._get_datetime_boundary(value, precision, direction="low")
+
+        return FHIRPathCollection.wrap(boundary)
+
+
+class HighBoundary(BoundaryFunction):
+    """
+    A representation of the FHIRPath [`highBoundary()`](https://hl7.org/fhirpath/STU3/en/#highboundaryprecision-integer-decimal--date--datetime--time) function.
+    """
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the high boundary of a quantity or range based on precision.
+        For date/time values, returns the latest possible moment.
+        For decimal values, returns the highest value within precision range.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+        """
+        # Return an empty collection if the input collection is empty
+        if not collection:
+            return FHIRPathCollection()
+        # Validate input collection as singleton
+        value = self._validate_as_singleton(collection)
+        # Validate the parameter type against allowed FHIR types
+        value = self.validate_parameter(
+            value, (System.Decimal, System.Date, System.DateTime, System.Time)
+        )
+        # Evaluate and validate the precision argument if provided
+        if self.precision is not None:
+            precision = self._evaluate_argument(
+                self.precision, collection, environment
+            ).single()
+            precision = self.validate_parameter(
+                precision, (System.Integer,)
+            ).to_python()
+        else:
+            if isinstance(value, System.Decimal):
+                precision = 8
+            elif isinstance(value, System.Date):
+                precision = 4
+            elif isinstance(value, System.DateTime):
+                precision = 17
+            elif isinstance(value, System.Time):
+                precision = 9
+            else:
+                raise FHIRPathEvaluationError(
+                    "Unsupported value type for high boundary evaluation."
+                )
+
+        if isinstance(value, System.Decimal):
+            boundary = self._get_decimal_boundary(value, precision, direction="high")
+        else:
+            boundary = self._get_datetime_boundary(value, precision, direction="high")
+
+        return FHIRPathCollection.wrap(boundary)

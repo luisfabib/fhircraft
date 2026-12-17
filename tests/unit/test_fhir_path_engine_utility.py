@@ -1,5 +1,12 @@
+import pytest
+
 from fhircraft.fhir.path.collection import FHIRPathCollection
-from fhircraft.fhir.path.engine.core import Element, FHIRPathCollectionItem, Literal
+from fhircraft.fhir.path.engine.core import (
+    Element,
+    EmptyCollection,
+    FHIRPathCollectionItem,
+    Literal,
+)
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.engine.literals import Date, Time, DateTime
@@ -123,3 +130,193 @@ def test_definevariable__creates_variable_with_projection():
 def test_definevariable__string_representation():
     expression = DefineVariable("varName")
     assert str(expression) == "defineVariable('varName')"
+
+
+# -------------
+# LowBoundary
+# -------------
+
+
+def test_lowboundary__returns_empty_for_empty_collection():
+    collection = []
+    result = LowBoundary().evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        (1.587, None, 1.58650000),
+        (1.587, 6, 1.586500),
+        (1.587, 2, 1.58),
+        (1.587, 0, 1),
+        (-1.587, None, -1.58750000),
+        (-1.587, 6, -1.587500),
+        (-1.587, 2, -1.59),
+        (-1.587, 0, -2),
+    ],
+)
+def test_lowboundary__returns_correct_decimal_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(value)
+    if precision is None:
+        result = LowBoundary().evaluate(collection, env)
+    else:
+        result = LowBoundary(precision).evaluate(collection, env)
+    assert result[0] == expected
+
+
+def test_lowboundary__returns_empty_collection_for_excessive_decimal_precision():
+    collection = FHIRPathCollection.wrap(1.587)
+    result = LowBoundary(50).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        ("@2014", None, "@2014-01-01T00:00:00.000"),
+        ("@2014", 6, "@2014-01"),
+        ("@2014-03", None, "@2014-03-01T00:00:00.000"),
+        ("@2014-03-15", None, "@2014-03-15T00:00:00.000"),
+        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.000"),
+        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789"),
+    ],
+)
+def test_lowboundary__returns_correct_datetime_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(DateTime(value))
+    if precision is None:
+        result = LowBoundary().evaluate(collection, env)
+    else:
+        result = LowBoundary(precision).evaluate(collection, env)
+    assert result[0] == DateTime(expected)
+
+
+def test_lowboundary__returns_empty_collection_for_excessive_datetime_precision():
+    collection = FHIRPathCollection.wrap(DateTime("@2014-03-15T12:34:56"))
+    result = LowBoundary(20).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        ("@T12:34", None, "@T12:34:00.000"),
+        ("@T12:34:56", None, "@T12:34:56.000"),
+        ("@T12:34:56.789", None, "@T12:34:56.789"),
+    ],
+)
+def test_lowboundary__returns_correct_time_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(Time(value))
+    if precision is None:
+        result = LowBoundary().evaluate(collection, env)
+    else:
+        result = LowBoundary(precision).evaluate(collection, env)
+    assert result[0] == Time(expected)
+
+
+def test_lowboundary__returns_empty_collection_for_excessive_time_precision():
+    collection = FHIRPathCollection.wrap(Time("@T12:34:56"))
+    result = LowBoundary(20).evaluate(collection, env)
+    assert result == []
+
+
+def test_lowboundary__string_representation():
+    expression = LowBoundary()
+    assert str(expression) == "lowBoundary()"
+    expression_with_precision = LowBoundary(2)
+    assert str(expression_with_precision) == "lowBoundary(2)"
+
+
+# -------------
+# HighBoundary
+# -------------
+
+
+def test_highboundary__returns_empty_for_empty_collection():
+    collection = []
+    result = HighBoundary().evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        (1.587, None, 1.58750000),
+        (1.587, 6, 1.587500),
+        (1.587, 2, 1.59),
+        (1.587, 0, 2),
+        (-1.587, None, -1.58650000),
+        (-1.587, 6, -1.586500),
+        (-1.587, 2, -1.58),
+        (-1.587, 0, -1),
+    ],
+)
+def test_highboundary__returns_correct_decimal_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(value)
+    if precision is None:
+        result = HighBoundary().evaluate(collection, env)
+    else:
+        result = HighBoundary(precision).evaluate(collection, env)
+    assert result[0] == expected
+
+
+def test_highboundary__returns_empty_collection_for_excessive_decimal_precision():
+    collection = FHIRPathCollection.wrap(1.587)
+    result = HighBoundary(50).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        ("@2014", None, "@2014-12-31T23:59:59.999"),
+        ("@2014", 6, "@2014-12"),
+        ("@2014-03", None, "@2014-03-31T23:59:59.999"),
+        ("@2014-03-15", None, "@2014-03-15T23:59:59.999"),
+        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.999"),
+        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789"),
+    ],
+)
+def test_highboundary__returns_correct_datetime_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(DateTime(value))
+    if precision is None:
+        result = HighBoundary().evaluate(collection, env)
+    else:
+        result = HighBoundary(precision).evaluate(collection, env)
+    assert result[0] == DateTime(expected)
+
+
+def test_highboundary__returns_empty_collection_for_excessive_datetime_precision():
+    collection = FHIRPathCollection.wrap(DateTime("@2014-03-15T12:34:56"))
+    result = HighBoundary(20).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value,precision,expected",
+    [
+        ("@T12:34", None, "@T12:34:59.999"),
+        ("@T12:34:56", None, "@T12:34:56.999"),
+        ("@T12:34:56.789", None, "@T12:34:56.789"),
+    ],
+)
+def test_highboundary__returns_correct_time_boundary(value, precision, expected):
+    collection = FHIRPathCollection.wrap(Time(value))
+    if precision is None:
+        result = HighBoundary().evaluate(collection, env)
+    else:
+        result = HighBoundary(precision).evaluate(collection, env)
+    assert result[0] == Time(expected)
+
+
+def test_highboundary__returns_empty_collection_for_excessive_time_precision():
+    collection = FHIRPathCollection.wrap(Time("@T12:34:56"))
+    result = HighBoundary(20).evaluate(collection, env)
+    assert result == []
+
+
+def test_highboundary__string_representation():
+    expression = HighBoundary()
+    assert str(expression) == "highBoundary()"
+    expression_with_precision = HighBoundary(2)
+    assert str(expression_with_precision) == "highBoundary(2)"

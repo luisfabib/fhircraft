@@ -363,6 +363,26 @@ class FHIRPathFunction(FHIRPathNode, ABC):
     `environment.with_context(...)`.
     """
 
+    def _validate_as_singleton(self, collection: FHIRPathCollection) -> str:
+        """
+        Validates the input collection of a FHIRPath string manipulation function.
+
+        Args:
+            collection (FHIRPathCollection): Collection to be validated.
+
+        Returns:
+            str: The validated string from the collection.
+
+        Raises:
+            FHIRPathException: If input collection has more than one item.
+            FHIRPathException: If the item in the input collection is not a string.
+        """
+        if len(collection) > 1:
+            raise FHIRPathException(
+                f"FHIRPath function {self.__str__()} expected a single-item collection, instead got a {len(collection)}-items collection."
+            )
+        return collection[0]
+
     @staticmethod
     def _evaluate_argument(
         argument: "FHIRPathNode | FHIRPathCollection",

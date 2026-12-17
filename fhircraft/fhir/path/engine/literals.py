@@ -599,7 +599,7 @@ class Date(FHIRPathLiteral):
     month: Optional[int]
     day: Optional[int]
 
-    def __init__(self, valuestring=None, value_date=None):
+    def __init__(self, valuestring=None, value_date=None, **kwargs):
         if valuestring:
             match = re.match(r"\@(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?", valuestring)
             if match:
@@ -616,6 +616,9 @@ class Date(FHIRPathLiteral):
             self.year = value_date.year
             self.month = value_date.month
             self.day = value_date.day
+        if kwargs:
+            for key, value in kwargs.items():
+                setattr(self, key, value)
 
     def to_date(self):
         return date(self.year, self.month or 1, self.day or 1)
@@ -679,7 +682,9 @@ class Time(FHIRPathLiteral):
     hour_shift: Optional[int]
     minute_shift: Optional[int]
 
-    def __init__(self, valuestring: str | None = None, value_time: time | None = None):
+    def __init__(
+        self, valuestring: str | None = None, value_time: time | None = None, **kwargs
+    ):
         if valuestring:
             match = re.match(
                 r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?",
@@ -720,6 +725,9 @@ class Time(FHIRPathLiteral):
                     total_minutes = int(offset.total_seconds() // 60)
                     self.hour_shift = total_minutes // 60
                     self.minute_shift = total_minutes % 60
+        if kwargs:
+            for key, value in kwargs.items():
+                setattr(self, key, value)
 
     def to_time(self):
         second_int = int(self.second) if self.second is not None else 0
@@ -811,7 +819,10 @@ class DateTime(FHIRPathLiteral):
     minute_shift: Optional[int]
 
     def __init__(
-        self, valuestring: str | None = None, value_datetime: datetime | None = None
+        self,
+        valuestring: str | None = None,
+        value_datetime: datetime | None = None,
+        **kwargs,
     ):
         if valuestring:
             match = re.match(
@@ -860,6 +871,10 @@ class DateTime(FHIRPathLiteral):
                     total_minutes = int(offset.total_seconds() // 60)
                     self.hour_shift = total_minutes // 60
                     self.minute_shift = total_minutes % 60
+        else:
+            if kwargs:
+                for key, value in kwargs.items():
+                    setattr(self, key, value)
 
     def to_datetime(self):
         second_int = int(self.second) if self.second is not None else 0
