@@ -217,7 +217,7 @@ def _literal_from_fhir_model(value: Any) -> FHIRPathLiteral:
             or system not in FHIR_QUANTITY_SYSTEMS
             or amount is None
             or isinstance(amount, bool)
-            or not isinstance(amount, (int, float))
+            or not isinstance(amount, (int, float, PythonDecimal))
         ):
             raise FHIRPathTypeError(
                 "FHIR Quantity conversion requires a value, a code, and a "

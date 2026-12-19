@@ -843,6 +843,7 @@ class TypeSpecifier(FHIRPathNode):
             from fhircraft.fhir.path.engine.literals import (
                 Date,
                 DateTime,
+                Decimal,
                 Quantity,
                 Time,
             )
@@ -857,7 +858,7 @@ class TypeSpecifier(FHIRPathNode):
                 case "Long":
                     resolved_type = int
                 case "Decimal":
-                    resolved_type = float
+                    resolved_type = Decimal
                 case "Date":
                     resolved_type = Date
                 case "DateTime":

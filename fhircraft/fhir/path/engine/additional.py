@@ -25,6 +25,7 @@ __all__ = [
 import warnings
 import re
 import sys
+from decimal import Decimal as PythonDecimal
 from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
 from pydantic import ValidationError
@@ -590,7 +591,7 @@ class LowBoundary(FHIRPathFunction):
                     result.append(FHIRPathCollectionItem.wrap(low_boundary))
                 else:
                     result.append(item)  # Return as-is for non-datetime strings
-            elif isinstance(value, (int, float)):
+            elif isinstance(value, (int, float, PythonDecimal)):
                 # Handle numeric values - determine precision and calculate boundary
                 low_boundary = self._get_numeric_low_boundary(value)
                 result.append(FHIRPathCollectionItem.wrap(low_boundary))
@@ -642,6 +643,9 @@ class LowBoundary(FHIRPathFunction):
         if isinstance(value, int):
             # Integer precision: boundary is value - 0.5
             return value
+        elif isinstance(value, PythonDecimal):
+            # The boundary lies half a unit of the least significant digit away
+            return value - PythonDecimal(5).scaleb(value.as_tuple().exponent - 1)
         elif isinstance(value, float):
             # Determine decimal places for precision
             return value - sys.float_info.epsilon
@@ -682,7 +686,7 @@ class HighBoundary(FHIRPathFunction):
                     result.append(FHIRPathCollectionItem.wrap(high_boundary))
                 else:
                     result.append(item)  # Return as-is for non-datetime strings
-            elif isinstance(value, (int, float)):
+            elif isinstance(value, (int, float, PythonDecimal)):
                 # Handle numeric values - determine precision and calculate boundary
                 high_boundary = self._get_numeric_high_boundary(value)
                 result.append(FHIRPathCollectionItem.wrap(high_boundary))
@@ -737,6 +741,8 @@ class HighBoundary(FHIRPathFunction):
         if isinstance(value, int):
             # Integer precision: boundary is value + 0.5 (exclusive)
             return value
+        elif isinstance(value, PythonDecimal):
+            return value + PythonDecimal(5).scaleb(value.as_tuple().exponent - 1)
         elif isinstance(value, float):
             # Determine decimal places for precision
             return value + sys.float_info.epsilon

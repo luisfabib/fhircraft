@@ -4,10 +4,16 @@ from collections import namedtuple
 from unittest.mock import patch
 import pytest
 
-from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathWarning
+from fhircraft.exceptions import (
+    FHIRPathIncompatibleUnitsError,
+    FHIRPathRuntimeError,
+    FHIRPathWarning,
+)
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
+import fhircraft.fhir.path.engine.literals as System
+from decimal import Decimal as PythonDecimal
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import (
@@ -1036,3 +1042,39 @@ def test_truncate__empty_input_returns_empty_collection():
 def test_truncate_string_representation():
     expression = Invocation(Element("value"), Truncate())
     assert str(expression) == "value.truncate()"
+
+
+
+@pytest.fixture
+def empty_collection():
+    return FHIRPathCollection()
+
+
+def test_addition_evaluate__decimal_operands_have_no_float_artifacts(empty_collection):
+    (result,) = Addition(
+        Literal(System.Decimal("0.1")), Literal(System.Decimal("0.2"))
+    ).evaluate(empty_collection, env)
+    assert isinstance(result, PythonDecimal)
+    assert str(result) == "0.3"
+
+
+def test_division_evaluate__decimal_operands_return_decimal(empty_collection):
+    (result,) = Division(Literal(System.Decimal("1.0")), Literal(4)).evaluate(
+        empty_collection, env
+    )
+    assert isinstance(result, PythonDecimal)
+    assert result == PythonDecimal("0.25")
+
+
+def test_div_evaluate__decimal_operand_returns_integer(empty_collection):
+    (result,) = Div(Literal(System.Decimal("7.5")), Literal(2)).evaluate(
+        empty_collection, env
+    )
+    assert result == 3 and isinstance(result, int)
+
+
+def test_multiplication_evaluate__decimal_overflow_is_rejected(empty_collection):
+    with pytest.raises(FHIRPathRuntimeError):
+        Multiplication(
+            Literal(System.Decimal("9000000000000000000000000000")), Literal(10)
+        ).evaluate(empty_collection, env)

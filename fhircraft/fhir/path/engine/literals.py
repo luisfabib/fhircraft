@@ -21,9 +21,10 @@ from abc import ABC, abstractmethod
 from calendar import monthrange
 from copy import copy
 from dataclasses import dataclass
+from decimal import Decimal as PythonDecimal, InvalidOperation
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
-from typing import Optional, Union, Any, TYPE_CHECKING
+from typing import ClassVar, Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
 from pint.errors import UndefinedUnitError
 from fhircraft.exceptions import (
@@ -113,9 +114,121 @@ class Long(int, FHIRPathLiteral):
         return int(self)
 
 
-class Decimal(float, FHIRPathLiteral):
-    def to_python(self) -> float:
-        return float(self)
+class Decimal(PythonDecimal, FHIRPathLiteral):
+    """
+    FHIRPath `Decimal`, backed by Python's arbitrary-precision `decimal.Decimal`.
+
+    Per the FHIRPath specification, implementations must support at least 28 digits
+    of precision with a step of 1e-8, so values must be finite and their magnitude
+    must stay below `MAX_ABS_VALUE` (10**28). Python `float` operands are converted
+    through their shortest string representation to avoid binary rounding artefacts.
+    """
+
+    MAX_ABS_VALUE: ClassVar[PythonDecimal] = PythonDecimal(10) ** 28
+    STEP: ClassVar[PythonDecimal] = PythonDecimal("1e-8")
+
+    def __new__(cls, value: Any = "0") -> "Decimal":
+        if isinstance(value, bool):
+            raise FHIRPathRuntimeError("A Decimal cannot be created from a boolean.")
+        try:
+            if isinstance(value, float):
+                value = repr(value)
+            instance = super().__new__(cls, value)
+        except (InvalidOperation, ValueError, TypeError) as e:
+            raise FHIRPathRuntimeError(f"Invalid value {value!r} for Decimal type") from e
+        cls._check_limits(instance)
+        return instance
+
+    @classmethod
+    def _check_limits(cls, value: PythonDecimal) -> None:
+        if not value.is_finite():
+            raise FHIRPathRuntimeError(f"Decimal value must be finite, got {value}")
+        if value.copy_abs() >= cls.MAX_ABS_VALUE:
+            raise FHIRPathRuntimeError(
+                f"Decimal value {value} exceeds the supported range (|value| < 10**28)"
+            )
+
+    @staticmethod
+    def _coerce(other: Any) -> Any:
+        if isinstance(other, float):
+            return PythonDecimal(repr(other)) if other == other and other not in (
+                float("inf"),
+                float("-inf"),
+            ) else other
+        return other
+
+    def to_python(self) -> PythonDecimal:
+        return PythonDecimal(self)
+
+    def __str__(self) -> str:
+        text = format(self, "f")
+        return text
+
+    def __repr__(self) -> str:
+        return f"Decimal('{format(self, 'f')}')"
+
+    def __eq__(self, other: object) -> bool:
+        return PythonDecimal.__eq__(self, self._coerce(other))
+
+    def __ne__(self, other: object) -> bool:
+        return not self.__eq__(other)
+
+    def __hash__(self) -> int:
+        return PythonDecimal.__hash__(self)
+
+    def __lt__(self, other):
+        return PythonDecimal.__lt__(self, self._coerce(other))
+
+    def __le__(self, other):
+        return PythonDecimal.__le__(self, self._coerce(other))
+
+    def __gt__(self, other):
+        return PythonDecimal.__gt__(self, self._coerce(other))
+
+    def __ge__(self, other):
+        return PythonDecimal.__ge__(self, self._coerce(other))
+
+
+def _wrap_decimal_operation(name: str):
+    base_method = getattr(PythonDecimal, name)
+
+    def method(self, *args):
+        result = base_method(self, *(Decimal._coerce(arg) for arg in args))
+        if result is NotImplemented:
+            return result
+        if isinstance(result, PythonDecimal):
+            return Decimal(result)
+        if isinstance(result, tuple):  # divmod
+            return tuple(Decimal(item) for item in result)
+        return result
+
+    method.__name__ = name
+    return method
+
+
+for _name in (
+    "__add__",
+    "__radd__",
+    "__sub__",
+    "__rsub__",
+    "__mul__",
+    "__rmul__",
+    "__truediv__",
+    "__rtruediv__",
+    "__floordiv__",
+    "__rfloordiv__",
+    "__mod__",
+    "__rmod__",
+    "__divmod__",
+    "__rdivmod__",
+    "__pow__",
+    "__rpow__",
+    "__neg__",
+    "__pos__",
+    "__abs__",
+):
+    setattr(Decimal, _name, _wrap_decimal_operation(_name))
+del _name
 
 
 @dataclass
@@ -193,8 +306,8 @@ class Quantity(FHIRPathLiteral):
                 value=float(str(instance.value)),
                 unit=str(instance.code or instance.unit),
             )
-        elif isinstance(instance, (int, float)):
-            return cls(value=instance, unit="")
+        elif isinstance(instance, (int, float, PythonDecimal)):
+            return cls(value=float(instance) if isinstance(instance, PythonDecimal) else instance, unit="")
         else:
             raise FHIRPathRuntimeError(
                 "Input must be a FHIRPath Quantity or FHIR Quantity type."
@@ -243,6 +356,8 @@ class Quantity(FHIRPathLiteral):
         return self.registry_unit.is_compatible_with(unit.registry_unit)
 
     def __comparison__(self, other, op) -> bool:
+        if isinstance(other, PythonDecimal):
+            other = float(other)
         if isinstance(other, Quantity):
             if not self.is_compatible_with(other):
                 raise FHIRPathIncompatibleUnitsError(
@@ -257,6 +372,8 @@ class Quantity(FHIRPathLiteral):
             raise TypeError("Comparisons only supported between Quantity objects")
 
     def __math__(self, other, op) -> PintQuantity:
+        if isinstance(other, PythonDecimal):
+            other = float(other)
         if isinstance(other, Quantity):
             return op(
                 self.value * self.registry_unit, other.value * other.registry_unit

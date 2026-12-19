@@ -1,10 +1,11 @@
 from datetime import timedelta, timezone, datetime, date, time
 from inspect import isabstract
 import operator
+from decimal import Decimal as PythonDecimal
 
 import pytest
 
-from fhircraft.exceptions import FHIRPathIncompatibleUnitsError
+from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.literals import *
 
 from fhircraft.fhir.resources.datatypes.R4.complex.quantity import (
@@ -25,7 +26,7 @@ from fhircraft.fhir.resources.datatypes.R5.complex.quantity import (
         (String("text"), "text"),
         (Integer(12), 12),
         (Long(12), 12),
-        (Decimal(12.5), 12.5),
+        (Decimal("12.5"), __import__("decimal").Decimal("12.5")),
     ],
 )
 def test_fhirpath_scalar_literal__to_python(literal, value):
@@ -705,3 +706,112 @@ def test_fhirpath_type_datetime_different_precision():
         fails = DateTime("@2015-04-01T12:15") >= DateTime("@2015-04-01T12:15:20")
     with pytest.raises(TypePrecisionError, match="different levels of precision"):
         fails = DateTime("@2015-04-01T12") >= DateTime("@2015-04-01T12:15")
+
+
+
+def test_decimal_new__is_python_decimal_literal():
+    value = Decimal("12.50")
+    assert isinstance(value, PythonDecimal)
+    assert isinstance(value, FHIRPathLiteral)
+
+
+def test_decimal_to_python__returns_plain_python_decimal():
+    assert type(Decimal("12.50").to_python()) is PythonDecimal
+
+
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Decimal("0.1") + Decimal("0.2"), Decimal("0.3")),
+        (Decimal("0.1") + 0.2, Decimal("0.3")),
+        (0.2 + Decimal("0.1"), Decimal("0.3")),
+        (Decimal(0.1), Decimal("0.1")),
+    ],
+)
+def test_decimal_arithmetic__has_no_binary_float_artifacts(left, right):
+    assert left == right
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        Decimal("1.5") + 1,
+        Decimal("1.5") - 1,
+        Decimal("1.5") * 2,
+        Decimal("1.5") / 2,
+        -Decimal("1.5"),
+        abs(Decimal("-1.5")),
+    ],
+)
+def test_decimal_arithmetic__returns_fhirpath_decimal(result):
+    assert type(result) is Decimal
+
+
+@pytest.mark.parametrize(
+    "operation, other, expected",
+    [
+        (operator.eq, 1.5, True),
+        (operator.eq, 1.6, False),
+        (operator.ne, 1.6, True),
+        (operator.lt, 2, True),
+        (operator.le, 1.5, True),
+        (operator.gt, 1, True),
+        (operator.ge, 1.5, True),
+    ],
+)
+def test_decimal_comparison__supports_other_numeric_types(operation, other, expected):
+    assert operation(Decimal("1.5"), other) is expected
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [("1E-7", "0.0000001"), ("12.50", "12.50"), ("1.0000000000000000001", "1.0000000000000000001")],
+)
+def test_decimal_str__is_not_scientific_and_keeps_precision(value, expected):
+    assert str(Decimal(value)) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["9999999999999999999999999999", "-9999999999999999999999999999.99999999"],
+)
+def test_decimal_new__accepts_values_within_range(value):
+    assert Decimal(value) == PythonDecimal(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "10000000000000000000000000000",
+        "-10000000000000000000000000000",
+        "1e30",
+        float("inf"),
+        float("-inf"),
+        float("nan"),
+        "NaN",
+        "Infinity",
+    ],
+)
+def test_decimal_new__rejects_values_outside_limits(value):
+    with pytest.raises(FHIRPathRuntimeError):
+        Decimal(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.2.3", True, None, [1]])
+def test_decimal_new__rejects_invalid_values(value):
+    with pytest.raises(FHIRPathRuntimeError):
+        Decimal(value)
+
+
+def test_decimal_mul__rejects_overflow_beyond_range():
+    with pytest.raises(FHIRPathRuntimeError):
+        Decimal("9000000000000000000000000000") * 10
+
+
+def test_decimal_sub__supports_step_of_1e_minus_8():
+    assert Decimal("1.00000001") - Decimal("1") == Decimal("0.00000001")
+
+
+@pytest.mark.parametrize("left, right", [(Decimal("1.50"), Decimal("1.5")), (Decimal("2"), 2)])
+def test_decimal_hash__is_consistent_with_equality(left, right):
+    assert hash(left) == hash(right)

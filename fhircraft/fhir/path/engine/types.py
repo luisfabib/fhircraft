@@ -82,6 +82,9 @@ class FHIRTypesOperator(FHIRPathNode):
                     or type_utils.is_fhir_resource_type(value, type_)
                 )
         elif namespace == "System":
+            if type_ is fhirpath_literals.Decimal and isinstance(value, float):
+                # Plain floats (e.g. from FHIR decimal primitives) are System.Decimal values
+                return True
             return isinstance(value, type_)
         else:
             raise FHIRPathRuntimeError(
