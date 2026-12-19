@@ -12,6 +12,8 @@ from fhircraft.exceptions import (
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
+import fhircraft.fhir.path.engine.literals as System
+from decimal import Decimal as PythonDecimal
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.resources.datatypes.R4.complex import (
@@ -1042,38 +1044,37 @@ def test_truncate_string_representation():
     assert str(expression) == "value.truncate()"
 
 
-class TestDecimalExactArithmetic:
-    """Decimal literals are evaluated with exact decimal arithmetic."""
 
-    @staticmethod
-    def _evaluate(expression):
-        from fhircraft.fhir.path import parse_fhirpath
-        from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
+@pytest.fixture
+def empty_collection():
+    return FHIRPathCollection()
 
-        return list(
-            parse_fhirpath(expression).evaluate(
-                FHIRPathCollection(), FHIRPathEnvironment(None)
-            )
-        )
 
-    def test_addition_has_no_float_artifacts(self):
-        from decimal import Decimal as PythonDecimal
+def test_addition_evaluate__decimal_operands_have_no_float_artifacts(empty_collection):
+    (result,) = Addition(
+        Literal(System.Decimal("0.1")), Literal(System.Decimal("0.2"))
+    ).evaluate(empty_collection, env)
+    assert isinstance(result, PythonDecimal)
+    assert str(result) == "0.3"
 
-        (result,) = self._evaluate("0.1 + 0.2")
-        assert isinstance(result, PythonDecimal)
-        assert str(result) == "0.3"
 
-    def test_division_returns_decimal(self):
-        from decimal import Decimal as PythonDecimal
+def test_division_evaluate__decimal_operands_return_decimal(empty_collection):
+    (result,) = Division(Literal(System.Decimal("1.0")), Literal(4)).evaluate(
+        empty_collection, env
+    )
+    assert isinstance(result, PythonDecimal)
+    assert result == PythonDecimal("0.25")
 
-        (result,) = self._evaluate("1.0 / 4")
-        assert isinstance(result, PythonDecimal)
-        assert result == PythonDecimal("0.25")
 
-    def test_div_returns_integer(self):
-        (result,) = self._evaluate("7.5 div 2")
-        assert result == 3 and isinstance(result, int)
+def test_div_evaluate__decimal_operand_returns_integer(empty_collection):
+    (result,) = Div(Literal(System.Decimal("7.5")), Literal(2)).evaluate(
+        empty_collection, env
+    )
+    assert result == 3 and isinstance(result, int)
 
-    def test_decimal_literal_out_of_range_is_rejected(self):
-        with pytest.raises(FHIRPathRuntimeError):
-            self._evaluate("10000000000000000000000000000.0")
+
+def test_multiplication_evaluate__decimal_overflow_is_rejected(empty_collection):
+    with pytest.raises(FHIRPathRuntimeError):
+        Multiplication(
+            Literal(System.Decimal("9000000000000000000000000000")), Literal(10)
+        ).evaluate(empty_collection, env)

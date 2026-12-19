@@ -50,3 +50,4 @@ No linter or formatter is configured in the repository.
 ## Conventions
 
 - `CHANGELOG.md` follows Keep a Changelog. The PR template asks for changes listed under Added/Changed/Fixed/Removed in past tense, with PR links.
+- Unit tests are function-based (never `class Test...`). Share setup through fixtures instead of repeating it, mock collaborators as much as possible, and name tests `test_{function_method}__{snake_case_description}` (e.g. `test_decimal_new__rejects_invalid_values`).
