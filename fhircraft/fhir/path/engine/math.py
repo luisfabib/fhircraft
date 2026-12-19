@@ -14,6 +14,7 @@ from fhircraft.fhir.path.engine.core import (
 )
 import fhircraft.fhir.path.engine.literals as System
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
+from fhircraft.fhir.path.engine.literals import Decimal as FHIRPathDecimal
 from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
@@ -38,6 +39,18 @@ __all__ = [
     "Power",
     "Round",
 ]
+
+
+def _to_decimal(value) -> FHIRPathDecimal:
+    """Convert an int, float or decimal value into a FHIRPath Decimal."""
+    return FHIRPathDecimal(value)
+
+
+def _is_decimal_operation(left, right) -> bool:
+    """Whether a binary operation must be carried out with Decimal arithmetic."""
+    if isinstance(left, Quantity) or isinstance(right, Quantity):
+        return False
+    return isinstance(left, (float, Decimal)) or isinstance(right, (float, Decimal))
 
 
 class FHIRPathMathOperator(FHIRPathOperator):
@@ -111,9 +124,9 @@ class Addition(FHIRPathMathOperator):
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
         # Perform addition based on the types of the operands
-        if isinstance(left, float) or isinstance(right, float):
+        if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
-                float(Decimal(str(left)) + Decimal(str(right)))
+                _to_decimal(left) + _to_decimal(right)
             )
         else:
             try:
@@ -168,9 +181,9 @@ class Subtraction(FHIRPathMathOperator):
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
         # Perform subtraction based on the types of the operands
-        if isinstance(left, float) or isinstance(right, float):
+        if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
-                float(Decimal(str(left)) - Decimal(str(right)))
+                _to_decimal(left) - _to_decimal(right)
             )
         else:
             try:
@@ -225,9 +238,9 @@ class Multiplication(FHIRPathMathOperator):
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
         # Perform subtraction based on the types of the operands
-        if isinstance(left, float) or isinstance(right, float):
+        if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
-                float(Decimal(str(left)) * Decimal(str(right)))
+                _to_decimal(left) * _to_decimal(right)
             )
         else:
             try:
@@ -286,9 +299,9 @@ class Division(FHIRPathMathOperator):
         if right == 0 or (isinstance(right, System.Quantity) and right.value == 0):
             return FHIRPathCollection()
         # Perform subtraction based on the types of the operands
-        if isinstance(left, float) or isinstance(right, float):
+        if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
-                float(Decimal(str(left)) / Decimal(str(right)))
+                _to_decimal(left) / _to_decimal(right)
             )
         else:
             try:
@@ -336,12 +349,15 @@ class Div(FHIRPathMathOperator):
         ):
             return FHIRPathCollection()
         elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
+            left_value, (int, float, Decimal, IntegerBase, DecimalBase)
+        ) and isinstance(right_value, (int, float, Decimal, IntegerBase, DecimalBase)):
             if left_value < 0:
-                return FHIRPathCollection.wrap(-(-left_value // right_value))
+                result = -(-left_value // right_value)
             else:
-                return FHIRPathCollection.wrap(left_value // right_value)
+                result = left_value // right_value
+            if isinstance(result, Decimal):
+                result = int(result)
+            return FHIRPathCollection.wrap(result)
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} cannot perform truncated division between {type(left_value).__name__} and {type(right_value).__name__}."
@@ -388,8 +404,8 @@ class Mod(FHIRPathMathOperator):
         ):
             return FHIRPathCollection()
         elif isinstance(
-            left_value, (int, float, IntegerBase, DecimalBase)
-        ) and isinstance(right_value, (int, float, IntegerBase, DecimalBase)):
+            left_value, (int, float, Decimal, IntegerBase, DecimalBase)
+        ) and isinstance(right_value, (int, float, Decimal, IntegerBase, DecimalBase)):
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(left_value % right_value)]
             )
@@ -438,7 +454,7 @@ class FHIRPathMathFunction(FHIRPathFunction):
             return FHIRPathCollection()
         collection = self._validate_collection(collection)
         value = collection[0]
-        if isinstance(value, (int, float)):
+        if isinstance(value, (int, float, Decimal)):
             value = self.math_operation(value)
         elif isinstance(value, (IntegerBase, DecimalBase)) and value.value is not None:
             value = self.math_operation(value.value)
@@ -448,6 +464,8 @@ class FHIRPathMathFunction(FHIRPathFunction):
             raise FHIRPathRuntimeError(
                 f"FHIRPath function {self.__class__.__name__}() cannot compute abs for {value} ({type(value).__name__})."
             )
+        if isinstance(value, float):
+            value = FHIRPathDecimal(value)
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
 
 
@@ -528,7 +546,7 @@ class Log(FHIRPathMathFunction):
                 base := self._evaluate_argument(
                     self.base, collection, environment
                 ).single(),
-                (float, int, IntegerBase, DecimalBase),
+                (float, int, Decimal, IntegerBase, DecimalBase),
             )
             or (
                 isinstance(base, (IntegerBase, DecimalBase))
@@ -583,7 +601,7 @@ class Power(FHIRPathMathFunction):
             exponent := self._evaluate_argument(
                 self.exponent, collection, environment
             ).single(),
-            (int, float),
+            (int, float, Decimal),
         ) or (
             isinstance(exponent, IntegerBase) and (exponent := exponent.value) is None
         ):

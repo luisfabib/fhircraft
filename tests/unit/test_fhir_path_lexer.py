@@ -1,4 +1,5 @@
 import pytest
+from decimal import Decimal
 
 from fhircraft.fhir.path.lexer import FHIRPathLexer, FHIRPathLexingError
 
@@ -60,12 +61,12 @@ token_test_cases = (
             (13, "INTEGER"),
         ),
     ),
-    (" 1.24 ", ((1.24, "DECIMAL"),)),
+    (" 1.24 ", ((Decimal("1.24"), "DECIMAL"),)),
     (
         " -2.52 ",
         (
             ("-", "-"),
-            (2.52, "DECIMAL"),
+            (Decimal("2.52"), "DECIMAL"),
         ),
     ),
     ("@2024-01-02", (("@2024-01-02", "DATE"),)),

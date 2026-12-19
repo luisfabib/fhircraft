@@ -205,8 +205,9 @@ class Equivalent(FHIRPathOperator):
             return False
         left, right = values
 
-        left_is_numeric = isinstance(left, (int, float)) and not isinstance(left, bool)
-        right_is_numeric = isinstance(right, (int, float)) and not isinstance(
+        numeric_types = (int, float, PythonDecimal)
+        left_is_numeric = isinstance(left, numeric_types) and not isinstance(left, bool)
+        right_is_numeric = isinstance(right, numeric_types) and not isinstance(
             right, bool
         )
         # String equivalence: case-insensitive and normalized whitespace
@@ -217,20 +218,19 @@ class Equivalent(FHIRPathOperator):
 
         # Numeric equivalence
         elif left_is_numeric and right_is_numeric:
-            # Get decimal places for each operand
-            def decimal_places(val: int | float) -> int:
-                s = f"{val:.16f}".rstrip("0").rstrip(".")
-                if "." in s:
-                    return len(s.split(".")[-1])
-                return 0
+            def to_decimal(val: int | float | PythonDecimal) -> PythonDecimal:
+                return PythonDecimal(repr(val) if isinstance(val, float) else val)
 
-            left_decimals = decimal_places(cast(float, left))
-            right_decimals = decimal_places(cast(float, right))
-            precision = min(left_decimals, right_decimals)
+            # Get decimal places for each operand
+            def decimal_places(val: PythonDecimal) -> int:
+                exponent = val.normalize().as_tuple().exponent
+                return max(0, -exponent) if isinstance(exponent, int) else 0
+
+            left_decimal = to_decimal(left)
+            right_decimal = to_decimal(right)
+            precision = min(decimal_places(left_decimal), decimal_places(right_decimal))
             # Round both to the least precise
-            return round(cast(float, left), precision) == round(
-                cast(float, right), precision
-            )
+            return round(left_decimal, precision) == round(right_decimal, precision)
 
         # Boolean equivalence
         elif isinstance(left, (bool, Boolean)):

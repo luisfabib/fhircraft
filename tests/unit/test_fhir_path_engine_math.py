@@ -4,7 +4,11 @@ from collections import namedtuple
 from unittest.mock import patch
 import pytest
 
-from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathWarning
+from fhircraft.exceptions import (
+    FHIRPathIncompatibleUnitsError,
+    FHIRPathRuntimeError,
+    FHIRPathWarning,
+)
 from fhircraft.fhir.path.engine.additional import GetValue
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
@@ -1036,3 +1040,40 @@ def test_truncate__empty_input_returns_empty_collection():
 def test_truncate_string_representation():
     expression = Invocation(Element("value"), Truncate())
     assert str(expression) == "value.truncate()"
+
+
+class TestDecimalExactArithmetic:
+    """Decimal literals are evaluated with exact decimal arithmetic."""
+
+    @staticmethod
+    def _evaluate(expression):
+        from fhircraft.fhir.path import parse_fhirpath
+        from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
+
+        return list(
+            parse_fhirpath(expression).evaluate(
+                FHIRPathCollection(), FHIRPathEnvironment(None)
+            )
+        )
+
+    def test_addition_has_no_float_artifacts(self):
+        from decimal import Decimal as PythonDecimal
+
+        (result,) = self._evaluate("0.1 + 0.2")
+        assert isinstance(result, PythonDecimal)
+        assert str(result) == "0.3"
+
+    def test_division_returns_decimal(self):
+        from decimal import Decimal as PythonDecimal
+
+        (result,) = self._evaluate("1.0 / 4")
+        assert isinstance(result, PythonDecimal)
+        assert result == PythonDecimal("0.25")
+
+    def test_div_returns_integer(self):
+        (result,) = self._evaluate("7.5 div 2")
+        assert result == 3 and isinstance(result, int)
+
+    def test_decimal_literal_out_of_range_is_rejected(self):
+        with pytest.raises(FHIRPathRuntimeError):
+            self._evaluate("10000000000000000000000000000.0")

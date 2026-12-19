@@ -5,6 +5,7 @@ that require a function in this section to be called explicitly.
 
 import re
 from datetime import datetime, date, time
+from decimal import Decimal as PythonDecimal
 from fhircraft.fhir.resources.datatypes import (
     YEAR_REGEX,
     MONTH_REGEX,
@@ -15,6 +16,7 @@ from fhircraft.fhir.resources.datatypes import (
     TIMEZONE_REGEX,
 )
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
+from fhircraft.fhir.path.engine.literals import Decimal as FHIRPathDecimal
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -565,11 +567,20 @@ class ToDecimal(FHIRTypeConversionFunction):
         value = collection[0]
         if isinstance(value, FHIRPrimitiveModel):
             value = value.value
-        if isinstance(value, (int, float, bool)):
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(float(value))])
+        if isinstance(value, bool):
+            return FHIRPathCollection(
+                [FHIRPathCollectionItem.wrap(FHIRPathDecimal(int(value)))]
+            )
+        elif isinstance(value, (int, float, PythonDecimal)):
+            return FHIRPathCollection([FHIRPathCollectionItem.wrap(FHIRPathDecimal(value))])
         elif isinstance(value, str):
-            if re.match(r"(\+|-)?\d+(\.\d+)?", value):
-                return FHIRPathCollection([FHIRPathCollectionItem.wrap(float(value))])
+            if re.fullmatch(r"(\+|-)?\d+(\.\d+)?", value):
+                try:
+                    return FHIRPathCollection(
+                        [FHIRPathCollectionItem.wrap(FHIRPathDecimal(value))]
+                    )
+                except FHIRPathRuntimeError:
+                    return FHIRPathCollection()
             else:
                 return FHIRPathCollection()
         else:
@@ -656,7 +667,7 @@ class ToQuantity(FHIRTypeConversionFunction):
         value = collection[0]
         if isinstance(value, FHIRPrimitiveModel):
             value = value.value
-        if isinstance(value, (bool, int, float)):
+        if isinstance(value, (bool, int, float, PythonDecimal)):
             qty = Quantity(value=float(value), unit="")
         elif isinstance(value, str):
             quantity_match = re.match(
@@ -768,7 +779,7 @@ class ToString(FHIRTypeConversionFunction):
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap("true" if value else "false")]
             )
-        elif isinstance(value, (str, int, float)):
+        elif isinstance(value, (str, int, float, PythonDecimal)):
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(str(value))])
         elif Quantity.is_quantity(value) and value is not None:
             value = Quantity.parse_quantity(value)
