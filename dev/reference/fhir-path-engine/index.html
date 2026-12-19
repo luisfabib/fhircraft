@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.6">
+      <meta name="generator" content="zensical-0.1.7">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
       
         
           
@@ -4538,6 +4538,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Boolean
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decimal
       </span>
     </span>
   </a>
@@ -9233,6 +9244,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decimal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.Quantity" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -12285,6 +12307,17 @@
             <td>
               <div class="doc-md-description">
                 <p>Boolean(value: bool)</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Decimal&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Decimal&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.engine.Decimal">Decimal</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>FHIRPath <code>Decimal</code>, backed by Python's arbitrary-precision <code>decimal.Decimal</code>.</p>
               </div>
             </td>
           </tr>
@@ -30199,6 +30232,69 @@ or a subclass thereof. If the input collection is empty (<code>[]</code>), the r
 
 
 
+<h3 id="fhircraft.fhir.path.engine.Decimal" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Decimal</span>
+            <p class="module-import-path">
+                Path: <code>fhircraft.fhir.path.engine.Decimal</code>
+            </p>
+
+
+<a href="#fhircraft.fhir.path.engine.Decimal" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-external" title="&lt;code&gt;decimal.Decimal&lt;/code&gt;" href="https://docs.python.org/3/library/decimal.html#decimal.Decimal">Decimal</a></code>, <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathLiteral&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathLiteral&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.literals.FHIRPathLiteral&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathLiteral">FHIRPathLiteral</a></code></p>
+
+
+
+        <p>FHIRPath <code>Decimal</code>, backed by Python's arbitrary-precision <code>decimal.Decimal</code>.</p>
+<p>Per the FHIRPath specification, implementations must support at least 28 digits
+of precision with a step of 1e-8, so values must be finite and their magnitude
+must stay below <code>MAX_ABS_VALUE</code> (10**28). Python <code>float</code> operands are converted
+through their shortest string representation to avoid binary rounding artefacts.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="fhircraft.fhir.path.engine.Quantity" class="doc doc-heading">
             <span class="doc doc-object-name doc-class-name">Quantity</span>
             <p class="module-import-path">
@@ -43647,7 +43743,7 @@ accessor where a value could be added.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
       
       
         <script src="../../assets/js/landing.js"></script>
