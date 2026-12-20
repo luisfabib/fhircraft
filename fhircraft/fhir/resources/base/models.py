@@ -7,7 +7,17 @@ import warnings
 from abc import ABC
 from copy import copy
 from itertools import zip_longest
-from typing import Any, ClassVar, Iterable, Mapping, SupportsIndex, Union, Literal, Self
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Iterable,
+    Mapping,
+    SupportsIndex,
+    Union,
+    Literal,
+    Self,
+)
 
 from pydantic.config import ExtraValues
 from pydantic import (
@@ -23,6 +33,15 @@ from pydantic import (
 from pydantic_core import PydanticUndefined
 
 from fhircraft.fhir.path.mixin import FHIRPathMixin
+from fhircraft.fhir.resources.base.choice import (
+    _ChoiceValue,
+    assign_type_choice,
+    check_type_choice_overrides,
+    construct_type_choices,
+    dispatch_type_choices,
+    get_type_choices,
+    resolve_type_choice_name,
+)
 from fhircraft.fhir.resources.base.mixins import (
     FHIRContextMixin,
     FHIRXMLMixin,
@@ -92,6 +111,10 @@ class FHIRBaseModel(
     ] = "logical"
     _type: ClassVar[str]
     _canonical_url: ClassVar[str | None]
+    #: FHIR type name this class stands for in type-choice elements, for classes
+    #: that are profiles of a type rather than a type of their own (e.g.
+    #: SimpleQuantity is set through `valueQuantity`). See `base.choice`.
+    _type_choice_name: ClassVar[str | None] = None
 
     # ------------------------------------------------------------------
     # Polymorphism feature flags — subclasses may override these ClassVars
@@ -110,6 +133,11 @@ class FHIRBaseModel(
     # Pydantic lifecycle
     # ------------------------------------------------------------------
 
+    @classmethod
+    def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
+        super().__pydantic_init_subclass__(**kwargs)
+        check_type_choice_overrides(cls)
+
     def model_post_init(self, context: Any) -> None:
         """Wire up parent-context tracking after construction."""
         self._set_resource_context()
@@ -121,10 +149,19 @@ class FHIRBaseModel(
     @model_validator(mode="before")
     @classmethod
     def _process_primitive_shadow_fields(cls, data: Any) -> Any:
-        """Merge FHIR _fieldname shadow keys into their corresponding fields."""
+        """
+        Merge FHIR _fieldname shadow keys into their corresponding fields, then
+        route type-choice values (valueString, ...) to their single field.
+
+        Both steps live in one validator because the order matters: the shadow
+        key `_valueString` must be merged before `valueString` is routed.
+        """
         if not isinstance(data, dict):
             return data
+        return dispatch_type_choices(cls, cls._merge_primitive_shadow_fields(data))
 
+    @classmethod
+    def _merge_primitive_shadow_fields(cls, data: dict) -> dict:
         shadow_keys = [
             k
             for k in list(data.keys())
@@ -199,6 +236,10 @@ class FHIRBaseModel(
     def _validate_polymorphic_fields(cls, value: Any, info: Any) -> Any:
         """Apply polymorphic deserialization to FHIR fields during validation."""
         if not cls._polymorphic_deserialization_enabled:
+            return value
+
+        # Type-choice values are already routed to their exact type.
+        if isinstance(value, _ChoiceValue):
             return value
 
         if not hasattr(info, "field_name") or not info.field_name:
@@ -281,12 +322,23 @@ class FHIRBaseModel(
                 )
                 data = serializer(self)
 
+            choices = get_type_choices(self)
+            if choices:
+                data = self._rename_type_choice_keys(data, choices)
+
             for field_name, field_info in type(self).model_fields.items():
                 value = getattr(self, field_name, None)
                 if value is None:
                     continue
 
-                if field_name in data:
+                spec = choices.get(field_name)
+                if spec is not None:
+                    field_name = spec.name_for(spec.type_name_of(value) or "")
+                    if field_name in data and not self._is_primitive_value(value):
+                        data[field_name] = self._serialize_fhir_field_polymorphically(
+                            value
+                        )
+                elif field_name in data:
                     base_type = self._get_field_base_type(field_info)
                     if (
                         base_type is not object
@@ -319,15 +371,67 @@ class FHIRBaseModel(
         finally:
             stack.discard(object_id)
 
+    def _rename_type_choice_keys(self, data: Any, choices: dict) -> Any:
+        """Rename type-choice keys (`value`) to their typed names (`valueString`), in place order."""
+        if not isinstance(data, dict):
+            return data
+        renamed = {}
+        for key, item in data.items():
+            spec = choices.get(key)
+            if spec is not None:
+                type_name = spec.type_name_of(getattr(self, key, None))
+                if type_name is not None:
+                    key = spec.name_for(type_name)
+            renamed[key] = item
+        return renamed
+
+    @staticmethod
+    def _is_primitive_value(value: Any) -> bool:
+        from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+
+        return isinstance(value, FHIRPrimitiveModel) or not isinstance(
+            value, FHIRBaseModel
+        )
+
     # ------------------------------------------------------------------
     # Field mutation hook
     # ------------------------------------------------------------------
 
     def __setattr__(self, name: str, value: Any) -> None:
-        """Propagate parent context whenever a field is assigned after construction."""
+        """
+        Propagate parent context whenever a field is assigned after construction.
+
+        Type-choice elements are assigned through their typed names
+        (`obs.valueQuantity = ...`), which validate the value against that type.
+        Assigning the element's base name directly is rejected.
+        """
+        if not name.startswith("_"):
+            hit = resolve_type_choice_name(type(self), name)
+            if hit is not None:
+                spec, type_name = hit
+                value = assign_type_choice(self, spec, type_name, value)
+                name = spec.field
+            elif name in get_type_choices(self):
+                spec = get_type_choices(self)[name]
+                raise TypeError(
+                    f"Type choice element {spec.base}[x] cannot be assigned through "
+                    f"'{name}'. Assign one of: {', '.join(spec.names)}."
+                )
         super().__setattr__(name, value)
         if not name.startswith("_"):
             self._propagate_context_to_value(value)
+
+    if not TYPE_CHECKING:
+
+        def __getattr__(self, name: str) -> Any:
+            """Read a type-choice element through a typed name (`obs.valueQuantity`)."""
+            if not name.startswith("_"):
+                hit = resolve_type_choice_name(type(self), name)
+                if hit is not None:
+                    spec, type_name = hit
+                    value = getattr(self, spec.field, None)
+                    return value if spec.type_name_of(value) == type_name else None
+            return super().__getattr__(name)
 
     # ------------------------------------------------------------------
     # Public serialization API
@@ -408,9 +512,13 @@ class FHIRBaseModel(
             set_defaults: When True (default), fields with a default value or
                 factory are pre-populated.
 
+        Type-choice elements can be given through their typed names
+        (`valueString=...`); see `base.choice.construct_type_choices`.
+
         Returns:
             An unvalidated instance of the model.
         """
+        kwargs = construct_type_choices(cls, kwargs)
         instance = super().model_construct(*args, **kwargs)
         if not set_defaults:
             instance._set_resource_context()

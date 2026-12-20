@@ -1,3 +1,9 @@
+from .choice import (
+    TypeChoice,
+    TypeChoiceSpec,
+    get_type_choices,
+    resolve_type_choice_name,
+)
 from .models import (
     FHIRBaseModel,
     FHIRModelKind,
@@ -30,6 +36,10 @@ from .primitives import (
 )
 
 __all__ = [
+    "TypeChoice",
+    "TypeChoiceSpec",
+    "get_type_choices",
+    "resolve_type_choice_name",
     "FHIRModelKind",
     "FHIRBaseModel",
     "FHIRList",
