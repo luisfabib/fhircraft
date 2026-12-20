@@ -13,9 +13,7 @@ __all__ = [
     "validate_FHIR_model_pattern",
     "validate_FHIR_element_fixed_value",
     "validate_FHIR_model_fixed_value",
-    "validate_type_choice_element",
     "validate_slicing_cardinalities",
-    "get_type_choice_value_by_base",
 ]
 
 from pydantic import BaseModel
@@ -26,9 +24,7 @@ from fhircraft.exceptions import (
     FhirValidationWarning,
     FHIRPathWarning,
 )
-from fhircraft.fhir.resources.base import FHIRPrimitiveModel
 from fhircraft.utils import (
-    capitalize,
     ensure_list,
     get_all_models_from_field,
     is_dict_subset,
@@ -400,98 +396,6 @@ def validate_FHIR_model_fixed_value(
     return validate_FHIR_element_fixed_value(cls=None, element=model, constant=constant)
 
 
-def validate_type_choice_element(
-    instance: T,
-    field_types: List[Any],
-    field_name_base: str,
-    required: bool = False,
-    non_allowed_types=[],
-) -> T:
-    """
-    Validate the type choice element for a given instance.
-
-    Args:
-        instance (T): The instance to validate.
-        field_types (List[Any]): List of field types to check.
-        field_name_base (str): Base name of the field.
-        required (bool): Whether the type choice element is required.
-        non_allowed_types (List[Any] | None): List of types that are not allowed for this element (for negative checks).
-
-    Returns:
-        T: The validated instance.
-
-    Raises:
-        PydanticCustomError: If more than one value is set for the type choice element or if a non-allowed type is set.
-    """
-
-    config = get_config()
-    if config.validation_mode == "skip":
-        return instance
-
-    _field_types: List[str] = [
-        (
-            capitalize(field_type)
-            if isinstance(field_type, str)
-            else capitalize(str(field_type.__name__))
-        )
-        for field_type in field_types
-    ]
-    types_set_count = sum(
-        (
-            element is not None
-            if not isinstance(
-                element := getattr(
-                    instance,
-                    (field_name_base + field_type),
-                    None,
-                ),
-                FHIRPrimitiveModel,
-            )
-            else element.value is not None
-        )
-        for field_type in _field_types
-    )
-
-    def _assert(condition: bool, message: str) -> None:
-        if not condition:
-            if config.validation_mode == "lenient":
-                warnings.warn(message, FhirValidationWarning, stacklevel=2)
-            else:
-                raise PydanticCustomError("fhir_type_choice_violation", message)  # type: ignore
-
-    _assert(
-        types_set_count <= 1,
-        f"Type choice element {field_name_base}[x] can only have one value set.",
-    )
-    _assert(
-        not required or types_set_count > 0,
-        f"Type choice element {field_name_base}[x] must have one value set. Got {types_set_count}.",
-    )
-    all_types = [
-        field.replace(field_name_base, "")
-        for field in instance.__class__.model_fields
-        if field.startswith(field_name_base)
-    ]
-    # Check that non-allowed types are not set
-    non_allowed_types = non_allowed_types or [
-        field_type for field_type in all_types if field_type not in _field_types
-    ]
-    if non_allowed_types:
-        for non_allowed_type in non_allowed_types:
-            field_name = field_name_base + (
-                non_allowed_type
-                if isinstance(non_allowed_type, str)
-                else non_allowed_type.__name__
-            )
-            value = getattr(instance, field_name, None)
-            _assert(
-                value is None,
-                f"Type choice element {field_name_base}[x] cannot use non-allowed type '{non_allowed_type}'. Only the following types are allowed: {', '.join(_field_types)}. Got non-allowed type '{non_allowed_type}' with value '{value}'.",
-            )
-
-    return instance
-
-
 def validate_slicing_cardinalities(
     cls: Any, values: List[Any] | None, field_name: str
 ) -> List["FHIRSliceModel"] | None:
@@ -543,21 +447,3 @@ def validate_slicing_cardinalities(
     return values
 
 
-def get_type_choice_value_by_base(instance: BaseModel, base: str) -> Any:
-    """
-    Retrieve the value of a type-choice field in an instance based on the field
-    name starting with a specific base string.
-
-    Args:
-        instance (object): The instance object to retrieve the value from.
-        base (str): The base string that the field name should start with.
-
-    Returns:
-        value (Any): The value of the first field found in the instance that starts with the specified base string,
-                    or `None` if no such field exists or the value is `None`.
-    """
-    for field in instance.__class__.model_fields:
-        if field.startswith(base):
-            value = getattr(instance, field)
-            if value is not None:
-                return value
