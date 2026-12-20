@@ -77,16 +77,13 @@ class MedicationKnowledgeCost(BackboneElement):
         default=None,
     )
     cost: Annotated[
-        Optional[
-            Union[
-                Money,
-                CodeableConcept,
-            ]
+        Union[
+            Money,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The price or category of the cost of the medication",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -247,16 +244,13 @@ class MedicationKnowledgePackagingCost(BackboneElement):
         default=None,
     )
     cost: Annotated[
-        Optional[
-            Union[
-                Money,
-                CodeableConcept,
-            ]
+        Union[
+            Money,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The price or category of the cost of the medication",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -288,17 +282,14 @@ class MedicationKnowledgeStorageGuidelineEnvironmentalSetting(BackboneElement):
         description="Categorization of the setting",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Quantity,
-                Range,
-                CodeableConcept,
-            ]
+        Union[
+            Quantity,
+            Range,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the setting",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

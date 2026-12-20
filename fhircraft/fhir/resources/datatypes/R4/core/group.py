@@ -33,19 +33,16 @@ class GroupCharacteristic(BackboneElement):
         description="Kind of characteristic",
     )
     value: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                fhir.boolean,
-                Quantity,
-                Range,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value held by characteristic",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

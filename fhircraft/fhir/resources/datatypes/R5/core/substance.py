@@ -34,16 +34,13 @@ class SubstanceIngredient(BackboneElement):
         default=None,
     )
     substance: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="A component of the substance",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

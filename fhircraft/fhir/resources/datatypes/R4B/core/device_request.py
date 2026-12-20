@@ -113,16 +113,13 @@ class DeviceRequest(DomainResource):
         default=None,
     )
     code: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Device requested",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

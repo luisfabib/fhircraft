@@ -64,16 +64,13 @@ class CoverageCostToBeneficiary(BackboneElement):
         default=None,
     )
     value: Annotated[
-        Optional[
-            Union[
-                Quantity,
-                Money,
-            ]
+        Union[
+            Quantity,
+            Money,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The amount or percentage due from the beneficiary",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

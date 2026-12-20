@@ -30,26 +30,23 @@ class QuestionnaireResponseItemAnswer(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.decimal,
-                fhir.integer,
-                fhir.date_,
-                fhir.dateTime,
-                fhir.time_,
-                fhir.string,
-                fhir.uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Single-valued answer to the question",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

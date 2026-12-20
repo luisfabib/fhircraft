@@ -99,27 +99,24 @@ class InventoryItemCharacteristic(BackboneElement):
         description="The characteristic that is being defined",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.string,
-                fhir.integer,
-                fhir.decimal,
-                fhir.boolean,
-                fhir.url,
-                fhir.dateTime,
-                Quantity,
-                Range,
-                Ratio,
-                Annotation,
-                Address,
-                Duration,
-                CodeableConcept,
-            ]
+        Union[
+            fhir.string,
+            fhir.integer,
+            fhir.decimal,
+            fhir.boolean,
+            fhir.url,
+            fhir.dateTime,
+            Quantity,
+            Range,
+            Ratio,
+            Annotation,
+            Address,
+            Duration,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The value of the attribute",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

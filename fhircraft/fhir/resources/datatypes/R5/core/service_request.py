@@ -38,21 +38,18 @@ class ServiceRequestOrderDetailParameter(BackboneElement):
         description="The detail of the order being requested",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Quantity,
-                Ratio,
-                Range,
-                fhir.boolean,
-                CodeableConcept,
-                fhir.string,
-                Period,
-            ]
+        Union[
+            Quantity,
+            Ratio,
+            Range,
+            fhir.boolean,
+            CodeableConcept,
+            fhir.string,
+            Period,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The value for the order detail",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

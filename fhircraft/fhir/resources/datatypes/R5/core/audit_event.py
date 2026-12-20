@@ -118,25 +118,22 @@ class AuditEventEntityDetail(BackboneElement):
         description="Name of the property",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Quantity,
-                CodeableConcept,
-                fhir.string,
-                fhir.boolean,
-                fhir.integer,
-                Range,
-                Ratio,
-                fhir.time_,
-                fhir.dateTime,
-                Period,
-                fhir.base64Binary,
-            ]
+        Union[
+            Quantity,
+            CodeableConcept,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            Range,
+            Ratio,
+            fhir.time_,
+            fhir.dateTime,
+            Period,
+            fhir.base64Binary,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Property value",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -37,19 +37,16 @@ class EvidenceReportSubjectCharacteristic(BackboneElement):
         description="Characteristic code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-                fhir.boolean,
-                Quantity,
-                Range,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Characteristic value",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -92,16 +89,13 @@ class EvidenceReportRelatesTo(BackboneElement):
         description="replaces | amends | appends | transforms | replacedWith | amendedWith | appendedWith | transformedWith",
     )
     target: Annotated[
-        Optional[
-            Union[
-                Identifier,
-                Reference,
-            ]
+        Union[
+            Identifier,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Target of the relationship",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -82,21 +82,18 @@ class ConceptMapGroupElementTargetProperty(BackboneElement):
         description="Reference to ConceptMap.property.code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Coding,
-                fhir.string,
-                fhir.integer,
-                fhir.boolean,
-                fhir.dateTime,
-                fhir.decimal,
-                fhir.code,
-            ]
+        Union[
+            Coding,
+            fhir.string,
+            fhir.integer,
+            fhir.boolean,
+            fhir.dateTime,
+            fhir.decimal,
+            fhir.code,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the property for this concept",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

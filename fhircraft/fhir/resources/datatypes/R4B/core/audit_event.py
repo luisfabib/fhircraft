@@ -114,16 +114,13 @@ class AuditEventEntityDetail(BackboneElement):
         description="Name of the property",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.string,
-                fhir.base64Binary,
-            ]
+        Union[
+            fhir.string,
+            fhir.base64Binary,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Property value",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

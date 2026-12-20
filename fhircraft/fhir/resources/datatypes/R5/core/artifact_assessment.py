@@ -120,17 +120,14 @@ class ArtifactAssessment(DomainResource):
         default=None,
     )
     artifact: Annotated[
-        Optional[
-            Union[
-                Reference,
-                fhir.canonical,
-                fhir.uri,
-            ]
+        Union[
+            Reference,
+            fhir.canonical,
+            fhir.uri,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The artifact assessed, commented upon or rated",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

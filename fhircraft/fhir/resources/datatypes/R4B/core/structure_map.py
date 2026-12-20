@@ -254,19 +254,16 @@ class StructureMapGroupRuleTargetParameter(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.id_,
-                fhir.string,
-                fhir.boolean,
-                fhir.integer,
-                fhir.decimal,
-            ]
+        Union[
+            fhir.id_,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            fhir.decimal,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Parameter value - variable or literal",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

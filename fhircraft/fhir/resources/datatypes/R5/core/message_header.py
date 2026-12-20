@@ -124,16 +124,13 @@ class MessageHeader(DomainResource):
     _canonical_url = "http://hl7.org/fhir/StructureDefinition/MessageHeader"
 
     event: Annotated[
-        Optional[
-            Union[
-                Coding,
-                fhir.canonical,
-            ]
+        Union[
+            Coding,
+            fhir.canonical,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Event code or link to EventDefinition",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

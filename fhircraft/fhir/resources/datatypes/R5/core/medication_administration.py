@@ -129,17 +129,14 @@ class MedicationAdministration(DomainResource):
         default=None,
     )
     occurence: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                Period,
-                Timing,
-            ]
+        Union[
+            fhir.dateTime,
+            Period,
+            Timing,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Specific date/time or interval of time during which the administration took place (or did not take place)",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

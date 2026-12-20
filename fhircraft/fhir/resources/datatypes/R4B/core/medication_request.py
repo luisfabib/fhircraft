@@ -78,16 +78,13 @@ class MedicationRequestSubstitution(BackboneElement):
     """
 
     allowed: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                CodeableConcept,
-            ]
+        Union[
+            fhir.boolean,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Whether substitution is allowed or not",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -162,16 +159,13 @@ class MedicationRequest(DomainResource):
         reportedBoolean: Optional[fhir.boolean] = None
         reportedReference: Optional[Reference] = None
     medication: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Medication to be taken",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

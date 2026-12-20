@@ -115,16 +115,13 @@ class ImplementationGuideDefinitionPage(BackboneElement):
     """
 
     name: Annotated[
-        Optional[
-            Union[
-                fhir.url,
-                Reference,
-            ]
+        Union[
+            fhir.url,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Where to find that page",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

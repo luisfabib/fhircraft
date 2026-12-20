@@ -145,16 +145,13 @@ class ClinicalUseDefinitionInteractionInteractant(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The specific medication, product, food etc. or laboratory test that interacts",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

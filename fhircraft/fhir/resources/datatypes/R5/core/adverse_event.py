@@ -59,16 +59,13 @@ class AdverseEventSuspectEntity(BackboneElement):
     """
 
     instance: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Refers to the specific entity that caused the adverse event",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -86,16 +83,13 @@ class AdverseEventContributingFactor(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Item suspected to have increased the probability or severity of the adverse event",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -109,16 +103,13 @@ class AdverseEventPreventiveAction(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Action that contributed to avoiding the adverse event",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -132,16 +123,13 @@ class AdverseEventMitigatingAction(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Ameliorating action taken after the adverse event occured in order to reduce the extent of harm",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -155,16 +143,13 @@ class AdverseEventSupportingInfo(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Subject medical history or document relevant to this adverse event",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

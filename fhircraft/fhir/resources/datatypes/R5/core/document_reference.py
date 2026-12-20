@@ -63,17 +63,14 @@ class DocumentReferenceContentProfile(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                Coding,
-                fhir.uri,
-                fhir.canonical,
-            ]
+        Union[
+            Coding,
+            fhir.uri,
+            fhir.canonical,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="code|uri|canonical",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

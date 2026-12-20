@@ -27,17 +27,14 @@ class CommunicationPayload(BackboneElement):
     """
 
     content: Annotated[
-        Optional[
-            Union[
-                fhir.string,
-                Attachment,
-                Reference,
-            ]
+        Union[
+            fhir.string,
+            Attachment,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Message part content",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

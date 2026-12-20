@@ -35,18 +35,15 @@ class ResearchElementDefinitionCharacteristic(BackboneElement):
     """
 
     definition: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                fhir.canonical,
-                Expression,
-                DataRequirement,
-            ]
+        Union[
+            CodeableConcept,
+            fhir.canonical,
+            Expression,
+            DataRequirement,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="What code or expression defines members?",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

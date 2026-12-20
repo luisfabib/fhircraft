@@ -146,16 +146,13 @@ class Immunization(DomainResource):
         default=None,
     )
     occurrence: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                fhir.string,
-            ]
+        Union[
+            fhir.dateTime,
+            fhir.string,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Vaccine administration date",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -38,19 +38,16 @@ class EvidenceReportSubjectCharacteristic(BackboneElement):
         description="Characteristic code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-                fhir.boolean,
-                Quantity,
-                Range,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Characteristic value",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

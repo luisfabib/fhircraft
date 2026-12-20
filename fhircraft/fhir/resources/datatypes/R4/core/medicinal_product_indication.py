@@ -29,16 +29,13 @@ class MedicinalProductIndicationOtherTherapy(BackboneElement):
         description="The type of relationship between the medicinal product indication or contraindication and another therapy",
     )
     medication: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Reference to a specific medication (active substance, medicinal product or class of products) as part of an indication or contraindication",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

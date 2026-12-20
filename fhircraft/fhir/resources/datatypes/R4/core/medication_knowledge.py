@@ -59,16 +59,13 @@ class MedicationKnowledgeIngredient(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Medication(s) or substance(s) contained in the medication",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -138,16 +135,13 @@ class MedicationKnowledgeAdministrationGuidelinesPatientCharacteristics(
     """
 
     characteristic: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Quantity,
-            ]
+        Union[
+            CodeableConcept,
+            Quantity,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Specific characteristic that is relevant to the administration guideline",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

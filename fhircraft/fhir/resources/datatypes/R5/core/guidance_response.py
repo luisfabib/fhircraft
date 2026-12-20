@@ -40,17 +40,14 @@ class GuidanceResponse(DomainResource):
         default=None,
     )
     module: Annotated[
-        Optional[
-            Union[
-                fhir.uri,
-                fhir.canonical,
-                CodeableConcept,
-            ]
+        Union[
+            fhir.uri,
+            fhir.canonical,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="What guidance was requested",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

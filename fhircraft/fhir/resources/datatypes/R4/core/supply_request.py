@@ -93,16 +93,13 @@ class SupplyRequest(DomainResource):
         default=None,
     )
     item: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Medication, Substance, or Device requested to be supplied",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

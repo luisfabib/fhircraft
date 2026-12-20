@@ -27,16 +27,13 @@ class MedicationIngredient(BackboneElement):
     """
 
     item: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The actual ingredient or content",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

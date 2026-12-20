@@ -101,26 +101,23 @@ class ContractTermOfferAnswer(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.decimal,
-                fhir.integer,
-                fhir.date_,
-                fhir.dateTime,
-                fhir.time_,
-                fhir.string,
-                fhir.uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The actual answer response",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -210,26 +207,23 @@ class ContractTermAssetAnswer(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.decimal,
-                fhir.integer,
-                fhir.date_,
-                fhir.dateTime,
-                fhir.time_,
-                fhir.string,
-                fhir.uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The actual answer response",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -587,16 +581,13 @@ class ContractFriendly(BackboneElement):
     """
 
     content: Annotated[
-        Optional[
-            Union[
-                Attachment,
-                Reference,
-            ]
+        Union[
+            Attachment,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Easily comprehended representation of this Contract",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -610,16 +601,13 @@ class ContractLegal(BackboneElement):
     """
 
     content: Annotated[
-        Optional[
-            Union[
-                Attachment,
-                Reference,
-            ]
+        Union[
+            Attachment,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Contract Legal Text",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -633,16 +621,13 @@ class ContractRule(BackboneElement):
     """
 
     content: Annotated[
-        Optional[
-            Union[
-                Attachment,
-                Reference,
-            ]
+        Union[
+            Attachment,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Computable Contract Rules",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

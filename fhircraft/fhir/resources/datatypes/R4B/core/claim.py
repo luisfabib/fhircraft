@@ -151,16 +151,13 @@ class ClaimDiagnosis(BackboneElement):
         description="Diagnosis instance identifier",
     )
     diagnosis: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Nature of illness or problem",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -197,16 +194,13 @@ class ClaimProcedure(BackboneElement):
         default=None,
     )
     procedure: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Specific clinical procedure",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -68,16 +68,13 @@ class InvoiceLineItem(BackboneElement):
         default=None,
     )
     chargeItem: Annotated[
-        Optional[
-            Union[
-                Reference,
-                CodeableConcept,
-            ]
+        Union[
+            Reference,
+            CodeableConcept,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Reference to ChargeItem containing details of this line item or an inline billing code",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

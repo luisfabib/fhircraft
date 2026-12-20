@@ -124,16 +124,13 @@ class MedicationAdministration(DomainResource):
         default=None,
     )
     medication: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="What was administered",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -151,16 +148,13 @@ class MedicationAdministration(DomainResource):
         default=None,
     )
     effective: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                Period,
-            ]
+        Union[
+            fhir.dateTime,
+            Period,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Start and end time of administration",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

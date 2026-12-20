@@ -125,21 +125,18 @@ class DeviceProperty(BackboneElement):
         description="code that specifies the property being represented",
     )
     value: Annotated[
-        Optional[
-            Union[
-                Quantity,
-                CodeableConcept,
-                fhir.string,
-                fhir.boolean,
-                fhir.integer,
-                Range,
-                Attachment,
-            ]
+        Union[
+            Quantity,
+            CodeableConcept,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            Range,
+            Attachment,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the property",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -64,20 +64,17 @@ class NutritionProductCharacteristic(BackboneElement):
         description="code specifying the type of characteristic",
     )
     value: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                fhir.string,
-                Quantity,
-                fhir.base64Binary,
-                Attachment,
-                fhir.boolean,
-            ]
+        Union[
+            CodeableConcept,
+            fhir.string,
+            Quantity,
+            fhir.base64Binary,
+            Attachment,
+            fhir.boolean,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The value of the characteristic",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -48,16 +48,13 @@ class IngredientSubstanceStrengthReferenceStrength(BackboneElement):
         default=None,
     )
     strength: Annotated[
-        Optional[
-            Union[
-                Ratio,
-                RatioRange,
-            ]
+        Union[
+            Ratio,
+            RatioRange,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Strength expressed in terms of a reference substance",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

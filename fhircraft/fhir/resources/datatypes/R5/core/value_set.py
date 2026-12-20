@@ -257,21 +257,18 @@ class ValueSetExpansionContainsPropertySubProperty(BackboneElement):
         description="Reference to ValueSet.expansion.property.code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.code,
-                Coding,
-                fhir.string,
-                fhir.integer,
-                fhir.boolean,
-                fhir.dateTime,
-                fhir.decimal,
-            ]
+        Union[
+            fhir.code,
+            Coding,
+            fhir.string,
+            fhir.integer,
+            fhir.boolean,
+            fhir.dateTime,
+            fhir.decimal,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the subproperty for this concept",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -293,21 +290,18 @@ class ValueSetExpansionContainsProperty(BackboneElement):
         description="Reference to ValueSet.expansion.property.code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.code,
-                Coding,
-                fhir.string,
-                fhir.integer,
-                fhir.boolean,
-                fhir.dateTime,
-                fhir.decimal,
-            ]
+        Union[
+            fhir.code,
+            Coding,
+            fhir.string,
+            fhir.integer,
+            fhir.boolean,
+            fhir.dateTime,
+            fhir.decimal,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the property for this concept",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

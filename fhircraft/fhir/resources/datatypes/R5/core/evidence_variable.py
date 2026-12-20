@@ -48,20 +48,17 @@ class EvidenceVariableCharacteristicDefinitionByTypeAndValue(BackboneElement):
         default=None,
     )
     value: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                fhir.boolean,
-                Quantity,
-                Range,
-                Reference,
-                fhir.id_,
-            ]
+        Union[
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+            Reference,
+            fhir.id_,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

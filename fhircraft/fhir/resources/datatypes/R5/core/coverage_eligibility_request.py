@@ -33,16 +33,13 @@ class CoverageEligibilityRequestEvent(BackboneElement):
         description="Specific event",
     )
     when: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                Period,
-            ]
+        Union[
+            fhir.dateTime,
+            Period,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Occurance date or period",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -159,16 +159,13 @@ class MessageDefinition(DomainResource):
         default=None,
     )
     event: Annotated[
-        Optional[
-            Union[
-                Coding,
-                fhir.uri,
-            ]
+        Union[
+            Coding,
+            fhir.uri,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Event code  or link to the EventDefinition",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

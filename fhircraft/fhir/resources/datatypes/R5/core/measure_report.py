@@ -70,19 +70,16 @@ class MeasureReportGroupStratifierStratumComponent(BackboneElement):
         description="What stratifier component of the group",
     )
     value: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                fhir.boolean,
-                Quantity,
-                Range,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The stratum component value, e.g. male",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

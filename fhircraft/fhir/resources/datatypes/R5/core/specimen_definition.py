@@ -34,16 +34,13 @@ class SpecimenDefinitionTypeTestedContainerAdditive(BackboneElement):
     """
 
     additive: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Additive associated with container",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

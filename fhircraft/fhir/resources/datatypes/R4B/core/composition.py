@@ -49,16 +49,13 @@ class CompositionRelatesTo(BackboneElement):
         description="replaces | transforms | signs | appends",
     )
     target: Annotated[
-        Optional[
-            Union[
-                Identifier,
-                Reference,
-            ]
+        Union[
+            Identifier,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Target of the relationship",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -56,16 +56,13 @@ class ExplanationOfBenefitEvent(BackboneElement):
         description="Specific event",
     )
     when: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                Period,
-            ]
+        Union[
+            fhir.dateTime,
+            Period,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Occurance date or period",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -183,16 +180,13 @@ class ExplanationOfBenefitDiagnosis(BackboneElement):
         description="Diagnosis instance identifier",
     )
     diagnosis: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Nature of illness or problem",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -225,16 +219,13 @@ class ExplanationOfBenefitProcedure(BackboneElement):
         default=None,
     )
     procedure: Annotated[
-        Optional[
-            Union[
-                CodeableConcept,
-                Reference,
-            ]
+        Union[
+            CodeableConcept,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Specific clinical procedure",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

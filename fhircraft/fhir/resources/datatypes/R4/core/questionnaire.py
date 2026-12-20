@@ -39,24 +39,21 @@ class QuestionnaireItemEnableWhen(BackboneElement):
         description="exists | = | != | \u003e | \u003c | \u003e= | \u003c=",
     )
     answer: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.decimal,
-                fhir.integer,
-                fhir.date_,
-                fhir.dateTime,
-                fhir.time_,
-                fhir.string,
-                Coding,
-                Quantity,
-                Reference,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            Coding,
+            Quantity,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value for question comparison based on operator",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -78,20 +75,17 @@ class QuestionnaireItemAnswerOption(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.integer,
-                fhir.date_,
-                fhir.time_,
-                fhir.string,
-                Coding,
-                Reference,
-            ]
+        Union[
+            fhir.integer,
+            fhir.date_,
+            fhir.time_,
+            fhir.string,
+            Coding,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Answer value",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -113,26 +107,23 @@ class QuestionnaireItemInitial(BackboneElement):
     """
 
     value: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.decimal,
-                fhir.integer,
-                fhir.date_,
-                fhir.dateTime,
-                fhir.time_,
-                fhir.string,
-                fhir.uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Actual value for initializing the question",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

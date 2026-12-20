@@ -88,18 +88,15 @@ class CitationRelatesTo(BackboneElement):
         default=None,
     )
     target: Annotated[
-        Optional[
-            Union[
-                fhir.uri,
-                Identifier,
-                Reference,
-                Attachment,
-            ]
+        Union[
+            fhir.uri,
+            Identifier,
+            Reference,
+            Attachment,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The article or artifact that the Citation Resource is related to",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -212,18 +209,15 @@ class CitationCitedArtifactRelatesTo(BackboneElement):
         default=None,
     )
     target: Annotated[
-        Optional[
-            Union[
-                fhir.uri,
-                Identifier,
-                Reference,
-                Attachment,
-            ]
+        Union[
+            fhir.uri,
+            Identifier,
+            Reference,
+            Attachment,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="The article or artifact that the cited artifact is related to",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

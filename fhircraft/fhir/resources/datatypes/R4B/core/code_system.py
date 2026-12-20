@@ -91,21 +91,18 @@ class CodeSystemConceptProperty(BackboneElement):
         description="Reference to CodeSystem.property.code",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.code,
-                Coding,
-                fhir.string,
-                fhir.integer,
-                fhir.boolean,
-                fhir.dateTime,
-                fhir.decimal,
-            ]
+        Union[
+            fhir.code,
+            Coding,
+            fhir.string,
+            fhir.integer,
+            fhir.boolean,
+            fhir.dateTime,
+            fhir.decimal,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Value of the property for this concept",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

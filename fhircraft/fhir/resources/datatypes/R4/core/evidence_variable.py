@@ -41,20 +41,17 @@ class EvidenceVariableCharacteristic(BackboneElement):
         default=None,
     )
     definition: Annotated[
-        Optional[
-            Union[
-                Reference,
-                fhir.canonical,
-                CodeableConcept,
-                Expression,
-                DataRequirement,
-                TriggerDefinition,
-            ]
+        Union[
+            Reference,
+            fhir.canonical,
+            CodeableConcept,
+            Expression,
+            DataRequirement,
+            TriggerDefinition,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="What code or expression defines members?",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

@@ -67,23 +67,20 @@ class BiologicallyDerivedProductProperty(BackboneElement):
         description="code that specifies the property",
     )
     value: Annotated[
-        Optional[
-            Union[
-                fhir.boolean,
-                fhir.integer,
-                CodeableConcept,
-                Period,
-                Quantity,
-                Range,
-                Ratio,
-                fhir.string,
-                Attachment,
-            ]
+        Union[
+            fhir.boolean,
+            fhir.integer,
+            CodeableConcept,
+            Period,
+            Quantity,
+            Range,
+            Ratio,
+            fhir.string,
+            Attachment,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Property values",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:

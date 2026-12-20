@@ -93,16 +93,13 @@ class ImmunizationProtocolApplied(BackboneElement):
         default=None,
     )
     doseNumber: Annotated[
-        Optional[
-            Union[
-                fhir.positiveInt,
-                fhir.string,
-            ]
+        Union[
+            fhir.positiveInt,
+            fhir.string,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Dose number within series",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
@@ -168,16 +165,13 @@ class Immunization(DomainResource):
         default=None,
     )
     occurrence: Annotated[
-        Optional[
-            Union[
-                fhir.dateTime,
-                fhir.string,
-            ]
+        Union[
+            fhir.dateTime,
+            fhir.string,
         ],
-        TypeChoice(required=True),
+        TypeChoice(),
     ] = Field(
         description="Vaccine administration date",
-        default=None,
         init=False,
     )
     if TYPE_CHECKING:
