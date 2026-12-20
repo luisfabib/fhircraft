@@ -5,7 +5,7 @@ import re
 import textwrap
 from types import FunctionType
 from enum import Enum
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from pydantic import AliasChoices, BaseModel, Field
 from pydantic.fields import FieldInfo
@@ -21,6 +21,12 @@ from fhircraft.fhir.resources.base.models import (
     FHIRBaseModel,
 )
 from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+from fhircraft.fhir.resources.base.choice import (
+    TypeChoice,
+    _fhir_base_name,
+    _union_members,
+    type_choice_name,
+)
 from ._annotations import AnnotationSerializer
 from ._imports import ImportTracker
 
@@ -238,6 +244,26 @@ class ModelSerializer:
         # Serialize the field's annotation as a string
         annotation = self._annotations.serialize(field.annotation)
 
+        # Type-choice elements keep their marker and get typing-only declarations
+        # of their typed names (valueString, ...) for linters and type checkers.
+        type_choice_stubs: list[tuple[str, str]] = []
+        marker = next((m for m in field.metadata if isinstance(m, TypeChoice)), None)
+        if marker is not None:
+            if track:
+                self._tracker.track("typing", "Annotated")
+                self._tracker.track("typing", "Optional")
+                self._tracker.track("typing", "TYPE_CHECKING")
+                self._tracker.track("fhircraft.fhir.resources.base", "TypeChoice")
+            annotation = f"Annotated[{annotation}, {marker!r}]"
+            base = _fhir_base_name(name)
+            for member in _union_members(field.annotation):
+                type_choice_stubs.append(
+                    (
+                        f"{base}{type_choice_name(member)}",
+                        self._annotations.serialize(Optional[member]),
+                    )
+                )
+
         # Special case: If the field is Optional and has a min_length of 0, remove the min_length constraint (redundant)
         if "Optional" in annotation and arguments.get("min_length") == str(0):
             arguments.pop("min_length")
@@ -249,6 +275,7 @@ class ModelSerializer:
             name=name,
             annotation=annotation,
             arguments=arguments,
+            type_choice_stubs=type_choice_stubs,
         )
 
     def _serialize_property(
