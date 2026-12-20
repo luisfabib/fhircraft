@@ -296,7 +296,7 @@ class Builder(ABC):
                 default = node.fixed
             elif node.pattern is not None:
                 default = node.pattern
-            elif not node.is_required or node.is_polymorphic_type:
+            elif not node.is_required:
                 default = None
 
         effective_is_array = (
@@ -311,7 +311,7 @@ class Builder(ABC):
 
         if node.is_prohibited:
             annotation = None
-        elif not node.is_required or node.is_polymorphic_type:
+        elif not node.is_required:
             annotation = Optional[annotation]
 
         return FieldInformation(

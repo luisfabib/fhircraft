@@ -4,6 +4,8 @@ Builders for handling polymorphic type-choice elements, which can have multiple 
 
 from typing import Annotated, Union
 
+from pydantic_core import PydanticUndefined
+
 from fhircraft.fhir.resources.base.choice import TypeChoice
 from fhircraft.fhir.resources.factory.builders.base import (
     Build,
@@ -70,12 +72,15 @@ class TypeChoiceFieldBuilder(Builder):
         # Keyword base names (class[x]) only rename the field: the typed names
         # (classCodeableConcept, ...) are derived from the FHIR base name.
         safe_name, _ = self.handle_python_keyword(base_name)
-        field = self.build_field_information(safe_name, node, union, default=None)
+        # Like any other field, a required element (min=1) is a required field
+        # without a default, and an optional one is Optional with default None.
+        # Fixed and pattern values are checked by the validators below, never
+        # used as a default, since a default would bypass the typed names.
+        field = self.build_field_information(safe_name, node, union)
+        field.default = PydanticUndefined if node.is_required else None
         # The marker must wrap the whole (Optional) annotation: Pydantic only
         # reads top-level Annotated metadata.
-        field.annotation = Annotated[
-            field.annotation, TypeChoice(required=node.is_required)
-        ]
+        field.annotation = Annotated[field.annotation, TypeChoice()]
         field.init = False
         build.fields.append(field)
         build.validators.extend(self.build_field_validators(node, safe_name))
