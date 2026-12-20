@@ -20,8 +20,9 @@ Fhircraft uses Pydantic v2 to create strongly-typed Python representations of FH
 
 ```python
 from pydantic import Field, model_validator
-from typing import Optional, List
+from typing import Annotated, Optional, List, Union
 from fhircraft import FHIRBaseModel, R5 as fhir
+from fhircraft.fhir.resources.base import TypeChoice
 
 class Patient(FHIRBaseModel):
 
@@ -180,7 +181,7 @@ FHIR's cardinality rules (`min..max`) translate directly to Python type annotati
 When the maximum cardinality is greater than 1, the list length is additionally constrained via Pydantic's `Field(min_length=..., max_length=...)`.
 
 !!! info "Type-choice elements (`[x]`) are always optional"
-    Polymorphic elements whose FHIR path ends with `[x]` (e.g. `Observation.value[x]`) generate one field per allowed type variant. Each variant field is always declared `Optional` regardless of the element's minimum cardinality, because the single-variant constraint is enforced by a model validator rather than by Pydantic's required-field mechanism.
+    Polymorphic elements whose FHIR path ends with `[x]` (e.g. `Observation.value[x]`) are declared `Optional` regardless of the element's minimum cardinality. A required choice is marked with `TypeChoice(required=True)` and checked according to the configured validation mode. See [Type Choice Elements](#type-choice-elements).
 
 ```python
 class MyResource(FHIRBaseModel):
@@ -200,9 +201,10 @@ class MyResource(FHIRBaseModel):
     # Cardinality 1..3  →  Required list with upper bound
     identifier: List[fhir.Identifier] = Field(description="An identifier for this patient", max_length=3)
 
-    # Type-choice element (always Optional even when min=1)
-    value: Optional[fhir.Quantity] = Field(default=None)
-    valueString: Optional[fhir.string] = Field(default=None)
+    # Type-choice element value[x] (always Optional even when min=1)
+    value: Annotated[
+        Optional[Union[fhir.Quantity, fhir.string]], TypeChoice(required=True)
+    ] = Field(default=None, init=False)
 
 assert not MyResource.model_fields["active"].is_required()
 assert MyResource.model_fields["status"].is_required()
@@ -213,33 +215,71 @@ assert MyResource.model_fields["name"].is_required()
 
 ### Type Choice Elements
 
-In FHIR, type choice elements (those ending with `[x]`) allow multiple possible data types but only one can be used at a time. For example, an `Observation`'s effective time can be expressed as a `DateTime`, `Period`, `Instant`, or `Timing`. Fhircraft handles this by creating separate fields for each allowed type variant. So instead of a single `effective[x]` field, you get `effectiveDateTime`, `effectivePeriod`, `effectiveInstant`, and so on. Each variant field corresponds to one of the allowed types for that choice element. 
+In FHIR, type choice elements (those ending with `[x]`) allow several data types, but only one can be used at a time. For example, an `Observation`'s effective time can be a `dateTime`, `Period`, `Timing` or `instant`. In JSON the type is part of the element name: `effectiveDateTime`, `effectivePeriod`, and so on.
 
-Fhircraft validates that exactly one type variant is set at a time—attempting to set multiple variants raises a validation error. For convenient access when the specific type variant is unknown (such as when working with deserialized resources), each choice element provides a generic property named after the element's base name. For instance, `Observation.effective` automatically returns the value of whichever type variant (`effectiveDateTime`, `effectivePeriod`, etc.) is currently set.
+Fhircraft represents a choice element as **one field** named after the element's base name (`effective` for `effective[x]`). Its annotation is the union of the allowed types, marked with `TypeChoice`:
+
+```python
+class MyObservation(fhir.DomainResource):
+    effective: Annotated[
+        Optional[Union[fhir.dateTime, fhir.Period, fhir.Timing, fhir.instant]],
+        TypeChoice(),
+    ] = Field(default=None, init=False)
+```
+
+The **typed names** (`effectiveDateTime`, `effectivePeriod`, ...) are how you set the element. They work as constructor keywords, JSON keys and attributes, and the typed name decides which type the value is validated against. A plain union cannot do that: `"abc"` is a valid `string`, `code` and `id` alike. Reading a typed name returns the value if it has exactly that type, and `None` otherwise. The base name always returns the value, whatever its type.
 
 !!! example "Working with type choice elements"
 
     ```python
-    # The effective[x] element can be Date, DateTime, Period, etc.
     observation = fhir.Observation(
         status="final",
         code={"text": "Time of Birth"},
-        valueDateTime="2023-12-25T10:30:00Z"  # (1)!
+        valueDateTime="2023-12-25T10:30:00Z",  # (1)!
     )
+    assert observation.value == observation.valueDateTime  # (2)!
+    assert observation.valueTime is None  # (3)!
 
-    assert observation.valueDateTime == observation.value # (3)!
-
-    # Setting a different type does not clear the previous one
     observation.valueTime = "10:30:00"  # (4)!
-    observation.valueDateTime = None # (5)!
-    assert observation.valueTime == observation.value # (6)!
+    assert observation.valueDateTime is None
+
+    observation.model_dump()  # (5)!
+    #> {'status': 'final', 'code': {'text': 'Time of Birth'}, 'valueTime': '10:30:00', 'resourceType': 'Observation'}
     ```
 
-    1. Set the `valueDateTime` variant of the choice element.
-    2. The generic `value` property returns whichever variant is set.
-    3. Setting a different variant does not automatically clear the previous one; both will be set simultaneously, which violates the single-variant constraint.
-    4. The previous variant (`valueDateTime`) must be explicitly cleared to avoid a validation error.
-    5. The generic property now returns the remaining active variant.
+    1. Set the element through a typed name; the value is validated as a `dateTime`.
+    2. The base name returns whichever value is set.
+    3. Typed names of other types read as `None`.
+    4. Assigning another typed name validates the new value and replaces the old one.
+    5. Serialization emits the typed name of the stored value's type, as FHIR JSON requires.
+
+The base name cannot be written, because the type would be ambiguous: `Observation(value=...)` and `observation.value = ...` raise an error that lists the typed names. Setting two typed names at once is a `fhir_type_choice_violation`. So is a type the element does not allow. In lenient and skip validation mode, the first value is kept.
+
+!!! tip "Type checkers and editors"
+    Generated models declare the typed names in an `if TYPE_CHECKING:` block, so editors complete them and type checkers accept `Observation(valueString="x")` and `observation.valueQuantity`. The base field is declared with `init=False`, so passing `value=` is flagged before the code runs.
+
+#### Profiling type choice elements
+
+A profile narrows a choice element by redeclaring the field with fewer types. The redeclared field must keep the `TypeChoice` marker:
+
+```python
+class IntegerExtension(fhir.Extension):
+    value: Annotated[Optional[fhir.integer], TypeChoice()] = Field(
+        default=None, init=False
+    )
+
+from pydantic import ValidationError
+
+IntegerExtension(url="http://example.org", valueInteger=5)  # valid
+
+try:
+    IntegerExtension(url="http://example.org", valueString="5")
+except ValidationError as error:
+    print(error.errors()[0]["type"])
+#> fhir_type_choice_violation
+```
+
+`FHIRModelFactory` builds profile models the same way. Use `get_type_choices(model)` from `fhircraft.fhir.resources.base` to see the choice elements of a model and the types they allow.
 
 ### Backbone Elements
 

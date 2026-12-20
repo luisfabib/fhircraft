@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ----------------- 
 
+## Unreleased
+
+FHIR type-choice elements (`value[x]`) are now a single model field holding the union of their allowed types, set through their typed names (`valueString`, `valueQuantity`, ...). The typed name decides which type a value is validated against, profiles narrow a choice by redeclaring the field, and type checkers understand the typed names.
+
+### Added
+
+* Added the `TypeChoice` field marker and the `TypeChoiceSpec`, `get_type_choices()` and `resolve_type_choice_name()` helpers in `fhircraft.fhir.resources.base`
+* Added typing-only declarations of the typed names (`if TYPE_CHECKING:`) to generated models, so editors and type checkers accept `Observation(valueString=...)` and `observation.valueQuantity`
+
+### Changed
+
+* Changed type-choice elements from one field per type (`valueString`, `valueInteger`, ...) to one field named after the base name (`value`) annotated with the union of the allowed types, in all R4, R4B and R5 models, in factory-built models and in generated code. `model_fields` no longer lists the typed names
+* Changed type-choice values to be validated only against the type named by their typed name, so `valueCode="x"` and `valueString="x"` give a `Code` and a `String`
+* Changed typed-name attributes to read as `None` unless the value has exactly that type, and typed-name assignment to validate the value and replace any value of another type
+* Changed the base name of a type-choice element to be read-only: `Observation(value=...)`, `observation.value = ...` and FHIRPatch writes to `Observation.value` raise an error that lists the typed names
+* Changed FHIRPath navigation through typed names (`Observation.valueQuantity`) to return only values of that type and to construct and coerce values of that type on write
+
+### Removed
+
+* Removed `validate_type_choice_element()` and `get_type_choice_value_by_base()` from `fhircraft.fhir.resources.validators`, along with the per-element type-choice validators and `value` properties of the generated models
+
+### Fixed
+
+* Fixed ordinary fields that share a type-choice element's prefix (e.g. `SubstanceAmount.amountText` for `amount[x]`) being treated as part of the choice, which raised validation errors and leaked into the base-name property and FHIRPath `amount[x]`
+* Fixed `valueId` never being checked by the R5 `ElementDefinition` type-choice validators, which listed the type as `id_`
+* Fixed several values being settable at once by assigning different typed names after construction
+* Fixed the factory dropping all but the last type's fixed-value, pattern and invariant validators of a type-choice element
+* Fixed profiled types in a type-choice element producing typed names such as `valueSimpleQuantity` instead of `valueQuantity`
+* Fixed `[x]` stripping in factory element names removing trailing `x` characters from the base name
+* Fixed FHIRPatch rollback of a failed write to a type-choice element masking the original error
+
 ## v0.10.0 - 2026-11-28
 
 [GitHub Release](https://github.com/luisfabib/fhircraft/releases/tag/0.10.0) | [Full Changelog](https://github.com/luisfabib/fhircraft/compare/0.9.0...0.10.0)
