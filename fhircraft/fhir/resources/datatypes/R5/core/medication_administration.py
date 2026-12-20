@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -64,30 +65,22 @@ class MedicationAdministrationDosage(BackboneElement):
         description="Amount of medication per dose",
         default=None,
     )
-    rateRatio: Optional[Ratio] = Field(
+    rate: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Dose quantity per unit of time",
         default=None,
+        init=False,
     )
-    rateQuantity: Optional[Quantity] = Field(
-        description="Dose quantity per unit of time",
-        default=None,
-    )
-
-    @property
-    def rate(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="rate",
-        )
-
-    @model_validator(mode="after")
-    def rate_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, Quantity],
-            field_name_base="rate",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        rateRatio: Optional[Ratio] = None
+        rateQuantity: Optional[Quantity] = None
 
 class MedicationAdministration(DomainResource):
     """
@@ -135,18 +128,24 @@ class MedicationAdministration(DomainResource):
         description="Additional information to support administration",
         default=None,
     )
-    occurenceDateTime: Optional[fhir.dateTime] = Field(
+    occurence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Specific date/time or interval of time during which the administration took place (or did not take place)",
         default=None,
+        init=False,
     )
-    occurencePeriod: Optional[Period] = Field(
-        description="Specific date/time or interval of time during which the administration took place (or did not take place)",
-        default=None,
-    )
-    occurenceTiming: Optional[Timing] = Field(
-        description="Specific date/time or interval of time during which the administration took place (or did not take place)",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurenceDateTime: Optional[fhir.dateTime] = None
+        occurencePeriod: Optional[Period] = None
+        occurenceTiming: Optional[Timing] = None
     recorded: Optional[fhir.dateTime] = Field(
         description="When the MedicationAdministration was first captured in the subject\u0027s record",
         default=None,
@@ -187,22 +186,6 @@ class MedicationAdministration(DomainResource):
         description="A list of events of interest in the lifecycle",
         default=None,
     )
-
-    @property
-    def occurence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurence",
-        )
-
-    @model_validator(mode="after")
-    def occurence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurence",
-            required=True,
-        )
 
     @model_validator(mode="after")
     def FHIR_mad_1_constraint_validator(self):

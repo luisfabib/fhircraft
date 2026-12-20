@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -39,34 +39,26 @@ class RegulatedAuthorizationCase(BackboneElement):
         description="The status associated with the case",
         default=None,
     )
-    datePeriod: Optional[Period] = Field(
+    date: Annotated[
+        Optional[
+            Union[
+                Period,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Relevant date for this case",
         default=None,
+        init=False,
     )
-    dateDateTime: Optional[fhir.dateTime] = Field(
-        description="Relevant date for this case",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        datePeriod: Optional[Period] = None
+        dateDateTime: Optional[fhir.dateTime] = None
     application: Optional[ListType["RegulatedAuthorizationCase"]] = Field(
         description="Applications submitted to obtain a regulated authorization. Steps within the longer running case or procedure",
         default=None,
     )
-
-    @property
-    def date(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="date",
-        )
-
-    @model_validator(mode="after")
-    def date_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, fhir.DateTime],
-            field_name_base="date",
-            required=False,
-        )
 
 class RegulatedAuthorization(DomainResource):
     """

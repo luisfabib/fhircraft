@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -149,14 +149,22 @@ class DeviceDefinition(DomainResource):
             default=None,
         )
     )
-    manufacturerString: Optional[fhir.string] = Field(
+    manufacturer: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Name of device manufacturer",
         default=None,
+        init=False,
     )
-    manufacturerReference: Optional[Reference] = Field(
-        description="Name of device manufacturer",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        manufacturerString: Optional[fhir.string] = None
+        manufacturerReference: Optional[Reference] = None
     deviceName: Optional[ListType[DeviceDefinitionDeviceName]] = Field(
         description="A name given to the device to identify it",
         default=None,
@@ -235,18 +243,3 @@ class DeviceDefinition(DomainResource):
         default=None,
     )
 
-    @property
-    def manufacturer(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="manufacturer",
-        )
-
-    @model_validator(mode="after")
-    def manufacturer_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Reference],
-            field_name_base="manufacturer",
-            required=False,
-        )

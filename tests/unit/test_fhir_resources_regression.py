@@ -2,6 +2,7 @@ from typing import get_args, get_origin
 
 import pytest
 from pydantic import ValidationError
+from fhircraft.fhir.resources.base import get_type_choices
 from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
 from fhircraft.fhir.resources.factory import FHIRModelFactory
 from fhircraft.fhir.resources.generator import CodeGenerator
@@ -826,7 +827,7 @@ def test_regression_issue_266(factory):
         grade_ext_model.model_fields["url"].default
         == "http://example.org/fhir/StructureDefinition/grade-extension"
     )
-    assert "valueInteger" in grade_ext_model.model_fields
+    assert "Integer" in get_type_choices(grade_ext_model)["value"].types
 
 
 def test_regression_issue_279(factory):
@@ -1175,7 +1176,7 @@ def test_regression_issue_278(factory):
     # -----------------------------------------------------------------------
     # Type-choice field valueInteger is present
     # -----------------------------------------------------------------------
-    assert "valueInteger" in ext_model.model_fields
+    assert "Integer" in get_type_choices(ext_model)["value"].types
 
 
 def test_regression_issue_277(factory: FHIRModelFactory):
@@ -1547,4 +1548,4 @@ def test_regression_issue_335__extension_slice_on_complex_type_field(factory):
         slice_model._canonical_url
         == "http://example.org/fhir/StructureDefinition/my-ext-on-complex"
     )
-    assert "valueString" in slice_model.model_fields
+    assert "String" in get_type_choices(slice_model)["value"].types

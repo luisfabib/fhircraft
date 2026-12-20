@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -68,42 +69,28 @@ class MeasureReportGroupStratifierStratumComponent(BackboneElement):
     code: CodeableConcept = Field(
         description="What stratifier component of the group",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                fhir.boolean,
+                Quantity,
+                Range,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The stratum component value, e.g. male",
         default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="The stratum component value, e.g. male",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The stratum component value, e.g. male",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="The stratum component value, e.g. male",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="The stratum component value, e.g. male",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.Boolean, Quantity, Range, Reference],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueReference: Optional[Reference] = None
 
 
 class MeasureReportGroupStratifierStratumPopulation(BackboneElement):
@@ -142,26 +129,28 @@ class MeasureReportGroupStratifierStratum(BackboneElement):
     This element contains the results for a single stratum within the stratifier. For example, when stratifying on administrative gender, there will be four strata, one for each possible gender value.
     """
 
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                fhir.boolean,
+                Quantity,
+                Range,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The stratum value, e.g. male",
         default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="The stratum value, e.g. male",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The stratum value, e.g. male",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="The stratum value, e.g. male",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="The stratum value, e.g. male",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueReference: Optional[Reference] = None
     component: Optional[ListType[MeasureReportGroupStratifierStratumComponent]] = Field(
         description="Stratifier component values",
         default=None,
@@ -172,69 +161,30 @@ class MeasureReportGroupStratifierStratum(BackboneElement):
             default=None,
         )
     )
-    measureScoreQuantity: Optional[Quantity] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-    measureScoreDateTime: Optional[fhir.dateTime] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-    measureScoreCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-    measureScorePeriod: Optional[Period] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-    measureScoreRange: Optional[Range] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-    measureScoreDuration: Optional[Duration] = Field(
-        description="What score this stratum achieved",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @property
-    def measureScore(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="measureScore",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.Boolean, Quantity, Range, Reference],
-            field_name_base="value",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def measureScore_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    measureScore: Annotated[
+        Optional[
+            Union[
                 Quantity,
-                fhir.DateTime,
+                fhir.dateTime,
                 CodeableConcept,
                 Period,
                 Range,
                 Duration,
-            ],
-            field_name_base="measureScore",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="What score this stratum achieved",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        measureScoreQuantity: Optional[Quantity] = None
+        measureScoreDateTime: Optional[fhir.dateTime] = None
+        measureScoreCodeableConcept: Optional[CodeableConcept] = None
+        measureScorePeriod: Optional[Period] = None
+        measureScoreRange: Optional[Range] = None
+        measureScoreDuration: Optional[Duration] = None
 
 
 class MeasureReportGroupStratifier(BackboneElement):
@@ -277,57 +227,34 @@ class MeasureReportGroup(BackboneElement):
         description="The populations in the group",
         default=None,
     )
-    measureScoreQuantity: Optional[Quantity] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    measureScoreDateTime: Optional[fhir.dateTime] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    measureScoreCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    measureScorePeriod: Optional[Period] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    measureScoreRange: Optional[Range] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    measureScoreDuration: Optional[Duration] = Field(
-        description="What score this group achieved",
-        default=None,
-    )
-    stratifier: Optional[ListType[MeasureReportGroupStratifier]] = Field(
-        description="Stratification results",
-        default=None,
-    )
-
-    @property
-    def measureScore(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="measureScore",
-        )
-
-    @model_validator(mode="after")
-    def measureScore_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    measureScore: Annotated[
+        Optional[
+            Union[
                 Quantity,
-                fhir.DateTime,
+                fhir.dateTime,
                 CodeableConcept,
                 Period,
                 Range,
                 Duration,
-            ],
-            field_name_base="measureScore",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="What score this group achieved",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        measureScoreQuantity: Optional[Quantity] = None
+        measureScoreDateTime: Optional[fhir.dateTime] = None
+        measureScoreCodeableConcept: Optional[CodeableConcept] = None
+        measureScorePeriod: Optional[Period] = None
+        measureScoreRange: Optional[Range] = None
+        measureScoreDuration: Optional[Duration] = None
+    stratifier: Optional[ListType[MeasureReportGroupStratifier]] = Field(
+        description="Stratification results",
+        default=None,
+    )
 
 
 class MeasureReport(DomainResource):

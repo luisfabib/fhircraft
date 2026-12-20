@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -33,30 +33,22 @@ class SpecimenDefinitionTypeTestedContainerAdditive(BackboneElement):
     Substance introduced in the kind of container to preserve, maintain or enhance the specimen. Examples: Formalin, Citrate, EDTA.
     """
 
-    additiveCodeableConcept: Optional[CodeableConcept] = Field(
+    additive: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Additive associated with container",
         default=None,
+        init=False,
     )
-    additiveReference: Optional[Reference] = Field(
-        description="Additive associated with container",
-        default=None,
-    )
-
-    @property
-    def additive(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="additive",
-        )
-
-    @model_validator(mode="after")
-    def additive_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="additive",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        additiveCodeableConcept: Optional[CodeableConcept] = None
+        additiveReference: Optional[Reference] = None
 
 
 class SpecimenDefinitionTypeTestedContainer(BackboneElement):
@@ -84,14 +76,22 @@ class SpecimenDefinitionTypeTestedContainer(BackboneElement):
         description="The capacity of this kind of container",
         default=None,
     )
-    minimumVolumeQuantity: Optional[Quantity] = Field(
+    minimumVolume: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Minimum volume",
         default=None,
+        init=False,
     )
-    minimumVolumeString: Optional[fhir.string] = Field(
-        description="Minimum volume",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        minimumVolumeQuantity: Optional[Quantity] = None
+        minimumVolumeString: Optional[fhir.string] = None
     additive: Optional[ListType[SpecimenDefinitionTypeTestedContainerAdditive]] = Field(
         description="Additive associated with container",
         default=None,
@@ -100,22 +100,6 @@ class SpecimenDefinitionTypeTestedContainer(BackboneElement):
         description="Special processing applied to the container for this specimen type",
         default=None,
     )
-
-    @property
-    def minimumVolume(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="minimumVolume",
-        )
-
-    @model_validator(mode="after")
-    def minimumVolume_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, fhir.String],
-            field_name_base="minimumVolume",
-            required=False,
-        )
 
 
 class SpecimenDefinitionTypeTestedHandling(BackboneElement):
@@ -208,14 +192,22 @@ class SpecimenDefinition(DomainResource):
         description="Business version of the SpecimenDefinition",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this {{title}} (computer friendly)",
         default=None,
@@ -239,14 +231,22 @@ class SpecimenDefinition(DomainResource):
         description="If this SpecimenDefinition is not for real usage",
         default=None,
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Type of subject for specimen collection",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="Type of subject for specimen collection",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date status first applied",
         default=None,
@@ -316,34 +316,3 @@ class SpecimenDefinition(DomainResource):
         default=None,
     )
 
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="subject",
-            required=False,
-        )

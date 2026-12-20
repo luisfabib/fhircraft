@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -40,30 +41,22 @@ class CareTeamParticipant(BackboneElement):
         description="Organization of the practitioner",
         default=None,
     )
-    coveragePeriod: Optional[Period] = Field(
+    coverage: Annotated[
+        Optional[
+            Union[
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the member is generally available within this care team",
         default=None,
+        init=False,
     )
-    coverageTiming: Optional[Timing] = Field(
-        description="When the member is generally available within this care team",
-        default=None,
-    )
-
-    @property
-    def coverage(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="coverage",
-        )
-
-    @model_validator(mode="after")
-    def coverage_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, Timing],
-            field_name_base="coverage",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        coveragePeriod: Optional[Period] = None
+        coverageTiming: Optional[Timing] = None
 
 class CareTeam(DomainResource):
     """

@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -63,30 +63,22 @@ class CoverageEligibilityRequestItemDiagnosis(BackboneElement):
     Patient diagnosis for which care is sought.
     """
 
-    diagnosisCodeableConcept: Optional[CodeableConcept] = Field(
+    diagnosis: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Nature of illness or problem",
         default=None,
+        init=False,
     )
-    diagnosisReference: Optional[Reference] = Field(
-        description="Nature of illness or problem",
-        default=None,
-    )
-
-    @property
-    def diagnosis(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="diagnosis",
-        )
-
-    @model_validator(mode="after")
-    def diagnosis_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="diagnosis",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        diagnosisCodeableConcept: Optional[CodeableConcept] = None
+        diagnosisReference: Optional[Reference] = None
 
 
 class CoverageEligibilityRequestItem(BackboneElement):
@@ -177,14 +169,22 @@ class CoverageEligibilityRequest(DomainResource):
     patient: Reference = Field(
         description="Intended recipient of products and services",
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Estimated date or dates of service",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Estimated date or dates of service",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
     created: fhir.dateTime = Field(
         description="Creation date",
     )
@@ -218,18 +218,3 @@ class CoverageEligibilityRequest(DomainResource):
         default=None,
     )
 
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )

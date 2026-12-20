@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -119,26 +119,28 @@ class Procedure(DomainResource):
         description="Encounter created as part of",
         default=None,
     )
-    performedDateTime: Optional[fhir.dateTime] = Field(
+    performed: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                fhir.string,
+                Age,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the procedure was performed",
         default=None,
+        init=False,
     )
-    performedPeriod: Optional[Period] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedString: Optional[fhir.string] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedAge: Optional[Age] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedRange: Optional[Range] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        performedDateTime: Optional[fhir.dateTime] = None
+        performedPeriod: Optional[Period] = None
+        performedString: Optional[fhir.string] = None
+        performedAge: Optional[Age] = None
+        performedRange: Optional[Range] = None
     recorder: Optional[Reference] = Field(
         description="Who recorded the procedure",
         default=None,
@@ -204,18 +206,3 @@ class Procedure(DomainResource):
         default=None,
     )
 
-    @property
-    def performed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="performed",
-        )
-
-    @model_validator(mode="after")
-    def performed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, fhir.String, Age, Range],
-            field_name_base="performed",
-            required=False,
-        )

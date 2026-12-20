@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -33,22 +34,26 @@ class ResearchElementDefinitionCharacteristic(BackboneElement):
     A characteristic that defines the members of the research element. Multiple characteristics are applied with "and" semantics.
     """
 
-    definitionCodeableConcept: Optional[CodeableConcept] = Field(
+    definition: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                fhir.canonical,
+                Expression,
+                DataRequirement,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="What code or expression defines members?",
         default=None,
+        init=False,
     )
-    definitionCanonical: Optional[fhir.canonical] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionExpression: Optional[Expression] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionDataRequirement: Optional[DataRequirement] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        definitionCodeableConcept: Optional[CodeableConcept] = None
+        definitionCanonical: Optional[fhir.canonical] = None
+        definitionExpression: Optional[Expression] = None
+        definitionDataRequirement: Optional[DataRequirement] = None
     usageContext: Optional[ListType[UsageContext]] = Field(
         description="What code/value pairs define members?",
         default=None,
@@ -65,22 +70,26 @@ class ResearchElementDefinitionCharacteristic(BackboneElement):
         description="What time period does the study cover",
         default=None,
     )
-    studyEffectiveDateTime: Optional[fhir.dateTime] = Field(
+    studyEffective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Duration,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What time period does the study cover",
         default=None,
+        init=False,
     )
-    studyEffectivePeriod: Optional[Period] = Field(
-        description="What time period does the study cover",
-        default=None,
-    )
-    studyEffectiveDuration: Optional[Duration] = Field(
-        description="What time period does the study cover",
-        default=None,
-    )
-    studyEffectiveTiming: Optional[Timing] = Field(
-        description="What time period does the study cover",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        studyEffectiveDateTime: Optional[fhir.dateTime] = None
+        studyEffectivePeriod: Optional[Period] = None
+        studyEffectiveDuration: Optional[Duration] = None
+        studyEffectiveTiming: Optional[Timing] = None
     studyEffectiveTimeFromStart: Optional[Duration] = Field(
         description="Observation time from study start",
         default=None,
@@ -93,22 +102,26 @@ class ResearchElementDefinitionCharacteristic(BackboneElement):
         description="What time period do participants cover",
         default=None,
     )
-    participantEffectiveDateTime: Optional[fhir.dateTime] = Field(
+    participantEffective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Duration,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What time period do participants cover",
         default=None,
+        init=False,
     )
-    participantEffectivePeriod: Optional[Period] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
-    participantEffectiveDuration: Optional[Duration] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
-    participantEffectiveTiming: Optional[Timing] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        participantEffectiveDateTime: Optional[fhir.dateTime] = None
+        participantEffectivePeriod: Optional[Period] = None
+        participantEffectiveDuration: Optional[Duration] = None
+        participantEffectiveTiming: Optional[Timing] = None
     participantEffectiveTimeFromStart: Optional[Duration] = Field(
         description="Observation time from study start",
         default=None,
@@ -117,54 +130,6 @@ class ResearchElementDefinitionCharacteristic(BackboneElement):
         description="mean | median | mean-of-mean | mean-of-median | median-of-mean | median-of-median",
         default=None,
     )
-
-    @property
-    def definition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="definition",
-        )
-
-    @property
-    def studyEffective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="studyEffective",
-        )
-
-    @property
-    def participantEffective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="participantEffective",
-        )
-
-    @model_validator(mode="after")
-    def definition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.Canonical, Expression, DataRequirement],
-            field_name_base="definition",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def studyEffective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Duration, Timing],
-            field_name_base="studyEffective",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def participantEffective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Duration, Timing],
-            field_name_base="participantEffective",
-            required=False,
-        )
 
 
 class ResearchElementDefinition(DomainResource):
@@ -223,14 +188,22 @@ class ResearchElementDefinition(DomainResource):
         description="For testing purposes, not real usage",
         default=None,
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="E.g. Patient, Practitioner, RelatedPerson, Organization, Location, Device",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="E.g. Patient, Practitioner, RelatedPerson, Organization, Location, Device",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date last changed",
         default=None,
@@ -322,22 +295,6 @@ class ResearchElementDefinition(DomainResource):
         description="What defines the members of the research element",
         min_length=1,
     )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="subject",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_red_0_constraint_validator(self):

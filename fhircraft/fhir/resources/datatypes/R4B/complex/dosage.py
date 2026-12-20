@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R4B.primitive as fhir
 from fhircraft.fhir.resources.datatypes.R4B.complex import (
     BackboneElement,
@@ -25,56 +25,40 @@ class DosageDoseAndRate(BackboneElement):
         description="The kind of dose or rate specified",
         default=None,
     )
-    doseRange: Optional[Range] = Field(
+    dose: Annotated[
+        Optional[
+            Union[
+                Range,
+                SimpleQuantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Amount of medication per dose",
         default=None,
+        init=False,
     )
-    doseQuantity: Optional[SimpleQuantity] = Field(
-        description="Amount of medication per dose",
-        default=None,
-    )
-    rateRatio: Optional[Ratio] = Field(
+    if TYPE_CHECKING:
+        doseRange: Optional[Range] = None
+        doseQuantity: Optional[SimpleQuantity] = None
+    rate: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                Range,
+                SimpleQuantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Amount of medication per unit of time",
         default=None,
+        init=False,
     )
-    rateRange: Optional[Range] = Field(
-        description="Amount of medication per unit of time",
-        default=None,
-    )
-    rateQuantity: Optional[SimpleQuantity] = Field(
-        description="Amount of medication per unit of time",
-        default=None,
-    )
-
-    @model_validator(mode="after")
-    def dose_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Range", "Quantity"],
-            field_name_base="dose",
-        )
-
-    @property
-    def dose(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="dose",
-        )
-
-    @model_validator(mode="after")
-    def rate_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Ratio", "Range", "Quantity"],
-            field_name_base="rate",
-        )
-
-    @property
-    def rate(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="rate",
-        )
+    if TYPE_CHECKING:
+        rateRatio: Optional[Ratio] = None
+        rateRange: Optional[Range] = None
+        rateQuantity: Optional[SimpleQuantity] = None
 
 class Dosage(BackboneElement):
     """
@@ -103,14 +87,22 @@ class Dosage(BackboneElement):
         description="When medication should be administered",
         default=None,
     )
-    asNeededBoolean: Optional[fhir.boolean] = Field(
+    asNeeded: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description='Take "as needed" (for x)',
         default=None,
+        init=False,
     )
-    asNeededCodeableConcept: Optional[CodeableConcept] = Field(
-        description='Take "as needed" (for x)',
-        default=None,
-    )
+    if TYPE_CHECKING:
+        asNeededBoolean: Optional[fhir.boolean] = None
+        asNeededCodeableConcept: Optional[CodeableConcept] = None
     site: Optional[CodeableConcept] = Field(
         description="Body site to administer to",
         default=None,
@@ -140,17 +132,3 @@ class Dosage(BackboneElement):
         default=None,
     )
 
-    @model_validator(mode="after")
-    def asNeeded_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, "CodeableConcept"],
-            field_name_base="asNeeded",
-        )
-
-    @property
-    def asNeeded(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="asNeeded",
-        )

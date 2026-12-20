@@ -1,4 +1,5 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 from pydantic import Field, model_validator
 
@@ -55,33 +56,24 @@ class DataRequirementDateFilter(BackboneElement):
         description="A date-valued parameter to search on",
         default=None,
     )
-    valueDateTime: Optional[fhir.dateTime] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Duration,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The value of the filter, as a dateTime",
         default=None,
+        init=False,
     )
-    valuePeriod: Optional[Period] = Field(
-        description="The value of the filter, as a period",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="The value of the filter, as a duration",
-        default=None,
-    )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["dateTime", "Period", "Duration"],
-            field_name_base="value",
-        )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
+    if TYPE_CHECKING:
+        valueDateTime: Optional[fhir.dateTime] = None
+        valuePeriod: Optional[Period] = None
+        valueDuration: Optional[Duration] = None
 
 
 class DataRequirementSort(BackboneElement):
@@ -113,14 +105,22 @@ class DataRequirement(Element):
         description="The profile of the required data",
         default=None,
     )
-    subjectCodeableConcept: Optional["CodeableConcept"] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                "CodeableConcept",
+                "Reference",
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="E.g. Patient, Practitioner, RelatedPerson, Organization, Location, Device",
         default=None,
+        init=False,
     )
-    subjectReference: Optional["Reference"] = Field(
-        description="E.g. Patient, Practitioner, RelatedPerson, Organization, Location, Device",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional["CodeableConcept"] = None
+        subjectReference: Optional["Reference"] = None
     mustSupport: Optional[List[fhir.string]] = Field(
         description="Indicates specific structure elements that are referenced by the knowledge module",
         default=None,
@@ -164,17 +164,3 @@ class DataRequirement(Element):
             severity="error",
         )
 
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["CodeableConcept", "Reference"],
-            field_name_base="subject",
-        )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )

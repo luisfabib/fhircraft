@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -39,30 +40,30 @@ class EvidenceVariableCharacteristic(BackboneElement):
         description="Natural language description of the characteristic",
         default=None,
     )
-    definitionReference: Optional[Reference] = Field(
+    definition: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.canonical,
+                CodeableConcept,
+                Expression,
+                DataRequirement,
+                TriggerDefinition,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="What code or expression defines members?",
         default=None,
+        init=False,
     )
-    definitionCanonical: Optional[fhir.canonical] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionExpression: Optional[Expression] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionDataRequirement: Optional[DataRequirement] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        definitionReference: Optional[Reference] = None
+        definitionCanonical: Optional[fhir.canonical] = None
+        definitionCodeableConcept: Optional[CodeableConcept] = None
+        definitionExpression: Optional[Expression] = None
+        definitionDataRequirement: Optional[DataRequirement] = None
+        definitionTriggerDefinition: Optional[TriggerDefinition] = None
     usageContext: Optional[ListType[UsageContext]] = Field(
         description="What code/value pairs define members?",
         default=None,
@@ -71,22 +72,26 @@ class EvidenceVariableCharacteristic(BackboneElement):
         description="Whether the characteristic includes or excludes members",
         default=None,
     )
-    participantEffectiveDateTime: Optional[fhir.dateTime] = Field(
+    participantEffective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Duration,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What time period do participants cover",
         default=None,
+        init=False,
     )
-    participantEffectivePeriod: Optional[Period] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
-    participantEffectiveDuration: Optional[Duration] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
-    participantEffectiveTiming: Optional[Timing] = Field(
-        description="What time period do participants cover",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        participantEffectiveDateTime: Optional[fhir.dateTime] = None
+        participantEffectivePeriod: Optional[Period] = None
+        participantEffectiveDuration: Optional[Duration] = None
+        participantEffectiveTiming: Optional[Timing] = None
     timeFromStart: Optional[Duration] = Field(
         description="Observation time from study start",
         default=None,
@@ -95,45 +100,6 @@ class EvidenceVariableCharacteristic(BackboneElement):
         description="mean | median | mean-of-mean | mean-of-median | median-of-mean | median-of-median",
         default=None,
     )
-
-    @property
-    def definition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="definition",
-        )
-
-    @property
-    def participantEffective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="participantEffective",
-        )
-
-    @model_validator(mode="after")
-    def definition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Reference,
-                fhir.Canonical,
-                CodeableConcept,
-                Expression,
-                DataRequirement,
-                TriggerDefinition,
-            ],
-            field_name_base="definition",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def participantEffective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Duration, Timing],
-            field_name_base="participantEffective",
-            required=False,
-        )
 
 
 class EvidenceVariable(DomainResource):

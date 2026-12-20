@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -33,14 +33,22 @@ class SpecimenCollection(BackboneElement):
         description="Who collected the specimen",
         default=None,
     )
-    collectedDateTime: Optional[fhir.dateTime] = Field(
+    collected: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Collection time",
         default=None,
+        init=False,
     )
-    collectedPeriod: Optional[Period] = Field(
-        description="Collection time",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        collectedDateTime: Optional[fhir.dateTime] = None
+        collectedPeriod: Optional[Period] = None
     duration: Optional[Duration] = Field(
         description="How long it took to collect specimen",
         default=None,
@@ -57,46 +65,22 @@ class SpecimenCollection(BackboneElement):
         description="Anatomical collection site",
         default=None,
     )
-    fastingStatusCodeableConcept: Optional[CodeableConcept] = Field(
+    fastingStatus: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Duration,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Whether or how long patient abstained from food and/or drink",
         default=None,
+        init=False,
     )
-    fastingStatusDuration: Optional[Duration] = Field(
-        description="Whether or how long patient abstained from food and/or drink",
-        default=None,
-    )
-
-    @property
-    def collected(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="collected",
-        )
-
-    @property
-    def fastingStatus(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="fastingStatus",
-        )
-
-    @model_validator(mode="after")
-    def collected_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="collected",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def fastingStatus_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Duration],
-            field_name_base="fastingStatus",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        fastingStatusCodeableConcept: Optional[CodeableConcept] = None
+        fastingStatusDuration: Optional[Duration] = None
 
 
 class SpecimenProcessing(BackboneElement):
@@ -116,30 +100,22 @@ class SpecimenProcessing(BackboneElement):
         description="Material used in the processing step",
         default=None,
     )
-    timeDateTime: Optional[fhir.dateTime] = Field(
+    time: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Date and time of specimen processing",
         default=None,
+        init=False,
     )
-    timePeriod: Optional[Period] = Field(
-        description="Date and time of specimen processing",
-        default=None,
-    )
-
-    @property
-    def time(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="time",
-        )
-
-    @model_validator(mode="after")
-    def time_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="time",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        timeDateTime: Optional[fhir.dateTime] = None
+        timePeriod: Optional[Period] = None
 
 
 class SpecimenContainer(BackboneElement):
@@ -167,30 +143,22 @@ class SpecimenContainer(BackboneElement):
         description="Quantity of specimen within container",
         default=None,
     )
-    additiveCodeableConcept: Optional[CodeableConcept] = Field(
+    additive: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Additive associated with container",
         default=None,
+        init=False,
     )
-    additiveReference: Optional[Reference] = Field(
-        description="Additive associated with container",
-        default=None,
-    )
-
-    @property
-    def additive(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="additive",
-        )
-
-    @model_validator(mode="after")
-    def additive_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="additive",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        additiveCodeableConcept: Optional[CodeableConcept] = None
+        additiveReference: Optional[Reference] = None
 
 
 class Specimen(DomainResource):

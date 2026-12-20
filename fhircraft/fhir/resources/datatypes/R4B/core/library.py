@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -81,14 +82,22 @@ class Library(DomainResource):
     type: CodeableConcept = Field(
         description="logic-library | model-definition | asset-collection | module-definition",
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Type of individual the library content is focused on",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="Type of individual the library content is focused on",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date last changed",
         default=None,
@@ -173,22 +182,6 @@ class Library(DomainResource):
         description="Contents of the library, either embedded or referenced",
         default=None,
     )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="subject",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -27,34 +27,24 @@ class CommunicationRequestPayload(BackboneElement):
     Text, attachment(s), or resource(s) to be communicated to the recipient.
     """
 
-    contentString: Optional[fhir.string] = Field(
+    content: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Attachment,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Message part content",
         default=None,
+        init=False,
     )
-    contentAttachment: Optional[Attachment] = Field(
-        description="Message part content",
-        default=None,
-    )
-    contentReference: Optional[Reference] = Field(
-        description="Message part content",
-        default=None,
-    )
-
-    @property
-    def content(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="content",
-        )
-
-    @model_validator(mode="after")
-    def content_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Attachment, Reference],
-            field_name_base="content",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        contentString: Optional[fhir.string] = None
+        contentAttachment: Optional[Attachment] = None
+        contentReference: Optional[Reference] = None
 
 class CommunicationRequest(DomainResource):
     """
@@ -132,14 +122,22 @@ class CommunicationRequest(DomainResource):
         description="Message payload",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When scheduled",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When scheduled",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
     authoredOn: Optional[fhir.dateTime] = Field(
         description="When request transitioned to being actionable",
         default=None,
@@ -169,18 +167,3 @@ class CommunicationRequest(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="occurrence",
-            required=False,
-        )

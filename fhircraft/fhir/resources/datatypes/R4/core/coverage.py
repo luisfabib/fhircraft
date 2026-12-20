@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -63,34 +63,26 @@ class CoverageCostToBeneficiary(BackboneElement):
         description="Cost category",
         default=None,
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Money,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The amount or percentage due from the beneficiary",
         default=None,
+        init=False,
     )
-    valueMoney: Optional[Money] = Field(
-        description="The amount or percentage due from the beneficiary",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueMoney: Optional[Money] = None
     exception: Optional[ListType[CoverageCostToBeneficiaryException]] = Field(
         description="Exceptions for patient payments",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Money],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class Coverage(DomainResource):

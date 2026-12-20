@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -92,255 +93,29 @@ class TaskInput(BackboneElement):
     type: CodeableConcept = Field(
         description="Label for the input",
     )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCanonical: Optional[fhir.canonical] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueId: Optional[fhir.id_] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueInstant: Optional[fhir.instant] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueInteger64: Optional[fhir.integer64] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueOid: Optional[fhir.oid] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueUrl: Optional[fhir.url] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueUuid: Optional[fhir.uuid] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueAddress: Optional[Address] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueAge: Optional[Age] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueAnnotation: Optional[Annotation] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCodeableReference: Optional[CodeableReference] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueContactPoint: Optional[ContactPoint] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueCount: Optional[Count] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDistance: Optional[Distance] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueHumanName: Optional[HumanName] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueIdentifier: Optional[Identifier] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueMoney: Optional[Money] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueRatioRange: Optional[RatioRange] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueSignature: Optional[Signature] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueTiming: Optional[Timing] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueContactDetail: Optional[ContactDetail] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDataRequirement: Optional[DataRequirement] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueExpression: Optional[Expression] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueUsageContext: Optional[UsageContext] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueAvailability: Optional[Availability] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueDosage: Optional[Dosage] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-    valueMeta: Optional[Meta] = Field(
-        description="Content to use in performing the task",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Base64Binary,
-                fhir.Boolean,
-                fhir.Canonical,
-                fhir.Code,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Decimal,
-                fhir.Id,
-                fhir.Instant,
-                fhir.Integer,
-                fhir.Integer64,
-                fhir.Markdown,
-                fhir.Oid,
-                fhir.PositiveInt,
-                fhir.String,
-                fhir.Time,
-                fhir.UnsignedInt,
-                fhir.Uri,
-                fhir.Url,
-                fhir.Uuid,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.integer64,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
                 Address,
                 Age,
                 Annotation,
@@ -375,10 +150,69 @@ class TaskInput(BackboneElement):
                 ExtendedContactDetail,
                 Dosage,
                 Meta,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Content to use in performing the task",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueCanonical: Optional[fhir.canonical] = None
+        valueCode: Optional[fhir.code] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueId: Optional[fhir.id_] = None
+        valueInstant: Optional[fhir.instant] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueInteger64: Optional[fhir.integer64] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueOid: Optional[fhir.oid] = None
+        valuePositiveInt: Optional[fhir.positiveInt] = None
+        valueString: Optional[fhir.string] = None
+        valueTime: Optional[fhir.time_] = None
+        valueUnsignedInt: Optional[fhir.unsignedInt] = None
+        valueUri: Optional[fhir.uri] = None
+        valueUrl: Optional[fhir.url] = None
+        valueUuid: Optional[fhir.uuid] = None
+        valueAddress: Optional[Address] = None
+        valueAge: Optional[Age] = None
+        valueAnnotation: Optional[Annotation] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueCodeableReference: Optional[CodeableReference] = None
+        valueCoding: Optional[Coding] = None
+        valueContactPoint: Optional[ContactPoint] = None
+        valueCount: Optional[Count] = None
+        valueDistance: Optional[Distance] = None
+        valueDuration: Optional[Duration] = None
+        valueHumanName: Optional[HumanName] = None
+        valueIdentifier: Optional[Identifier] = None
+        valueMoney: Optional[Money] = None
+        valuePeriod: Optional[Period] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueRatioRange: Optional[RatioRange] = None
+        valueReference: Optional[Reference] = None
+        valueSampledData: Optional[SampledData] = None
+        valueSignature: Optional[Signature] = None
+        valueTiming: Optional[Timing] = None
+        valueContactDetail: Optional[ContactDetail] = None
+        valueDataRequirement: Optional[DataRequirement] = None
+        valueExpression: Optional[Expression] = None
+        valueParameterDefinition: Optional[ParameterDefinition] = None
+        valueRelatedArtifact: Optional[RelatedArtifact] = None
+        valueTriggerDefinition: Optional[TriggerDefinition] = None
+        valueUsageContext: Optional[UsageContext] = None
+        valueAvailability: Optional[Availability] = None
+        valueExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        valueDosage: Optional[Dosage] = None
+        valueMeta: Optional[Meta] = None
 
 
 class TaskOutput(BackboneElement):
@@ -389,255 +223,29 @@ class TaskOutput(BackboneElement):
     type: CodeableConcept = Field(
         description="Label for output",
     )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCanonical: Optional[fhir.canonical] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueId: Optional[fhir.id_] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueInstant: Optional[fhir.instant] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueInteger64: Optional[fhir.integer64] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueOid: Optional[fhir.oid] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueUrl: Optional[fhir.url] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueUuid: Optional[fhir.uuid] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueAddress: Optional[Address] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueAge: Optional[Age] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueAnnotation: Optional[Annotation] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCodeableReference: Optional[CodeableReference] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueContactPoint: Optional[ContactPoint] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueCount: Optional[Count] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDistance: Optional[Distance] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueHumanName: Optional[HumanName] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueIdentifier: Optional[Identifier] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueMoney: Optional[Money] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueRatioRange: Optional[RatioRange] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueSignature: Optional[Signature] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueTiming: Optional[Timing] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueContactDetail: Optional[ContactDetail] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDataRequirement: Optional[DataRequirement] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueExpression: Optional[Expression] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueUsageContext: Optional[UsageContext] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueAvailability: Optional[Availability] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueDosage: Optional[Dosage] = Field(
-        description="Result of output",
-        default=None,
-    )
-    valueMeta: Optional[Meta] = Field(
-        description="Result of output",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Base64Binary,
-                fhir.Boolean,
-                fhir.Canonical,
-                fhir.Code,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Decimal,
-                fhir.Id,
-                fhir.Instant,
-                fhir.Integer,
-                fhir.Integer64,
-                fhir.Markdown,
-                fhir.Oid,
-                fhir.PositiveInt,
-                fhir.String,
-                fhir.Time,
-                fhir.UnsignedInt,
-                fhir.Uri,
-                fhir.Url,
-                fhir.Uuid,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.integer64,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
                 Address,
                 Age,
                 Annotation,
@@ -672,10 +280,69 @@ class TaskOutput(BackboneElement):
                 ExtendedContactDetail,
                 Dosage,
                 Meta,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Result of output",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueCanonical: Optional[fhir.canonical] = None
+        valueCode: Optional[fhir.code] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueId: Optional[fhir.id_] = None
+        valueInstant: Optional[fhir.instant] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueInteger64: Optional[fhir.integer64] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueOid: Optional[fhir.oid] = None
+        valuePositiveInt: Optional[fhir.positiveInt] = None
+        valueString: Optional[fhir.string] = None
+        valueTime: Optional[fhir.time_] = None
+        valueUnsignedInt: Optional[fhir.unsignedInt] = None
+        valueUri: Optional[fhir.uri] = None
+        valueUrl: Optional[fhir.url] = None
+        valueUuid: Optional[fhir.uuid] = None
+        valueAddress: Optional[Address] = None
+        valueAge: Optional[Age] = None
+        valueAnnotation: Optional[Annotation] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueCodeableReference: Optional[CodeableReference] = None
+        valueCoding: Optional[Coding] = None
+        valueContactPoint: Optional[ContactPoint] = None
+        valueCount: Optional[Count] = None
+        valueDistance: Optional[Distance] = None
+        valueDuration: Optional[Duration] = None
+        valueHumanName: Optional[HumanName] = None
+        valueIdentifier: Optional[Identifier] = None
+        valueMoney: Optional[Money] = None
+        valuePeriod: Optional[Period] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueRatioRange: Optional[RatioRange] = None
+        valueReference: Optional[Reference] = None
+        valueSampledData: Optional[SampledData] = None
+        valueSignature: Optional[Signature] = None
+        valueTiming: Optional[Timing] = None
+        valueContactDetail: Optional[ContactDetail] = None
+        valueDataRequirement: Optional[DataRequirement] = None
+        valueExpression: Optional[Expression] = None
+        valueParameterDefinition: Optional[ParameterDefinition] = None
+        valueRelatedArtifact: Optional[RelatedArtifact] = None
+        valueTriggerDefinition: Optional[TriggerDefinition] = None
+        valueUsageContext: Optional[UsageContext] = None
+        valueAvailability: Optional[Availability] = None
+        valueExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        valueDosage: Optional[Dosage] = None
+        valueMeta: Optional[Meta] = None
 
 
 class Task(DomainResource):

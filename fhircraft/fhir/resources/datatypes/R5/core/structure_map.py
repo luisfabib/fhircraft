@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -135,63 +136,34 @@ class StructureMapGroupRuleTargetParameter(BackboneElement):
     Parameters to the transform.
     """
 
-    valueId: Optional[fhir.id_] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.id_,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                fhir.decimal,
+                fhir.date_,
+                fhir.time_,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Parameter value - variable or literal",
         default=None,
+        init=False,
     )
-    valueString: Optional[fhir.string] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Id,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                fhir.Decimal,
-                fhir.Date,
-                fhir.Time,
-                fhir.DateTime,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueId: Optional[fhir.id_] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueDate: Optional[fhir.date_] = None
+        valueTime: Optional[fhir.time_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
 
 
 class StructureMapGroupRuleTarget(BackboneElement):
@@ -234,63 +206,34 @@ class StructureMapGroupRuleDependentParameter(BackboneElement):
     Parameter to pass to the rule or group.
     """
 
-    valueId: Optional[fhir.id_] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.id_,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                fhir.decimal,
+                fhir.date_,
+                fhir.time_,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Parameter value - variable or literal",
         default=None,
+        init=False,
     )
-    valueString: Optional[fhir.string] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Id,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                fhir.Decimal,
-                fhir.Date,
-                fhir.Time,
-                fhir.DateTime,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueId: Optional[fhir.id_] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueDate: Optional[fhir.date_] = None
+        valueTime: Optional[fhir.time_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
 
 
 class StructureMapGroupRuleDependent(BackboneElement):
@@ -388,14 +331,22 @@ class StructureMap(DomainResource):
         description="Business version of the structure map",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: fhir.string = Field(
         description="Name for this structure map (computer friendly)",
     )
@@ -463,22 +414,6 @@ class StructureMap(DomainResource):
         description="Named sections for reader convenience",
         min_length=1,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

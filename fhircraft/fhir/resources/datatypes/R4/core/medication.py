@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -26,14 +26,22 @@ class MedicationIngredient(BackboneElement):
     Identifies a particular constituent of interest in the product.
     """
 
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
+    item: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The actual ingredient or content",
         default=None,
+        init=False,
     )
-    itemReference: Optional[Reference] = Field(
-        description="The actual ingredient or content",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        itemCodeableConcept: Optional[CodeableConcept] = None
+        itemReference: Optional[Reference] = None
     isActive: Optional[fhir.boolean] = Field(
         description="Active ingredient indicator",
         default=None,
@@ -42,22 +50,6 @@ class MedicationIngredient(BackboneElement):
         description="Quantity of ingredient present",
         default=None,
     )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="item",
-            required=True,
-        )
 
 
 class MedicationBatch(BackboneElement):

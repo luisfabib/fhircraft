@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -138,58 +138,32 @@ class MedicinalProductDefinitionCharacteristic(BackboneElement):
     type: CodeableConcept = Field(
         description="A code expressing the type of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
-                fhir.Markdown,
+                fhir.markdown,
                 Quantity,
-                fhir.Integer,
-                fhir.Date,
-                fhir.Boolean,
+                fhir.integer,
+                fhir.date_,
+                fhir.boolean,
                 Attachment,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="A value for the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueQuantity: Optional[Quantity] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class MedicinalProductDefinition(DomainResource):

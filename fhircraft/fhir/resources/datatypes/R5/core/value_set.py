@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -181,58 +182,32 @@ class ValueSetExpansionParameter(BackboneElement):
     name: fhir.string = Field(
         description="Name as assigned by the client or server",
     )
-    valueString: Optional[fhir.string] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                fhir.decimal,
+                fhir.uri,
+                fhir.code,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of the named parameter",
         default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                fhir.Decimal,
-                fhir.Uri,
-                fhir.Code,
-                fhir.DateTime,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueUri: Optional[fhir.uri] = None
+        valueCode: Optional[fhir.code] = None
+        valueDateTime: Optional[fhir.dateTime] = None
 
 
 class ValueSetExpansionProperty(BackboneElement):
@@ -281,58 +256,32 @@ class ValueSetExpansionContainsPropertySubProperty(BackboneElement):
     code: fhir.code = Field(
         description="Reference to ValueSet.expansion.property.code",
     )
-    valueCode: Optional[fhir.code] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Value of the subproperty for this concept",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Code,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.code,
                 Coding,
-                fhir.String,
-                fhir.Integer,
-                fhir.Boolean,
-                fhir.DateTime,
-                fhir.Decimal,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+                fhir.string,
+                fhir.integer,
+                fhir.boolean,
+                fhir.dateTime,
+                fhir.decimal,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Value of the subproperty for this concept",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCode: Optional[fhir.code] = None
+        valueCoding: Optional[Coding] = None
+        valueString: Optional[fhir.string] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
 
 
 class ValueSetExpansionContainsProperty(BackboneElement):
@@ -343,64 +292,38 @@ class ValueSetExpansionContainsProperty(BackboneElement):
     code: fhir.code = Field(
         description="Reference to ValueSet.expansion.property.code",
     )
-    valueCode: Optional[fhir.code] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.code,
+                Coding,
+                fhir.string,
+                fhir.integer,
+                fhir.boolean,
+                fhir.dateTime,
+                fhir.decimal,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Value of the property for this concept",
         default=None,
+        init=False,
     )
-    valueCoding: Optional[Coding] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Value of the property for this concept",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCode: Optional[fhir.code] = None
+        valueCoding: Optional[Coding] = None
+        valueString: Optional[fhir.string] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
     subProperty: Optional[ListType[ValueSetExpansionContainsPropertySubProperty]] = (
         Field(
             description="SubProperty value for the concept",
             default=None,
         )
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Code,
-                Coding,
-                fhir.String,
-                fhir.Integer,
-                fhir.Boolean,
-                fhir.DateTime,
-                fhir.Decimal,
-            ],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class ValueSetExpansionContains(BackboneElement):
@@ -522,14 +445,22 @@ class ValueSet(DomainResource):
         description="Business version of the value set",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this value set (computer friendly)",
         default=None,
@@ -633,22 +564,6 @@ class ValueSet(DomainResource):
         description="Description of the semantic space the Value Set Expansion is intended to cover and should further clarify the text in ValueSet.description",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

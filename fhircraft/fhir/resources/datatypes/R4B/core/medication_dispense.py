@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -88,26 +89,42 @@ class MedicationDispense(DomainResource):
     status: fhir.code = Field(
         description="preparation | in-progress | cancelled | on-hold | completed | entered-in-error | stopped | declined | unknown",
     )
-    statusReasonCodeableConcept: Optional[CodeableConcept] = Field(
+    statusReason: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Why a dispense was not performed",
         default=None,
+        init=False,
     )
-    statusReasonReference: Optional[Reference] = Field(
-        description="Why a dispense was not performed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        statusReasonCodeableConcept: Optional[CodeableConcept] = None
+        statusReasonReference: Optional[Reference] = None
     category: Optional[CodeableConcept] = Field(
         description="Type of medication dispense",
         default=None,
     )
-    medicationCodeableConcept: Optional[CodeableConcept] = Field(
+    medication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="What medication was supplied",
         default=None,
+        init=False,
     )
-    medicationReference: Optional[Reference] = Field(
-        description="What medication was supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        medicationCodeableConcept: Optional[CodeableConcept] = None
+        medicationReference: Optional[Reference] = None
     subject: Optional[Reference] = Field(
         description="Who the dispense is for",
         default=None,
@@ -180,38 +197,6 @@ class MedicationDispense(DomainResource):
         description="A list of relevant lifecycle events",
         default=None,
     )
-
-    @property
-    def statusReason(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="statusReason",
-        )
-
-    @property
-    def medication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="medication",
-        )
-
-    @model_validator(mode="after")
-    def statusReason_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="statusReason",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def medication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="medication",
-            required=True,
-        )
 
     @model_validator(mode="after")
     def FHIR_mdd_1_constraint_validator(self):

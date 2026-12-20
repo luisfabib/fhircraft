@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -45,62 +46,36 @@ class PlanDefinitionGoalTarget(BackboneElement):
         description="The parameter whose value is to be tracked",
         default=None,
     )
-    detailQuantity: Optional[Quantity] = Field(
+    detail: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+                CodeableConcept,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                Ratio,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The target value to be achieved",
         default=None,
+        init=False,
     )
-    detailRange: Optional[Range] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailString: Optional[fhir.string] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailBoolean: Optional[fhir.boolean] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailInteger: Optional[fhir.integer] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailRatio: Optional[Ratio] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        detailQuantity: Optional[Quantity] = None
+        detailRange: Optional[Range] = None
+        detailCodeableConcept: Optional[CodeableConcept] = None
+        detailString: Optional[fhir.string] = None
+        detailBoolean: Optional[fhir.boolean] = None
+        detailInteger: Optional[fhir.integer] = None
+        detailRatio: Optional[Ratio] = None
     due: Optional[Duration] = Field(
         description="Reach goal within",
         default=None,
     )
-
-    @property
-    def detail(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="detail",
-        )
-
-    @model_validator(mode="after")
-    def detail_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Quantity,
-                Range,
-                CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                Ratio,
-            ],
-            field_name_base="detail",
-            required=False,
-        )
 
 
 class PlanDefinitionGoal(BackboneElement):
@@ -246,30 +221,22 @@ class PlanDefinitionActionRelatedAction(BackboneElement):
         description="before | before-start | before-end | concurrent | concurrent-with-start | concurrent-with-end | after | after-start | after-end",
         default=None,
     )
-    offsetDuration: Optional[Duration] = Field(
+    offset: Annotated[
+        Optional[
+            Union[
+                Duration,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time offset for the relationship",
         default=None,
+        init=False,
     )
-    offsetRange: Optional[Range] = Field(
-        description="time offset for the relationship",
-        default=None,
-    )
-
-    @property
-    def offset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="offset",
-        )
-
-    @model_validator(mode="after")
-    def offset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Duration, Range],
-            field_name_base="offset",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        offsetDuration: Optional[Duration] = None
+        offsetRange: Optional[Range] = None
 
 
 class PlanDefinitionActionParticipant(BackboneElement):
@@ -363,18 +330,24 @@ class PlanDefinitionAction(BackboneElement):
         description="What goals this action supports",
         default=None,
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Type of individual the action is focused on",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="Type of individual the action is focused on",
-        default=None,
-    )
-    subjectCanonical: Optional[fhir.canonical] = Field(
-        description="Type of individual the action is focused on",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
+        subjectCanonical: Optional[fhir.canonical] = None
     trigger: Optional[ListType[TriggerDefinition]] = Field(
         description="When the action should be triggered",
         default=None,
@@ -395,22 +368,26 @@ class PlanDefinitionAction(BackboneElement):
         description="Relationship to another action",
         default=None,
     )
-    timingAge: Optional[Age] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                Age,
+                Duration,
+                Range,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the action should take place",
         default=None,
+        init=False,
     )
-    timingDuration: Optional[Duration] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingRange: Optional[Range] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingTiming: Optional[Timing] = Field(
-        description="When the action should take place",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingAge: Optional[Age] = None
+        timingDuration: Optional[Duration] = None
+        timingRange: Optional[Range] = None
+        timingTiming: Optional[Timing] = None
     location: Optional[CodeableReference] = Field(
         description="Where it should happen",
         default=None,
@@ -443,14 +420,22 @@ class PlanDefinitionAction(BackboneElement):
         description="single | multiple",
         default=None,
     )
-    definitionCanonical: Optional[fhir.canonical] = Field(
+    definition: Annotated[
+        Optional[
+            Union[
+                fhir.canonical,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Description of the activity to be performed",
         default=None,
+        init=False,
     )
-    definitionUri: Optional[fhir.uri] = Field(
-        description="Description of the activity to be performed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        definitionCanonical: Optional[fhir.canonical] = None
+        definitionUri: Optional[fhir.uri] = None
     transform: Optional[fhir.canonical] = Field(
         description="Transform to apply the template",
         default=None,
@@ -463,54 +448,6 @@ class PlanDefinitionAction(BackboneElement):
         description="A sub-action",
         default=None,
     )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @property
-    def definition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="definition",
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference, fhir.Canonical],
-            field_name_base="subject",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Age, Duration, Range, Timing],
-            field_name_base="timing",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def definition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Canonical, fhir.Uri],
-            field_name_base="definition",
-            required=False,
-        )
 
 
 class PlanDefinition(DomainResource):
@@ -534,14 +471,22 @@ class PlanDefinition(DomainResource):
         description="Business version of the plan definition",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this plan definition (computer friendly)",
         default=None,
@@ -565,18 +510,24 @@ class PlanDefinition(DomainResource):
         description="For testing purposes, not real usage",
         default=None,
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Type of individual the plan definition is focused on",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="Type of individual the plan definition is focused on",
-        default=None,
-    )
-    subjectCanonical: Optional[fhir.canonical] = Field(
-        description="Type of individual the plan definition is focused on",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
+        subjectCanonical: Optional[fhir.canonical] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date last changed",
         default=None,
@@ -669,62 +620,22 @@ class PlanDefinition(DomainResource):
         description="Action defined by the plan",
         default=None,
     )
-    asNeededBoolean: Optional[fhir.boolean] = Field(
+    asNeeded: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Preconditions for service",
         default=None,
+        init=False,
     )
-    asNeededCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Preconditions for service",
-        default=None,
-    )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @property
-    def asNeeded(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="asNeeded",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference, fhir.Canonical],
-            field_name_base="subject",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def asNeeded_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, CodeableConcept],
-            field_name_base="asNeeded",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        asNeededBoolean: Optional[fhir.boolean] = None
+        asNeededCodeableConcept: Optional[CodeableConcept] = None
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

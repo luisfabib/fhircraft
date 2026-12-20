@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -62,53 +62,30 @@ class NutritionProductProductCharacteristic(BackboneElement):
     type: CodeableConcept = Field(
         description="code specifying the type of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="The value of the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
-                fhir.String,
+                fhir.string,
                 Quantity,
-                fhir.Base64Binary,
+                fhir.base64Binary,
                 Attachment,
-                fhir.Boolean,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+                fhir.boolean,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="The value of the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueQuantity: Optional[Quantity] = None
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueAttachment: Optional[Attachment] = None
+        valueBoolean: Optional[fhir.boolean] = None
 
 
 class NutritionProductInstance(BackboneElement):

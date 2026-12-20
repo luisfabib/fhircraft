@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -40,30 +40,22 @@ class BiologicallyDerivedProductCollection(BackboneElement):
         description="The patient who underwent the medical procedure to collect the product or the organization that facilitated the collection",
         default=None,
     )
-    collectedDateTime: Optional[fhir.dateTime] = Field(
+    collected: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time of product collection",
         default=None,
+        init=False,
     )
-    collectedPeriod: Optional[Period] = Field(
-        description="time of product collection",
-        default=None,
-    )
-
-    @property
-    def collected(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="collected",
-        )
-
-    @model_validator(mode="after")
-    def collected_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="collected",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        collectedDateTime: Optional[fhir.dateTime] = None
+        collectedPeriod: Optional[Period] = None
 
 
 class BiologicallyDerivedProductProperty(BackboneElement):
@@ -74,68 +66,36 @@ class BiologicallyDerivedProductProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="code that specifies the property",
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Property values",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Property values",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Property values",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Integer,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.integer,
                 CodeableConcept,
                 Period,
                 Quantity,
                 Range,
                 Ratio,
-                fhir.String,
+                fhir.string,
                 Attachment,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Property values",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valuePeriod: Optional[Period] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueString: Optional[fhir.string] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class BiologicallyDerivedProduct(DomainResource):

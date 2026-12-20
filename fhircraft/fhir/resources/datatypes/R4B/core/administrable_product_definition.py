@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -32,52 +33,32 @@ class AdministrableProductDefinitionProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="A code expressing the type of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                fhir.date_,
+                fhir.boolean,
+                Attachment,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="A value for the characteristic",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueAttachment: Optional[Attachment] = None
     status: Optional[CodeableConcept] = Field(
         description="The status of characteristic e.g. assigned or pending",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                CodeableConcept,
-                Quantity,
-                fhir.Date,
-                fhir.Boolean,
-                Attachment,
-            ],
-            field_name_base="value",
-            required=False,
-        )
 
 
 class AdministrableProductDefinitionRouteOfAdministrationTargetSpeciesWithdrawalPeriod(

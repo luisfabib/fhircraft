@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -46,14 +47,22 @@ class IngredientSubstanceStrengthReferenceStrength(BackboneElement):
         description="Relevant reference substance",
         default=None,
     )
-    strengthRatio: Optional[Ratio] = Field(
+    strength: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                RatioRange,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Strength expressed in terms of a reference substance",
         default=None,
+        init=False,
     )
-    strengthRatioRange: Optional[RatioRange] = Field(
-        description="Strength expressed in terms of a reference substance",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        strengthRatio: Optional[Ratio] = None
+        strengthRatioRange: Optional[RatioRange] = None
     measurementPoint: Optional[fhir.string] = Field(
         description="When strength is measured at a particular point or distance",
         default=None,
@@ -63,48 +72,48 @@ class IngredientSubstanceStrengthReferenceStrength(BackboneElement):
         default=None,
     )
 
-    @property
-    def strength(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="strength",
-        )
-
-    @model_validator(mode="after")
-    def strength_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, RatioRange],
-            field_name_base="strength",
-            required=True,
-        )
-
 
 class IngredientSubstanceStrength(BackboneElement):
     """
     The quantity of substance in the unit of presentation, or in the volume (or mass) of the single pharmaceutical product or manufactured item. The allowed repetitions do not represent different strengths, but are different representations - mathematically equivalent - of a single strength.
     """
 
-    presentationRatio: Optional[Ratio] = Field(
+    presentation: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                RatioRange,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The quantity of substance in the unit of presentation",
         default=None,
+        init=False,
     )
-    presentationRatioRange: Optional[RatioRange] = Field(
-        description="The quantity of substance in the unit of presentation",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        presentationRatio: Optional[Ratio] = None
+        presentationRatioRange: Optional[RatioRange] = None
     textPresentation: Optional[fhir.string] = Field(
         description="Text of either the whole presentation strength or a part of it (rest being in Strength.presentation as a ratio)",
         default=None,
     )
-    concentrationRatio: Optional[Ratio] = Field(
+    concentration: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                RatioRange,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The strength per unitary volume (or mass)",
         default=None,
+        init=False,
     )
-    concentrationRatioRange: Optional[RatioRange] = Field(
-        description="The strength per unitary volume (or mass)",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        concentrationRatio: Optional[Ratio] = None
+        concentrationRatioRange: Optional[RatioRange] = None
     textConcentration: Optional[fhir.string] = Field(
         description="Text of either the whole concentration strength or a part of it (rest being in Strength.concentration as a ratio)",
         default=None,
@@ -123,38 +132,6 @@ class IngredientSubstanceStrength(BackboneElement):
         description="Strength expressed in terms of a reference substance",
         default=None,
     )
-
-    @property
-    def presentation(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="presentation",
-        )
-
-    @property
-    def concentration(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="concentration",
-        )
-
-    @model_validator(mode="after")
-    def presentation_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, RatioRange],
-            field_name_base="presentation",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def concentration_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, RatioRange],
-            field_name_base="concentration",
-            required=False,
-        )
 
 
 class IngredientSubstance(BackboneElement):

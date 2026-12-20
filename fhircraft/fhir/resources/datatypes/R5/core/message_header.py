@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -28,14 +28,22 @@ class MessageHeaderDestination(BackboneElement):
     The destination application which the message is intended for.
     """
 
-    endpointUrl: Optional[fhir.url] = Field(
+    endpoint: Annotated[
+        Optional[
+            Union[
+                fhir.url,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Actual destination address or Endpoint resource",
         default=None,
+        init=False,
     )
-    endpointReference: Optional[Reference] = Field(
-        description="Actual destination address or Endpoint resource",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        endpointUrl: Optional[fhir.url] = None
+        endpointReference: Optional[Reference] = None
     name: Optional[fhir.string] = Field(
         description="Name of system",
         default=None,
@@ -49,36 +57,28 @@ class MessageHeaderDestination(BackboneElement):
         default=None,
     )
 
-    @property
-    def endpoint(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="endpoint",
-        )
-
-    @model_validator(mode="after")
-    def endpoint_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Url, Reference],
-            field_name_base="endpoint",
-            required=False,
-        )
-
 
 class MessageHeaderSource(BackboneElement):
     """
     The source application from which this message originated.
     """
 
-    endpointUrl: Optional[fhir.url] = Field(
+    endpoint: Annotated[
+        Optional[
+            Union[
+                fhir.url,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Actual source address or Endpoint resource",
         default=None,
+        init=False,
     )
-    endpointReference: Optional[Reference] = Field(
-        description="Actual source address or Endpoint resource",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        endpointUrl: Optional[fhir.url] = None
+        endpointReference: Optional[Reference] = None
     name: Optional[fhir.string] = Field(
         description="Name of system",
         default=None,
@@ -95,22 +95,6 @@ class MessageHeaderSource(BackboneElement):
         description="Human contact for problems",
         default=None,
     )
-
-    @property
-    def endpoint(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="endpoint",
-        )
-
-    @model_validator(mode="after")
-    def endpoint_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Url, Reference],
-            field_name_base="endpoint",
-            required=False,
-        )
 
 
 class MessageHeaderResponse(BackboneElement):
@@ -139,14 +123,22 @@ class MessageHeader(DomainResource):
     _type = "MessageHeader"
     _canonical_url = "http://hl7.org/fhir/StructureDefinition/MessageHeader"
 
-    eventCoding: Optional[Coding] = Field(
+    event: Annotated[
+        Optional[
+            Union[
+                Coding,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Event code or link to EventDefinition",
         default=None,
+        init=False,
     )
-    eventCanonical: Optional[fhir.canonical] = Field(
-        description="Event code or link to EventDefinition",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        eventCoding: Optional[Coding] = None
+        eventCanonical: Optional[fhir.canonical] = None
     destination: Optional[ListType[MessageHeaderDestination]] = Field(
         description="Message destination application(s)",
         default=None,
@@ -183,18 +175,3 @@ class MessageHeader(DomainResource):
         default=None,
     )
 
-    @property
-    def event(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="event",
-        )
-
-    @model_validator(mode="after")
-    def event_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Coding, fhir.Canonical],
-            field_name_base="event",
-            required=True,
-        )

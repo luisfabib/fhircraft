@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -58,34 +58,26 @@ class AdverseEventSuspectEntity(BackboneElement):
     Describes the entity that is suspected to have caused the adverse event.
     """
 
-    instanceCodeableConcept: Optional[CodeableConcept] = Field(
+    instance: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Refers to the specific entity that caused the adverse event",
         default=None,
+        init=False,
     )
-    instanceReference: Optional[Reference] = Field(
-        description="Refers to the specific entity that caused the adverse event",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        instanceCodeableConcept: Optional[CodeableConcept] = None
+        instanceReference: Optional[Reference] = None
     causality: Optional[AdverseEventSuspectEntityCausality] = Field(
         description="Information on the possible cause of the event",
         default=None,
     )
-
-    @property
-    def instance(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="instance",
-        )
-
-    @model_validator(mode="after")
-    def instance_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="instance",
-            required=True,
-        )
 
 
 class AdverseEventContributingFactor(BackboneElement):
@@ -93,30 +85,22 @@ class AdverseEventContributingFactor(BackboneElement):
     The contributing factors suspected to have increased the probability or severity of the adverse event.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Item suspected to have increased the probability or severity of the adverse event",
         default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Item suspected to have increased the probability or severity of the adverse event",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 
 class AdverseEventPreventiveAction(BackboneElement):
@@ -124,30 +108,22 @@ class AdverseEventPreventiveAction(BackboneElement):
     Preventive actions that contributed to avoiding the adverse event.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Action that contributed to avoiding the adverse event",
         default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Action that contributed to avoiding the adverse event",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 
 class AdverseEventMitigatingAction(BackboneElement):
@@ -155,30 +131,22 @@ class AdverseEventMitigatingAction(BackboneElement):
     The ameliorating action taken after the adverse event occured in order to reduce the extent of harm.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Ameliorating action taken after the adverse event occured in order to reduce the extent of harm",
         default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Ameliorating action taken after the adverse event occured in order to reduce the extent of harm",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 
 class AdverseEventSupportingInfo(BackboneElement):
@@ -186,30 +154,22 @@ class AdverseEventSupportingInfo(BackboneElement):
     Supporting information relevant to the event.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Subject medical history or document relevant to this adverse event",
         default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Subject medical history or document relevant to this adverse event",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 
 class AdverseEvent(DomainResource):
@@ -246,18 +206,24 @@ class AdverseEvent(DomainResource):
         description="The Encounter associated with the start of the AdverseEvent",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the event occurred",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When the event occurred",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When the event occurred",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
     detected: Optional[fhir.dateTime] = Field(
         description="When the event was detected",
         default=None,
@@ -323,18 +289,3 @@ class AdverseEvent(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )

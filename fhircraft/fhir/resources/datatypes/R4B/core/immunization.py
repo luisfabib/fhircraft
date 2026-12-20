@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -91,54 +92,38 @@ class ImmunizationProtocolApplied(BackboneElement):
         description="Vaccine preventatable disease being targetted",
         default=None,
     )
-    doseNumberPositiveInt: Optional[fhir.positiveInt] = Field(
+    doseNumber: Annotated[
+        Optional[
+            Union[
+                fhir.positiveInt,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Dose number within series",
         default=None,
+        init=False,
     )
-    doseNumberString: Optional[fhir.string] = Field(
-        description="Dose number within series",
-        default=None,
-    )
-    seriesDosesPositiveInt: Optional[fhir.positiveInt] = Field(
+    if TYPE_CHECKING:
+        doseNumberPositiveInt: Optional[fhir.positiveInt] = None
+        doseNumberString: Optional[fhir.string] = None
+    seriesDoses: Annotated[
+        Optional[
+            Union[
+                fhir.positiveInt,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Recommended number of doses for immunity",
         default=None,
+        init=False,
     )
-    seriesDosesString: Optional[fhir.string] = Field(
-        description="Recommended number of doses for immunity",
-        default=None,
-    )
-
-    @property
-    def doseNumber(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="doseNumber",
-        )
-
-    @property
-    def seriesDoses(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="seriesDoses",
-        )
-
-    @model_validator(mode="after")
-    def doseNumber_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.PositiveInt, fhir.String],
-            field_name_base="doseNumber",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def seriesDoses_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.PositiveInt, fhir.String],
-            field_name_base="seriesDoses",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        seriesDosesPositiveInt: Optional[fhir.positiveInt] = None
+        seriesDosesString: Optional[fhir.string] = None
 
 class Immunization(DomainResource):
     """
@@ -182,14 +167,22 @@ class Immunization(DomainResource):
         description="Encounter immunization was part of",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Vaccine administration date",
         default=None,
+        init=False,
     )
-    occurrenceString: Optional[fhir.string] = Field(
-        description="Vaccine administration date",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrenceString: Optional[fhir.string] = None
     recorded: Optional[fhir.dateTime] = Field(
         description="When the immunization was first captured in the subject\u0027s record",
         default=None,
@@ -275,13 +268,6 @@ class Immunization(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
     @model_validator(mode="after")
     def FHIR_imm_1_constraint_validator(self):
         return fhir_validators.validate_element_constraint(
@@ -293,11 +279,3 @@ class Immunization(DomainResource):
             severity="error",
         )
 
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, fhir.String],
-            field_name_base="occurrence",
-            required=True,
-        )

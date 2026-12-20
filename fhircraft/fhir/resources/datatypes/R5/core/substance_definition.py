@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -54,34 +54,26 @@ class SubstanceDefinitionMoiety(BackboneElement):
         description="Molecular formula for this moiety (e.g. with the Hill system)",
         default=None,
     )
-    amountQuantity: Optional[Quantity] = Field(
+    amount: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Quantitative value for this moiety",
         default=None,
+        init=False,
     )
-    amountString: Optional[fhir.string] = Field(
-        description="Quantitative value for this moiety",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        amountQuantity: Optional[Quantity] = None
+        amountString: Optional[fhir.string] = None
     measurementType: Optional[CodeableConcept] = Field(
         description="The measurement type of the quantitative value",
         default=None,
     )
-
-    @property
-    def amount(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="amount",
-        )
-
-    @model_validator(mode="after")
-    def amount_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, fhir.String],
-            field_name_base="amount",
-            required=False,
-        )
 
 
 class SubstanceDefinitionCharacterization(BackboneElement):
@@ -115,48 +107,28 @@ class SubstanceDefinitionProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="A code expressing the type of property",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A value for the property",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the property",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the property",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the property",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the property",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
                 Quantity,
-                fhir.Date,
-                fhir.Boolean,
+                fhir.date_,
+                fhir.boolean,
                 Attachment,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="A value for the property",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class SubstanceDefinitionMolecularWeight(BackboneElement):
@@ -361,14 +333,22 @@ class SubstanceDefinitionRelationship(BackboneElement):
     A link between this substance and another, with details of the relationship.
     """
 
-    substanceDefinitionReference: Optional[Reference] = Field(
+    substanceDefinition: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="A pointer to another substance, as a resource or a representational code",
         default=None,
+        init=False,
     )
-    substanceDefinitionCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A pointer to another substance, as a resource or a representational code",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        substanceDefinitionReference: Optional[Reference] = None
+        substanceDefinitionCodeableConcept: Optional[CodeableConcept] = None
     type: CodeableConcept = Field(
         description='For example "salt to parent", "active moiety"',
     )
@@ -376,18 +356,24 @@ class SubstanceDefinitionRelationship(BackboneElement):
         description="For example where an enzyme strongly bonds with a particular substance, this is a defining relationship for that enzyme, out of several possible relationships",
         default=None,
     )
-    amountQuantity: Optional[Quantity] = Field(
+    amount: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Ratio,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="A numeric factor for the relationship, e.g. that a substance salt has some percentage of active substance in relation to some other",
         default=None,
+        init=False,
     )
-    amountRatio: Optional[Ratio] = Field(
-        description="A numeric factor for the relationship, e.g. that a substance salt has some percentage of active substance in relation to some other",
-        default=None,
-    )
-    amountString: Optional[fhir.string] = Field(
-        description="A numeric factor for the relationship, e.g. that a substance salt has some percentage of active substance in relation to some other",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        amountQuantity: Optional[Quantity] = None
+        amountRatio: Optional[Ratio] = None
+        amountString: Optional[fhir.string] = None
     ratioHighLimitAmount: Optional[Ratio] = Field(
         description="For use when the numeric has an uncertain range",
         default=None,
@@ -400,38 +386,6 @@ class SubstanceDefinitionRelationship(BackboneElement):
         description="Supporting literature",
         default=None,
     )
-
-    @property
-    def substanceDefinition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="substanceDefinition",
-        )
-
-    @property
-    def amount(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="amount",
-        )
-
-    @model_validator(mode="after")
-    def substanceDefinition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="substanceDefinition",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def amount_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Ratio, fhir.String],
-            field_name_base="amount",
-            required=False,
-        )
 
 
 class SubstanceDefinitionSourceMaterial(BackboneElement):

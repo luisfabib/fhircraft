@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -98,77 +98,15 @@ class InventoryItemCharacteristic(BackboneElement):
     characteristicType: CodeableConcept = Field(
         description="The characteristic that is being defined",
     )
-    valueString: Optional[fhir.string] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueUrl: Optional[fhir.url] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueAnnotation: Optional[Annotation] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueAddress: Optional[Address] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The value of the attribute",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.String,
-                fhir.Integer,
-                fhir.Decimal,
-                fhir.Boolean,
-                fhir.Url,
-                fhir.DateTime,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                fhir.integer,
+                fhir.decimal,
+                fhir.boolean,
+                fhir.url,
+                fhir.dateTime,
                 Quantity,
                 Range,
                 Ratio,
@@ -176,10 +114,28 @@ class InventoryItemCharacteristic(BackboneElement):
                 Address,
                 Duration,
                 CodeableConcept,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="The value of the attribute",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueString: Optional[fhir.string] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueUrl: Optional[fhir.url] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueAnnotation: Optional[Annotation] = None
+        valueAddress: Optional[Address] = None
+        valueDuration: Optional[Duration] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
 
 
 class InventoryItemInstance(BackboneElement):

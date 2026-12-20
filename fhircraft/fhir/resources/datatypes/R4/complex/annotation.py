@@ -1,8 +1,8 @@
-from typing import List, Optional, TYPE_CHECKING
+from typing import List, Optional, TYPE_CHECKING, Annotated, Union
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R4.primitive as fhir
 from fhircraft.fhir.resources.base import FHIRBaseModel
 from fhircraft.fhir.resources.datatypes.R4.complex import Element, Reference
@@ -14,14 +14,22 @@ class Annotation(Element):
 
     _type = "Annotation"
 
-    authorReference: Optional["Reference"] = Field(
+    author: Annotated[
+        Optional[
+            Union[
+                "Reference",
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Individual responsible for the annotation",
         default=None,
+        init=False,
     )
-    authorString: Optional[fhir.string] = Field(
-        description="Individual responsible for the annotation",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        authorReference: Optional["Reference"] = None
+        authorString: Optional[fhir.string] = None
     time: Optional[fhir.dateTime] = Field(
         description="When the annotation was made",
         default=None,
@@ -30,17 +38,3 @@ class Annotation(Element):
         description="The annotation  - text content (as markdown)",
     )
 
-    @model_validator(mode="after")
-    def author_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Reference", fhir.String],
-            field_name_base="author",
-        )
-
-    @property
-    def author(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="author",
-        )

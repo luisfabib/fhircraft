@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -38,73 +39,38 @@ class QuestionnaireItemEnableWhen(BackboneElement):
     operator: fhir.code = Field(
         description="exists | = | != | \u003e | \u003c | \u003e= | \u003c=",
     )
-    answerBoolean: Optional[fhir.boolean] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerDecimal: Optional[fhir.decimal] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerInteger: Optional[fhir.integer] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerDate: Optional[fhir.date_] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerDateTime: Optional[fhir.dateTime] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerTime: Optional[fhir.time_] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerString: Optional[fhir.string] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerCoding: Optional[Coding] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerQuantity: Optional[Quantity] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-    answerReference: Optional[Reference] = Field(
-        description="Value for question comparison based on operator",
-        default=None,
-    )
-
-    @property
-    def answer(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="answer",
-        )
-
-    @model_validator(mode="after")
-    def answer_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Decimal,
-                fhir.Integer,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Time,
-                fhir.String,
+    answer: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.decimal,
+                fhir.integer,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.time_,
+                fhir.string,
                 Coding,
                 Quantity,
                 Reference,
-            ],
-            field_name_base="answer",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Value for question comparison based on operator",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        answerBoolean: Optional[fhir.boolean] = None
+        answerDecimal: Optional[fhir.decimal] = None
+        answerInteger: Optional[fhir.integer] = None
+        answerDate: Optional[fhir.date_] = None
+        answerDateTime: Optional[fhir.dateTime] = None
+        answerTime: Optional[fhir.time_] = None
+        answerString: Optional[fhir.string] = None
+        answerCoding: Optional[Coding] = None
+        answerQuantity: Optional[Quantity] = None
+        answerReference: Optional[Reference] = None
 
 
 class QuestionnaireItemAnswerOption(BackboneElement):
@@ -112,57 +78,34 @@ class QuestionnaireItemAnswerOption(BackboneElement):
     One of the permitted answers for the question.
     """
 
-    valueInteger: Optional[fhir.integer] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.integer,
+                fhir.date_,
+                fhir.time_,
+                fhir.string,
+                Coding,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Answer value",
         default=None,
+        init=False,
     )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Answer value",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Answer value",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Answer value",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Answer value",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Answer value",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueTime: Optional[fhir.time_] = None
+        valueString: Optional[fhir.string] = None
+        valueCoding: Optional[Coding] = None
+        valueReference: Optional[Reference] = None
     initialSelected: Optional[fhir.boolean] = Field(
         description="Whether option is selected by default",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Integer,
-                fhir.Date,
-                fhir.Time,
-                fhir.String,
-                Coding,
-                Reference,
-            ],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class QuestionnaireItemInitial(BackboneElement):
@@ -170,83 +113,42 @@ class QuestionnaireItemInitial(BackboneElement):
     One or more values that should be pre-populated in the answer when initially rendering the questionnaire for user input.
     """
 
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Actual value for initializing the question",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Decimal,
-                fhir.Integer,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Time,
-                fhir.String,
-                fhir.Uri,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.decimal,
+                fhir.integer,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.time_,
+                fhir.string,
+                fhir.uri,
                 Attachment,
                 Coding,
                 Quantity,
                 Reference,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Actual value for initializing the question",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueTime: Optional[fhir.time_] = None
+        valueString: Optional[fhir.string] = None
+        valueUri: Optional[fhir.uri] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCoding: Optional[Coding] = None
+        valueQuantity: Optional[Quantity] = None
+        valueReference: Optional[Reference] = None
 
 
 class QuestionnaireItem(BackboneElement):
@@ -347,14 +249,22 @@ class Questionnaire(DomainResource):
         description="Business version of the questionnaire",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this questionnaire (computer friendly)",
         default=None,
@@ -434,22 +344,6 @@ class Questionnaire(DomainResource):
         description="Questions and sections within the Questionnaire",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

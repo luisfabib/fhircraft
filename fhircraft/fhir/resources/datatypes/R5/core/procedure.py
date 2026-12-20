@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -118,30 +119,30 @@ class Procedure(DomainResource):
         description="The Encounter during which this Procedure was created",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                fhir.string,
+                Age,
+                Range,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the procedure occurred or is occurring",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When the procedure occurred or is occurring",
-        default=None,
-    )
-    occurrenceString: Optional[fhir.string] = Field(
-        description="When the procedure occurred or is occurring",
-        default=None,
-    )
-    occurrenceAge: Optional[Age] = Field(
-        description="When the procedure occurred or is occurring",
-        default=None,
-    )
-    occurrenceRange: Optional[Range] = Field(
-        description="When the procedure occurred or is occurring",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When the procedure occurred or is occurring",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceString: Optional[fhir.string] = None
+        occurrenceAge: Optional[Age] = None
+        occurrenceRange: Optional[Range] = None
+        occurrenceTiming: Optional[Timing] = None
     recorded: Optional[fhir.dateTime] = Field(
         description="When the procedure was first captured in the subject\u0027s record",
         default=None,
@@ -150,14 +151,22 @@ class Procedure(DomainResource):
         description="Who recorded the procedure",
         default=None,
     )
-    reportedBoolean: Optional[fhir.boolean] = Field(
+    reported: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Reported rather than primary record",
         default=None,
+        init=False,
     )
-    reportedReference: Optional[Reference] = Field(
-        description="Reported rather than primary record",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        reportedBoolean: Optional[fhir.boolean] = None
+        reportedReference: Optional[Reference] = None
     performer: Optional[ListType[ProcedurePerformer]] = Field(
         description="Who performed the procedure and what they did",
         default=None,
@@ -206,38 +215,6 @@ class Procedure(DomainResource):
         description="Extra information relevant to the procedure",
         default=None,
     )
-
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @property
-    def reported(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="reported",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, fhir.String, Age, Range, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def reported_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, Reference],
-            field_name_base="reported",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_prc_1_constraint_validator(self):

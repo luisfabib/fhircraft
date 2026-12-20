@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -79,14 +80,22 @@ class MessageDefinition(DomainResource):
         description="Business version of the message definition",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this message definition (computer friendly)",
         default=None,
@@ -149,14 +158,22 @@ class MessageDefinition(DomainResource):
         description="Protocol/workflow this is part of",
         default=None,
     )
-    eventCoding: Optional[Coding] = Field(
+    event: Annotated[
+        Optional[
+            Union[
+                Coding,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Event code  or link to the EventDefinition",
         default=None,
+        init=False,
     )
-    eventUri: Optional[fhir.uri] = Field(
-        description="Event code  or link to the EventDefinition",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        eventCoding: Optional[Coding] = None
+        eventUri: Optional[fhir.uri] = None
     category: Optional[fhir.code] = Field(
         description="consequence | currency | notification",
         default=None,
@@ -177,38 +194,6 @@ class MessageDefinition(DomainResource):
         description="canonical reference to a GraphDefinition",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @property
-    def event(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="event",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def event_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Coding, fhir.Uri],
-            field_name_base="event",
-            required=True,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -87,14 +87,22 @@ class ArtifactAssessment(DomainResource):
         description="A short title for the assessment for use in displaying and selecting",
         default=None,
     )
-    citeAsReference: Optional[Reference] = Field(
+    citeAs: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.markdown,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to cite the comment or rating",
         default=None,
+        init=False,
     )
-    citeAsMarkdown: Optional[fhir.markdown] = Field(
-        description="How to cite the comment or rating",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        citeAsReference: Optional[Reference] = None
+        citeAsMarkdown: Optional[fhir.markdown] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date last changed",
         default=None,
@@ -111,18 +119,24 @@ class ArtifactAssessment(DomainResource):
         description="When the artifact assessment was last reviewed by the publisher",
         default=None,
     )
-    artifactReference: Optional[Reference] = Field(
+    artifact: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.canonical,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The artifact assessed, commented upon or rated",
         default=None,
+        init=False,
     )
-    artifactCanonical: Optional[fhir.canonical] = Field(
-        description="The artifact assessed, commented upon or rated",
-        default=None,
-    )
-    artifactUri: Optional[fhir.uri] = Field(
-        description="The artifact assessed, commented upon or rated",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        artifactReference: Optional[Reference] = None
+        artifactCanonical: Optional[fhir.canonical] = None
+        artifactUri: Optional[fhir.uri] = None
     content: Optional[ListType[ArtifactAssessmentContent]] = Field(
         description="Comment, classifier, or rating content",
         default=None,
@@ -136,34 +150,3 @@ class ArtifactAssessment(DomainResource):
         default=None,
     )
 
-    @property
-    def citeAs(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="citeAs",
-        )
-
-    @property
-    def artifact(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="artifact",
-        )
-
-    @model_validator(mode="after")
-    def citeAs_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Markdown],
-            field_name_base="citeAs",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def artifact_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Canonical, fhir.Uri],
-            field_name_base="artifact",
-            required=True,
-        )

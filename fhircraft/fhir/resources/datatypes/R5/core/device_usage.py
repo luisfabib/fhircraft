@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -74,18 +74,24 @@ class DeviceUsage(DomainResource):
         description="The encounter or episode of care that establishes the context for this device use statement",
         default=None,
     )
-    timingTiming: Optional[Timing] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                Timing,
+                Period,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How often  the device was used",
         default=None,
+        init=False,
     )
-    timingPeriod: Optional[Period] = Field(
-        description="How often  the device was used",
-        default=None,
-    )
-    timingDateTime: Optional[fhir.dateTime] = Field(
-        description="How often  the device was used",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingTiming: Optional[Timing] = None
+        timingPeriod: Optional[Period] = None
+        timingDateTime: Optional[fhir.dateTime] = None
     dateAsserted: Optional[fhir.dateTime] = Field(
         description="When the statement was made (and recorded)",
         default=None,
@@ -122,18 +128,3 @@ class DeviceUsage(DomainResource):
         default=None,
     )
 
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Timing, Period, fhir.DateTime],
-            field_name_base="timing",
-            required=False,
-        )

@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -27,30 +27,22 @@ class MedicinalProductContraindicationOtherTherapy(BackboneElement):
     therapyRelationshipType: CodeableConcept = Field(
         description="The type of relationship between the medicinal product indication or contraindication and another therapy",
     )
-    medicationCodeableConcept: Optional[CodeableConcept] = Field(
+    medication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Reference to a specific medication (active substance, medicinal product or class of products) as part of an indication or contraindication",
         default=None,
+        init=False,
     )
-    medicationReference: Optional[Reference] = Field(
-        description="Reference to a specific medication (active substance, medicinal product or class of products) as part of an indication or contraindication",
-        default=None,
-    )
-
-    @property
-    def medication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="medication",
-        )
-
-    @model_validator(mode="after")
-    def medication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="medication",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        medicationCodeableConcept: Optional[CodeableConcept] = None
+        medicationReference: Optional[Reference] = None
 
 class MedicinalProductContraindication(DomainResource):
     """

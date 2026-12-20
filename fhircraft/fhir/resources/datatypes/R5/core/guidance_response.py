@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -39,18 +39,24 @@ class GuidanceResponse(DomainResource):
         description="Business identifier",
         default=None,
     )
-    moduleUri: Optional[fhir.uri] = Field(
+    module: Annotated[
+        Optional[
+            Union[
+                fhir.uri,
+                fhir.canonical,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="What guidance was requested",
         default=None,
+        init=False,
     )
-    moduleCanonical: Optional[fhir.canonical] = Field(
-        description="What guidance was requested",
-        default=None,
-    )
-    moduleCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What guidance was requested",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        moduleUri: Optional[fhir.uri] = None
+        moduleCanonical: Optional[fhir.canonical] = None
+        moduleCodeableConcept: Optional[CodeableConcept] = None
     status: fhir.code = Field(
         description="success | data-requested | data-required | in-progress | failure | entered-in-error",
     )
@@ -95,18 +101,3 @@ class GuidanceResponse(DomainResource):
         default=None,
     )
 
-    @property
-    def module(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="module",
-        )
-
-    @model_validator(mode="after")
-    def module_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, fhir.Canonical, CodeableConcept],
-            field_name_base="module",
-            required=True,
-        )

@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -76,30 +76,22 @@ class MedicationKnowledgeCost(BackboneElement):
         description="The source or owner for the price information",
         default=None,
     )
-    costMoney: Optional[Money] = Field(
+    cost: Annotated[
+        Optional[
+            Union[
+                Money,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The price or category of the cost of the medication",
         default=None,
+        init=False,
     )
-    costCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The price or category of the cost of the medication",
-        default=None,
-    )
-
-    @property
-    def cost(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="cost",
-        )
-
-    @model_validator(mode="after")
-    def cost_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Money, CodeableConcept],
-            field_name_base="cost",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        costMoney: Optional[Money] = None
+        costCodeableConcept: Optional[CodeableConcept] = None
 
 
 class MedicationKnowledgeMonitoringProgram(BackboneElement):
@@ -141,34 +133,24 @@ class MedicationKnowledgeIndicationGuidelineDosingGuidelinePatientCharacteristic
     type: CodeableConcept = Field(
         description="Categorization of specific characteristic that is relevant to the administration guideline",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The specific characteristic",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The specific characteristic",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="The specific characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
 
 
 class MedicationKnowledgeIndicationGuidelineDosingGuideline(BackboneElement):
@@ -225,34 +207,26 @@ class MedicationKnowledgeMedicineClassification(BackboneElement):
     type: CodeableConcept = Field(
         description="The type of category for the medication (for example, therapeutic classification, therapeutic sub-classification)",
     )
-    sourceString: Optional[fhir.string] = Field(
+    source: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The source of the classification",
         default=None,
+        init=False,
     )
-    sourceUri: Optional[fhir.uri] = Field(
-        description="The source of the classification",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        sourceString: Optional[fhir.string] = None
+        sourceUri: Optional[fhir.uri] = None
     classification: Optional[ListType[CodeableConcept]] = Field(
         description="Specific category assigned to the medication",
         default=None,
     )
-
-    @property
-    def source(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="source",
-        )
-
-    @model_validator(mode="after")
-    def source_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, fhir.Uri],
-            field_name_base="source",
-            required=False,
-        )
 
 
 class MedicationKnowledgePackagingCost(BackboneElement):
@@ -272,30 +246,22 @@ class MedicationKnowledgePackagingCost(BackboneElement):
         description="The source or owner for the price information",
         default=None,
     )
-    costMoney: Optional[Money] = Field(
+    cost: Annotated[
+        Optional[
+            Union[
+                Money,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="The price or category of the cost of the medication",
         default=None,
+        init=False,
     )
-    costCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The price or category of the cost of the medication",
-        default=None,
-    )
-
-    @property
-    def cost(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="cost",
-        )
-
-    @model_validator(mode="after")
-    def cost_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Money, CodeableConcept],
-            field_name_base="cost",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        costMoney: Optional[Money] = None
+        costCodeableConcept: Optional[CodeableConcept] = None
 
 
 class MedicationKnowledgePackaging(BackboneElement):
@@ -321,34 +287,24 @@ class MedicationKnowledgeStorageGuidelineEnvironmentalSetting(BackboneElement):
     type: CodeableConcept = Field(
         description="Categorization of the setting",
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Value of the setting",
         default=None,
+        init=False,
     )
-    valueRange: Optional[Range] = Field(
-        description="Value of the setting",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Value of the setting",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Range, CodeableConcept],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
 
 
 class MedicationKnowledgeStorageGuideline(BackboneElement):
@@ -437,34 +393,24 @@ class MedicationKnowledgeDefinitionalIngredient(BackboneElement):
         description="A code that defines the type of ingredient, active, base, etc",
         default=None,
     )
-    strengthRatio: Optional[Ratio] = Field(
+    strength: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                CodeableConcept,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Quantity of ingredient present",
         default=None,
+        init=False,
     )
-    strengthCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Quantity of ingredient present",
-        default=None,
-    )
-    strengthQuantity: Optional[Quantity] = Field(
-        description="Quantity of ingredient present",
-        default=None,
-    )
-
-    @property
-    def strength(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="strength",
-        )
-
-    @model_validator(mode="after")
-    def strength_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, CodeableConcept, Quantity],
-            field_name_base="strength",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        strengthRatio: Optional[Ratio] = None
+        strengthCodeableConcept: Optional[CodeableConcept] = None
+        strengthQuantity: Optional[Quantity] = None
 
 
 class MedicationKnowledgeDefinitionalDrugCharacteristic(BackboneElement):
@@ -476,48 +422,28 @@ class MedicationKnowledgeDefinitionalDrugCharacteristic(BackboneElement):
         description="code specifying the type of characteristic of medication",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
-                fhir.String,
+                fhir.string,
                 Quantity,
-                fhir.Base64Binary,
+                fhir.base64Binary,
                 Attachment,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="Description of the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueQuantity: Optional[Quantity] = None
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class MedicationKnowledgeDefinitional(BackboneElement):

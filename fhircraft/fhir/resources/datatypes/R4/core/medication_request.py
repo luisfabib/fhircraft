@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -77,34 +77,26 @@ class MedicationRequestSubstitution(BackboneElement):
     Indicates whether or not substitution can or should be part of the dispense. In some cases, substitution must happen, in other cases substitution must not happen. This block explains the prescriber's intent. If nothing is specified substitution may be done.
     """
 
-    allowedBoolean: Optional[fhir.boolean] = Field(
+    allowed: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Whether substitution is allowed or not",
         default=None,
+        init=False,
     )
-    allowedCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Whether substitution is allowed or not",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        allowedBoolean: Optional[fhir.boolean] = None
+        allowedCodeableConcept: Optional[CodeableConcept] = None
     reason: Optional[CodeableConcept] = Field(
         description="Why should (not) substitution be made",
         default=None,
     )
-
-    @property
-    def allowed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="allowed",
-        )
-
-    @model_validator(mode="after")
-    def allowed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, CodeableConcept],
-            field_name_base="allowed",
-            required=True,
-        )
 
 class MedicationRequest(DomainResource):
     """
@@ -153,22 +145,38 @@ class MedicationRequest(DomainResource):
         description="True if request is prohibiting action",
         default=None,
     )
-    reportedBoolean: Optional[fhir.boolean] = Field(
+    reported: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Reported rather than primary record",
         default=None,
+        init=False,
     )
-    reportedReference: Optional[Reference] = Field(
-        description="Reported rather than primary record",
-        default=None,
-    )
-    medicationCodeableConcept: Optional[CodeableConcept] = Field(
+    if TYPE_CHECKING:
+        reportedBoolean: Optional[fhir.boolean] = None
+        reportedReference: Optional[Reference] = None
+    medication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Medication to be taken",
         default=None,
+        init=False,
     )
-    medicationReference: Optional[Reference] = Field(
-        description="Medication to be taken",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        medicationCodeableConcept: Optional[CodeableConcept] = None
+        medicationReference: Optional[Reference] = None
     subject: Reference = Field(
         description="Who or group medication request is for",
     )
@@ -261,34 +269,3 @@ class MedicationRequest(DomainResource):
         default=None,
     )
 
-    @property
-    def reported(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="reported",
-        )
-
-    @property
-    def medication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="medication",
-        )
-
-    @model_validator(mode="after")
-    def reported_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, Reference],
-            field_name_base="reported",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def medication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="medication",
-            required=True,
-        )

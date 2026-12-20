@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -35,14 +36,22 @@ class RiskAssessmentPrediction(BackboneElement):
         description="Possible outcome for the subject",
         default=None,
     )
-    probabilityDecimal: Optional[fhir.decimal] = Field(
+    probability: Annotated[
+        Optional[
+            Union[
+                fhir.decimal,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Likelihood of specified outcome",
         default=None,
+        init=False,
     )
-    probabilityRange: Optional[Range] = Field(
-        description="Likelihood of specified outcome",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        probabilityDecimal: Optional[fhir.decimal] = None
+        probabilityRange: Optional[Range] = None
     qualitativeRisk: Optional[CodeableConcept] = Field(
         description="Likelihood of specified outcome as a qualitative value",
         default=None,
@@ -51,50 +60,26 @@ class RiskAssessmentPrediction(BackboneElement):
         description="Relative likelihood",
         default=None,
     )
-    whenPeriod: Optional[Period] = Field(
+    when: Annotated[
+        Optional[
+            Union[
+                Period,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Timeframe or age range",
         default=None,
+        init=False,
     )
-    whenRange: Optional[Range] = Field(
-        description="Timeframe or age range",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        whenPeriod: Optional[Period] = None
+        whenRange: Optional[Range] = None
     rationale: Optional[fhir.string] = Field(
         description="Explanation of prediction",
         default=None,
     )
-
-    @property
-    def probability(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="probability",
-        )
-
-    @property
-    def when(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="when",
-        )
-
-    @model_validator(mode="after")
-    def probability_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Decimal, Range],
-            field_name_base="probability",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def when_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, Range],
-            field_name_base="when",
-            required=False,
-        )
 
 
 class RiskAssessment(DomainResource):
@@ -148,14 +133,22 @@ class RiskAssessment(DomainResource):
         description="Where was assessment performed?",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When was assessment made?",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When was assessment made?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
     condition: Optional[Reference] = Field(
         description="Condition assessed",
         default=None,
@@ -189,13 +182,6 @@ class RiskAssessment(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
     @model_validator(mode="after")
     def FHIR_ras_2_constraint_validator(self):
         return fhir_validators.validate_element_constraint(
@@ -207,11 +193,3 @@ class RiskAssessment(DomainResource):
             severity="error",
         )
 
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="occurrence",
-            required=False,
-        )

@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -28,87 +29,46 @@ class QuestionnaireResponseItemAnswer(BackboneElement):
     The respondent's answer(s) to the question.
     """
 
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Single-valued answer to the question",
-        default=None,
-    )
-    item: Optional[ListType["QuestionnaireResponseItem"]] = Field(
-        description="Child items of question",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Decimal,
-                fhir.Integer,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Time,
-                fhir.String,
-                fhir.Uri,
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.decimal,
+                fhir.integer,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.time_,
+                fhir.string,
+                fhir.uri,
                 Attachment,
                 Coding,
                 Quantity,
                 Reference,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
+        description="Single-valued answer to the question",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueTime: Optional[fhir.time_] = None
+        valueString: Optional[fhir.string] = None
+        valueUri: Optional[fhir.uri] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCoding: Optional[Coding] = None
+        valueQuantity: Optional[Quantity] = None
+        valueReference: Optional[Reference] = None
+    item: Optional[ListType["QuestionnaireResponseItem"]] = Field(
+        description="Child items of question",
+        default=None,
+    )
 
 
 class QuestionnaireResponseItem(BackboneElement):

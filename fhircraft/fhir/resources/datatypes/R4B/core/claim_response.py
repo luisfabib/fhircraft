@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -244,26 +244,40 @@ class ClaimResponseAddItem(BackboneElement):
         description="Program the product or service is provided under",
         default=None,
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Date or dates of service or product delivery",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Date or dates of service or product delivery",
-        default=None,
-    )
-    locationCodeableConcept: Optional[CodeableConcept] = Field(
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
+    location: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Address,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Place of service or where product was supplied",
         default=None,
+        init=False,
     )
-    locationAddress: Optional[Address] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
-    locationReference: Optional[Reference] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        locationCodeableConcept: Optional[CodeableConcept] = None
+        locationAddress: Optional[Address] = None
+        locationReference: Optional[Reference] = None
     quantity: Optional[Quantity] = Field(
         description="Count of products or services",
         default=None,
@@ -300,38 +314,6 @@ class ClaimResponseAddItem(BackboneElement):
         description="Insurer added line details",
         default=None,
     )
-
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @property
-    def location(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="location",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def location_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Address, Reference],
-            field_name_base="location",
-            required=False,
-        )
 
 
 class ClaimResponseTotal(BackboneElement):

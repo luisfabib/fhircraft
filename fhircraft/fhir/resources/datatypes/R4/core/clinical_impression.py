@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -102,14 +102,22 @@ class ClinicalImpression(DomainResource):
         description="Encounter created as part of",
         default=None,
     )
-    effectiveDateTime: Optional[fhir.dateTime] = Field(
+    effective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time of assessment",
         default=None,
+        init=False,
     )
-    effectivePeriod: Optional[Period] = Field(
-        description="time of assessment",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        effectiveDateTime: Optional[fhir.dateTime] = None
+        effectivePeriod: Optional[Period] = None
     date: Optional[fhir.dateTime] = Field(
         description="When the assessment was documented",
         default=None,
@@ -159,18 +167,3 @@ class ClinicalImpression(DomainResource):
         default=None,
     )
 
-    @property
-    def effective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="effective",
-        )
-
-    @model_validator(mode="after")
-    def effective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="effective",
-            required=False,
-        )

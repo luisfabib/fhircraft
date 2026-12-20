@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -61,34 +62,24 @@ class DocumentReferenceContentProfile(BackboneElement):
     An identifier of the document constraints, encoding, structure, and template that the document conforms to beyond the base format indicated in the mimeType.
     """
 
-    valueCoding: Optional[Coding] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                Coding,
+                fhir.uri,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="code|uri|canonical",
         default=None,
+        init=False,
     )
-    valueUri: Optional[fhir.uri] = Field(
-        description="code|uri|canonical",
-        default=None,
-    )
-    valueCanonical: Optional[fhir.canonical] = Field(
-        description="code|uri|canonical",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Coding, fhir.Uri, fhir.Canonical],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueCoding: Optional[Coding] = None
+        valueUri: Optional[fhir.uri] = None
+        valueCanonical: Optional[fhir.canonical] = None
 
 
 class DocumentReferenceContent(BackboneElement):

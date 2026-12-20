@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -68,18 +69,24 @@ class CarePlanActivityDetail(BackboneElement):
         description="If true, activity is prohibiting action",
         default=None,
     )
-    scheduledTiming: Optional[Timing] = Field(
+    scheduled: Annotated[
+        Optional[
+            Union[
+                Timing,
+                Period,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When activity is to occur",
         default=None,
+        init=False,
     )
-    scheduledPeriod: Optional[Period] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
-    scheduledString: Optional[fhir.string] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        scheduledTiming: Optional[Timing] = None
+        scheduledPeriod: Optional[Period] = None
+        scheduledString: Optional[fhir.string] = None
     location: Optional[Reference] = Field(
         description="Where it should happen",
         default=None,
@@ -88,14 +95,22 @@ class CarePlanActivityDetail(BackboneElement):
         description="Who will be responsible?",
         default=None,
     )
-    productCodeableConcept: Optional[CodeableConcept] = Field(
+    product: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What is to be administered/supplied",
         default=None,
+        init=False,
     )
-    productReference: Optional[Reference] = Field(
-        description="What is to be administered/supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        productCodeableConcept: Optional[CodeableConcept] = None
+        productReference: Optional[Reference] = None
     dailyAmount: Optional[Quantity] = Field(
         description="How to consume/day?",
         default=None,
@@ -108,38 +123,6 @@ class CarePlanActivityDetail(BackboneElement):
         description="Extra info describing activity to perform",
         default=None,
     )
-
-    @property
-    def scheduled(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="scheduled",
-        )
-
-    @property
-    def product(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="product",
-        )
-
-    @model_validator(mode="after")
-    def scheduled_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Timing, Period, fhir.String],
-            field_name_base="scheduled",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def product_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="product",
-            required=False,
-        )
 
 
 class CarePlanActivity(BackboneElement):

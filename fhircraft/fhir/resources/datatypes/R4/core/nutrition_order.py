@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -125,30 +126,22 @@ class NutritionOrderEnteralFormulaAdministration(BackboneElement):
         description="The volume of formula to provide",
         default=None,
     )
-    rateQuantity: Optional[Quantity] = Field(
+    rate: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Ratio,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Speed with which the formula is provided per period of time",
         default=None,
+        init=False,
     )
-    rateRatio: Optional[Ratio] = Field(
-        description="Speed with which the formula is provided per period of time",
-        default=None,
-    )
-
-    @property
-    def rate(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="rate",
-        )
-
-    @model_validator(mode="after")
-    def rate_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Ratio],
-            field_name_base="rate",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        rateQuantity: Optional[Quantity] = None
+        rateRatio: Optional[Ratio] = None
 
 
 class NutritionOrderEnteralFormula(BackboneElement):

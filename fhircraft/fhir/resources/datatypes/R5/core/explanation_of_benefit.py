@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -55,30 +55,22 @@ class ExplanationOfBenefitEvent(BackboneElement):
     type: CodeableConcept = Field(
         description="Specific event",
     )
-    whenDateTime: Optional[fhir.dateTime] = Field(
+    when: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Occurance date or period",
         default=None,
+        init=False,
     )
-    whenPeriod: Optional[Period] = Field(
-        description="Occurance date or period",
-        default=None,
-    )
-
-    @property
-    def when(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="when",
-        )
-
-    @model_validator(mode="after")
-    def when_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="when",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        whenDateTime: Optional[fhir.dateTime] = None
+        whenPeriod: Optional[Period] = None
 
 
 class ExplanationOfBenefitPayee(BackboneElement):
@@ -136,81 +128,50 @@ class ExplanationOfBenefitSupportingInfo(BackboneElement):
         description="Type of information",
         default=None,
     )
-    timingDate: Optional[fhir.date_] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When it occurred",
         default=None,
+        init=False,
     )
-    timingPeriod: Optional[Period] = Field(
-        description="When it occurred",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    valueIdentifier: Optional[Identifier] = Field(
-        description="Data to be provided",
-        default=None,
-    )
-    reason: Optional[Coding] = Field(
-        description="Explanation for the information",
-        default=None,
-    )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="timing",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.String,
+    if TYPE_CHECKING:
+        timingDate: Optional[fhir.date_] = None
+        timingPeriod: Optional[Period] = None
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.string,
                 Quantity,
                 Attachment,
                 Reference,
                 Identifier,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="Data to be provided",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueString: Optional[fhir.string] = None
+        valueQuantity: Optional[Quantity] = None
+        valueAttachment: Optional[Attachment] = None
+        valueReference: Optional[Reference] = None
+        valueIdentifier: Optional[Identifier] = None
+    reason: Optional[Coding] = Field(
+        description="Explanation for the information",
+        default=None,
+    )
 
 
 class ExplanationOfBenefitDiagnosis(BackboneElement):
@@ -221,14 +182,22 @@ class ExplanationOfBenefitDiagnosis(BackboneElement):
     sequence: fhir.positiveInt = Field(
         description="Diagnosis instance identifier",
     )
-    diagnosisCodeableConcept: Optional[CodeableConcept] = Field(
+    diagnosis: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Nature of illness or problem",
         default=None,
+        init=False,
     )
-    diagnosisReference: Optional[Reference] = Field(
-        description="Nature of illness or problem",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        diagnosisCodeableConcept: Optional[CodeableConcept] = None
+        diagnosisReference: Optional[Reference] = None
     type: Optional[ListType[CodeableConcept]] = Field(
         description="Timing or nature of the diagnosis",
         default=None,
@@ -237,22 +206,6 @@ class ExplanationOfBenefitDiagnosis(BackboneElement):
         description="Present on admission",
         default=None,
     )
-
-    @property
-    def diagnosis(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="diagnosis",
-        )
-
-    @model_validator(mode="after")
-    def diagnosis_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="diagnosis",
-            required=True,
-        )
 
 
 class ExplanationOfBenefitProcedure(BackboneElement):
@@ -271,34 +224,26 @@ class ExplanationOfBenefitProcedure(BackboneElement):
         description="When the procedure was performed",
         default=None,
     )
-    procedureCodeableConcept: Optional[CodeableConcept] = Field(
+    procedure: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="Specific clinical procedure",
         default=None,
+        init=False,
     )
-    procedureReference: Optional[Reference] = Field(
-        description="Specific clinical procedure",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        procedureCodeableConcept: Optional[CodeableConcept] = None
+        procedureReference: Optional[Reference] = None
     udi: Optional[ListType[Reference]] = Field(
         description="Unique device identifier",
         default=None,
     )
-
-    @property
-    def procedure(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="procedure",
-        )
-
-    @model_validator(mode="after")
-    def procedure_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="procedure",
-            required=True,
-        )
 
 
 class ExplanationOfBenefitInsurance(BackboneElement):
@@ -331,30 +276,22 @@ class ExplanationOfBenefitAccident(BackboneElement):
         description="The nature of the accident",
         default=None,
     )
-    locationAddress: Optional[Address] = Field(
+    location: Annotated[
+        Optional[
+            Union[
+                Address,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Where the event occurred",
         default=None,
+        init=False,
     )
-    locationReference: Optional[Reference] = Field(
-        description="Where the event occurred",
-        default=None,
-    )
-
-    @property
-    def location(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="location",
-        )
-
-    @model_validator(mode="after")
-    def location_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Address, Reference],
-            field_name_base="location",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        locationAddress: Optional[Address] = None
+        locationReference: Optional[Reference] = None
 
 
 class ExplanationOfBenefitItemBodySite(BackboneElement):
@@ -681,26 +618,40 @@ class ExplanationOfBenefitItem(BackboneElement):
         description="Program the product or service is provided under",
         default=None,
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Date or dates of service or product delivery",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Date or dates of service or product delivery",
-        default=None,
-    )
-    locationCodeableConcept: Optional[CodeableConcept] = Field(
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
+    location: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Address,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Place of service or where product was supplied",
         default=None,
+        init=False,
     )
-    locationAddress: Optional[Address] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
-    locationReference: Optional[Reference] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        locationCodeableConcept: Optional[CodeableConcept] = None
+        locationAddress: Optional[Address] = None
+        locationReference: Optional[Reference] = None
     patientPaid: Optional[Money] = Field(
         description="Paid by the patient",
         default=None,
@@ -753,38 +704,6 @@ class ExplanationOfBenefitItem(BackboneElement):
         description="Additional items",
         default=None,
     )
-
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @property
-    def location(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="location",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def location_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Address, Reference],
-            field_name_base="location",
-            required=False,
-        )
 
 
 class ExplanationOfBenefitAddItemBodySite(BackboneElement):
@@ -981,26 +900,40 @@ class ExplanationOfBenefitAddItem(BackboneElement):
         description="Program the product or service is provided under",
         default=None,
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Date or dates of service or product delivery",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Date or dates of service or product delivery",
-        default=None,
-    )
-    locationCodeableConcept: Optional[CodeableConcept] = Field(
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
+    location: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Address,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Place of service or where product was supplied",
         default=None,
+        init=False,
     )
-    locationAddress: Optional[Address] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
-    locationReference: Optional[Reference] = Field(
-        description="Place of service or where product was supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        locationCodeableConcept: Optional[CodeableConcept] = None
+        locationAddress: Optional[Address] = None
+        locationReference: Optional[Reference] = None
     patientPaid: Optional[Money] = Field(
         description="Paid by the patient",
         default=None,
@@ -1045,38 +978,6 @@ class ExplanationOfBenefitAddItem(BackboneElement):
         description="Insurer added line items",
         default=None,
     )
-
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @property
-    def location(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="location",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def location_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Address, Reference],
-            field_name_base="location",
-            required=False,
-        )
 
 
 class ExplanationOfBenefitTotal(BackboneElement):
@@ -1154,58 +1055,40 @@ class ExplanationOfBenefitBenefitBalanceFinancial(BackboneElement):
     type: CodeableConcept = Field(
         description="Benefit classification",
     )
-    allowedUnsignedInt: Optional[fhir.unsignedInt] = Field(
+    allowed: Annotated[
+        Optional[
+            Union[
+                fhir.unsignedInt,
+                fhir.string,
+                Money,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Benefits allowed",
         default=None,
+        init=False,
     )
-    allowedString: Optional[fhir.string] = Field(
-        description="Benefits allowed",
-        default=None,
-    )
-    allowedMoney: Optional[Money] = Field(
-        description="Benefits allowed",
-        default=None,
-    )
-    usedUnsignedInt: Optional[fhir.unsignedInt] = Field(
+    if TYPE_CHECKING:
+        allowedUnsignedInt: Optional[fhir.unsignedInt] = None
+        allowedString: Optional[fhir.string] = None
+        allowedMoney: Optional[Money] = None
+    used: Annotated[
+        Optional[
+            Union[
+                fhir.unsignedInt,
+                Money,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Benefits used",
         default=None,
+        init=False,
     )
-    usedMoney: Optional[Money] = Field(
-        description="Benefits used",
-        default=None,
-    )
-
-    @property
-    def allowed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="allowed",
-        )
-
-    @property
-    def used(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="used",
-        )
-
-    @model_validator(mode="after")
-    def allowed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.UnsignedInt, fhir.String, Money],
-            field_name_base="allowed",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def used_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.UnsignedInt, Money],
-            field_name_base="used",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        usedUnsignedInt: Optional[fhir.unsignedInt] = None
+        usedMoney: Optional[Money] = None
 
 
 class ExplanationOfBenefitBenefitBalance(BackboneElement):

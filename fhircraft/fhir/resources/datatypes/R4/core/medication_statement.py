@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -67,14 +67,22 @@ class MedicationStatement(DomainResource):
         description="Type of medication usage",
         default=None,
     )
-    medicationCodeableConcept: Optional[CodeableConcept] = Field(
+    medication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(required=True),
+    ] = Field(
         description="What medication was taken",
         default=None,
+        init=False,
     )
-    medicationReference: Optional[Reference] = Field(
-        description="What medication was taken",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        medicationCodeableConcept: Optional[CodeableConcept] = None
+        medicationReference: Optional[Reference] = None
     subject: Reference = Field(
         description="Who is/was taking  the medication",
     )
@@ -82,14 +90,22 @@ class MedicationStatement(DomainResource):
         description="Encounter / Episode associated with MedicationStatement",
         default=None,
     )
-    effectiveDateTime: Optional[fhir.dateTime] = Field(
+    effective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The date/time or interval when the medication is/was/will be taken",
         default=None,
+        init=False,
     )
-    effectivePeriod: Optional[Period] = Field(
-        description="The date/time or interval when the medication is/was/will be taken",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        effectiveDateTime: Optional[fhir.dateTime] = None
+        effectivePeriod: Optional[Period] = None
     dateAsserted: Optional[fhir.dateTime] = Field(
         description="When the statement was asserted?",
         default=None,
@@ -119,34 +135,3 @@ class MedicationStatement(DomainResource):
         default=None,
     )
 
-    @property
-    def medication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="medication",
-        )
-
-    @property
-    def effective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="effective",
-        )
-
-    @model_validator(mode="after")
-    def medication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="medication",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def effective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="effective",
-            required=False,
-        )

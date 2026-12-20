@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -97,50 +98,40 @@ class ObservationComponent(BackboneElement):
     code: CodeableConcept = Field(
         description="Type of component observation (code / type)",
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                CodeableConcept,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                Range,
+                Ratio,
+                SampledData,
+                fhir.time_,
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Actual component result",
         default=None,
+        init=False,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Actual component result",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Actual component result",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueSampledData: Optional[SampledData] = None
+        valueTime: Optional[fhir.time_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valuePeriod: Optional[Period] = None
     dataAbsentReason: Optional[CodeableConcept] = Field(
         description="Why the component result is missing",
         default=None,
@@ -153,34 +144,6 @@ class ObservationComponent(BackboneElement):
         description="Provides guide for interpretation of component result",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Quantity,
-                CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                Range,
-                Ratio,
-                SampledData,
-                fhir.Time,
-                fhir.DateTime,
-                Period,
-            ],
-            field_name_base="value",
-            required=False,
-        )
 
 
 class Observation(DomainResource):
@@ -238,22 +201,26 @@ class Observation(DomainResource):
         description="Healthcare event during which this observation is made",
         default=None,
     )
-    effectiveDateTime: Optional[fhir.dateTime] = Field(
+    effective: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+                fhir.instant,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Clinically relevant time/time-period for observation",
         default=None,
+        init=False,
     )
-    effectivePeriod: Optional[Period] = Field(
-        description="Clinically relevant time/time-period for observation",
-        default=None,
-    )
-    effectiveTiming: Optional[Timing] = Field(
-        description="Clinically relevant time/time-period for observation",
-        default=None,
-    )
-    effectiveInstant: Optional[fhir.instant] = Field(
-        description="Clinically relevant time/time-period for observation",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        effectiveDateTime: Optional[fhir.dateTime] = None
+        effectivePeriod: Optional[Period] = None
+        effectiveTiming: Optional[Timing] = None
+        effectiveInstant: Optional[fhir.instant] = None
     issued: Optional[fhir.instant] = Field(
         description="Date/time this version was made available",
         default=None,
@@ -262,50 +229,40 @@ class Observation(DomainResource):
         description="Who is responsible for the observation",
         default=None,
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                CodeableConcept,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                Range,
+                Ratio,
+                SampledData,
+                fhir.time_,
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Actual result",
         default=None,
+        init=False,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Actual result",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Actual result",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueSampledData: Optional[SampledData] = None
+        valueTime: Optional[fhir.time_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valuePeriod: Optional[Period] = None
     dataAbsentReason: Optional[CodeableConcept] = Field(
         description="Why the result is missing",
         default=None,
@@ -350,50 +307,6 @@ class Observation(DomainResource):
         description="Component results",
         default=None,
     )
-
-    @property
-    def effective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="effective",
-        )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def effective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing, fhir.Instant],
-            field_name_base="effective",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Quantity,
-                CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                Range,
-                Ratio,
-                SampledData,
-                fhir.Time,
-                fhir.DateTime,
-                Period,
-            ],
-            field_name_base="value",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_obs_3_constraint_validator(self):
