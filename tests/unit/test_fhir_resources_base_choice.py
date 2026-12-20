@@ -51,9 +51,10 @@ class RequiredChoice(r4_complex.BackboneElement):
 
     _type = "RequiredChoice"
 
-    value: Annotated[
-        Optional[Union[r4_primitive.string, Quantity]], TypeChoice(required=True)
-    ] = Field(default=None, init=False)
+    value: Annotated[Union[r4_primitive.string, Quantity], TypeChoice()] = Field(
+        init=False
+    )
+    status: r4_primitive.code = Field()
 
 
 @pytest.fixture
@@ -192,13 +193,42 @@ def test_validate__profile_accepts_allowed_type():
     assert ext.value == 5
 
 
-def test_validate__required_element_must_have_a_value():
-    with pytest.raises(ValidationError, match="must have one value set"):
+@pytest.mark.parametrize("mode", ["strict", "lenient", "skip"])
+def test_validate__required_element_without_value_is_missing_in_every_mode(mode):
+    with override_config(validation_mode=mode):
+        with pytest.raises(ValidationError) as excinfo:
+            RequiredChoice(status="a")
+    (error,) = excinfo.value.errors()
+    assert error["loc"] == ("value",)
+    assert error["type"] == "missing"
+    assert "valueString, valueQuantity" in error["msg"]
+
+
+def test_validate__required_element_missing_is_reported_with_other_errors():
+    with pytest.raises(ValidationError) as excinfo:
         RequiredChoice()
+    assert {(e["loc"], e["type"]) for e in excinfo.value.errors()} == {
+        (("value",), "missing"),
+        (("status",), "missing"),
+    }
+
+
+def test_validate__required_element_with_none_value_is_missing():
+    with pytest.raises(ValidationError, match="Field required: set value"):
+        RequiredChoice(status="a", valueString=None)
 
 
 def test_validate__required_element_with_value_is_valid():
-    assert RequiredChoice(valueString="a").value == "a"
+    assert RequiredChoice(status="a", valueString="a").value == "a"
+
+
+def test_model_construct__required_element_can_be_left_unset():
+    assert "value" not in RequiredChoice.model_construct().model_fields_set
+
+
+def test_get_type_choices__required_comes_from_the_field():
+    assert get_type_choices(RequiredChoice)["value"].required is True
+    assert get_type_choices(Extension)["value"].required is False
 
 
 def test_validate__none_typed_value_is_ignored():

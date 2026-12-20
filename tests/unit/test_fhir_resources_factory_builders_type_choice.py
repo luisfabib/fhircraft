@@ -135,7 +135,7 @@ def test_build__error_message_contains_node_path(builder, index):
 
 def _choice_annotation(*members, required: bool = False):
     union = Union[members] if len(members) > 1 else members[0]
-    return Annotated[Optional[union], TypeChoice(required=required)]
+    return Annotated[union if required else Optional[union], TypeChoice()]
 
 
 def test_build__single_type_produces_one_field(builder, index):
@@ -190,29 +190,40 @@ def test_build__field_is_marked_as_type_choice(builder, index):
     assert get_args(result.fields[0].annotation)[1] == TypeChoice()
 
 
-def test_build__marker_required_false_by_default(builder, index):
+def test_build__optional_field_is_optional_with_none_default(builder, index):
     node = make_node("value", type_codes=["string"], is_required=False)
     result = builder.build(node, index)
-    assert get_args(result.fields[0].annotation)[1].required is False
-
-
-def test_build__marker_required_true_when_node_is_required(builder, index):
-    node = make_node("value", type_codes=["string"], is_required=True)
-    result = builder.build(node, index)
-    assert get_args(result.fields[0].annotation)[1].required is True
-
-
-def test_build__required_field_is_still_optional_with_none_default(builder, index):
-    node = make_node("value", type_codes=["string"], is_required=True)
-    result = builder.build(node, index)
     assert result.fields[0].default is None
-    assert get_args(result.fields[0].annotation)[0] == Optional[primitives.string]
+    assert result.fields[0].annotation == _choice_annotation(primitives.string)
+    _, field_info = result.fields[0].as_pydantic_definition()
+    assert not field_info.is_required()
+
+
+def test_build__required_field_is_required_and_not_optional(builder, index):
+    node = make_node(
+        "value", type_codes=["string", "Quantity"], is_required=True
+    )
+    result = builder.build(node, index)
+    assert result.fields[0].default is PydanticUndefined
+    assert result.fields[0].annotation == _choice_annotation(
+        primitives.string, r4_complex.Quantity, required=True
+    )
+    _, field_info = result.fields[0].as_pydantic_definition()
+    assert field_info.is_required()
 
 
 def test_build__fixed_value_is_not_used_as_default(builder, index):
     node = make_node("value", type_codes=["string"], fixed="active")
     result = builder.build(node, index)
     assert result.fields[0].default is None
+
+
+def test_build__required_fixed_value_is_not_used_as_default(builder, index):
+    node = make_node(
+        "value", type_codes=["string"], fixed="active", is_required=True
+    )
+    result = builder.build(node, index)
+    assert result.fields[0].default is PydanticUndefined
 
 
 def test_build__field_is_excluded_from_init(builder, index):
