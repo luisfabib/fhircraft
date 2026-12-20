@@ -106,7 +106,7 @@ class ElementNode:
         name = self.path_segments[-1]
         if self.is_polymorphic_type:
             # The "[x]" is not considered to be part of the official element name, though it may frequently appear in documentation that way.
-            return name.rstrip(POLYMORPHIC_PATH_SUFFIX)
+            return name.removesuffix(POLYMORPHIC_PATH_SUFFIX)
         else:
             return name
 

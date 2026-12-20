@@ -170,7 +170,13 @@ class FieldInformation:
     max_value: int | None = None
     """ The maximum value of the field. """
 
+    init: bool | None = None
+    """ Whether the field is a constructor parameter for type checkers (`False` for type-choice elements, which are set through their typed names). """
+
     def as_pydantic_definition(self) -> tuple[Any, FieldInfo]:
+        extra: dict[str, Any] = {}
+        if self.init is not None:
+            extra["init"] = self.init
         return (
             self.annotation,
             Field(
@@ -182,6 +188,7 @@ class FieldInformation:
                 max_length=self.max_length,
                 ge=self.min_value,
                 le=self.max_value,
+                **extra,
             ),
         )
 

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Annotated, Optional, Union, get_args
 from unittest.mock import MagicMock, patch
 
 from pydantic_core import PydanticUndefined
@@ -6,10 +6,10 @@ import pytest
 
 from fhircraft.fhir.resources.datatypes.R4 import primitive as primitives
 from fhircraft.fhir.resources.datatypes.R4 import complex as r4_complex
+from fhircraft.fhir.resources.base import TypeChoice
 from fhircraft.fhir.resources.factory.builders.base import (
     Build,
     TypeInformation,
-    ValidatorInformation,
 )
 from fhircraft.fhir.resources.factory.builders.type_choice import TypeChoiceFieldBuilder
 from fhircraft.exceptions import FactoryTypeResolutionError
@@ -129,77 +129,54 @@ def test_build__error_message_contains_node_path(builder, index):
 
 
 # ===========================================================================
-# Field production — one field per resolved type
+# Field production — one field per type-choice element
 # ===========================================================================
+
+
+def _choice_annotation(*members, required: bool = False):
+    union = Union[members] if len(members) > 1 else members[0]
+    return Annotated[Optional[union], TypeChoice(required=required)]
 
 
 def test_build__single_type_produces_one_field(builder, index):
     node = make_node("value", type_codes=["Quantity"])
     result = builder.build(node, index)
     assert len(result.fields) == 1
-    assert result.fields[0].name == "valueQuantity"
-    assert result.fields[0].annotation == Optional[r4_complex.Quantity]
+    assert result.fields[0].name == "value"
+    assert result.fields[0].annotation == _choice_annotation(r4_complex.Quantity)
 
 
-def test_build__two_types_produce_two_fields(builder, index):
+def test_build__two_types_produce_one_union_field(builder, index):
     node = make_node("value", type_codes=["Coding", "Quantity"])
     result = builder.build(node, index)
-    # Two typed fields (no primitives, no placeholders)
-    assert len(result.fields) == 2
-    assert result.fields[0].name == "valueCoding"
-    assert result.fields[0].annotation == Optional[r4_complex.Coding]
-    assert result.fields[1].name == "valueQuantity"
-    assert result.fields[1].annotation == Optional[r4_complex.Quantity]
+    assert len(result.fields) == 1
+    assert result.fields[0].annotation == _choice_annotation(
+        r4_complex.Coding, r4_complex.Quantity
+    )
 
 
-def test_build__three_types_produce_three_fields(builder, index):
+def test_build__union_members_keep_declaration_order(builder, index):
     node = make_node("value", type_codes=["string", "Quantity", "CodeableConcept"])
     result = builder.build(node, index)
-    assert len(result.fields) == 3
-    assert result.fields[0].name == "valueString"
-    assert result.fields[0].annotation == Optional[primitives.string]
-    assert result.fields[1].name == "valueQuantity"
-    assert result.fields[1].annotation == Optional[r4_complex.Quantity]
-    assert result.fields[2].name == "valueCodeableConcept"
-    assert result.fields[2].annotation == Optional[r4_complex.CodeableConcept]
+    assert result.fields[0].annotation == _choice_annotation(
+        primitives.string, r4_complex.Quantity, r4_complex.CodeableConcept
+    )
 
 
-def test_build__field_name_is_base_plus_type_name(builder, index):
-    node = make_node("value", type_codes=["Quantity"])
-    ti = make_type_info(r4_complex.Quantity, "complex-type")
-    with patch.object(builder, "resolve_type", return_value=ti):
-        result = builder.build(node, index)
-    assert result.fields[0].name == "valueQuantity"
-
-
-def test_build__string_type_field_name(builder, index):
-    node = make_node("value", type_codes=["string"])
+def test_build__field_name_is_base_name(builder, index):
+    node = make_node("effective", type_codes=["dateTime", "Period"])
     result = builder.build(node, index)
-    assert result.fields[0].name == "valueString"
+    assert [f.name for f in result.fields] == ["effective"]
 
 
-def test_build__boolean_type_field_name(builder, index):
-    node = make_node("value", type_codes=["boolean"])
+def test_build__keyword_base_name_gets_safe_field_name(builder, index):
+    node = make_node("class", type_codes=["string"])
     result = builder.build(node, index)
-    assert result.fields[0].name == "valueBoolean"
+    assert result.fields[0].name == "class_"
+    assert result.fields[0].validation_alias is PydanticUndefined
 
 
-def test_build__two_types_field_names_reflect_their_types(builder, index):
-    node = make_node("value", type_codes=["string", "Quantity"])
-    result = builder.build(node, index)
-    names = {f.name for f in result.fields}
-    assert "valueString" in names
-    assert "valueQuantity" in names
-
-
-def test_build__different_base_name_used_in_field(builder, index):
-    node = make_node("effective", type_codes=["dateTime"])
-    result = builder.build(node, index)
-    names = [f.name for f in result.fields]
-    assert "effectiveDateTime" in names
-
-
-def test_build__non_keyword_typed_name_has_no_validation_alias(builder, index):
+def test_build__non_keyword_field_has_no_validation_alias(builder, index):
     node = make_node("value", type_codes=["Quantity"])
     ti = make_type_info(r4_complex.Quantity, "complex-type")
     with patch.object(builder, "resolve_type", return_value=ti):
@@ -207,134 +184,60 @@ def test_build__non_keyword_typed_name_has_no_validation_alias(builder, index):
     assert result.fields[0].validation_alias is PydanticUndefined
 
 
-def test_build__non_array_typed_field_annotation_is_optional(builder, index):
-    node = make_node("value", type_codes=["Quantity"], is_array=False)
-    ti = make_type_info(r4_complex.Quantity, "complex-type")
-    with patch.object(builder, "resolve_type", return_value=ti):
-        result = builder.build(node, index)
-    assert result.fields[0].annotation == Optional[r4_complex.Quantity]
-
-
-def test_build__array_typed_field_annotation_is_optional_list(builder, index):
-    node = make_node("value", type_codes=["Quantity"], is_array=True)
-    ti = make_type_info(r4_complex.Quantity, "complex-type")
-    with patch.object(builder, "resolve_type", return_value=ti):
-        result = builder.build(node, index)
-    assert result.fields[0].annotation == Optional[List[r4_complex.Quantity]]
-
-
-def test_build__type_choice_validator_added(builder, index):
-    node = make_node("value", type_codes=["string"])
-    result = builder.build(node, index)
-    names = [v.name for v in result.validators]
-    assert "value_type_choice_validator" in names
-
-
-def test_build__type_choice_validator_is_model_kind(builder, index):
-    node = make_node("value", type_codes=["string"])
-    result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert validator.kind == "model"
-
-
-def test_build__type_choice_validator_name_uses_base_name(builder, index):
-    node = make_node("effective", type_codes=["dateTime"])
-    result = builder.build(node, index)
-    names = [v.name for v in result.validators]
-    assert "effective_type_choice_validator" in names
-
-
-def test_build__type_choice_validator_arguments_contain_field_name_base(builder, index):
-    node = make_node("value", type_codes=["string"])
-    result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert validator.arguments["field_name_base"] == "value"
-
-
-def test_build__type_choice_validator_arguments_contain_field_types(builder, index):
-    node = make_node("value", type_codes=["string"])
-    result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert "field_types" in validator.arguments
-    assert len(validator.arguments["field_types"]) == 1
-
-
-def test_build__type_choice_validator_field_types_contain_all_resolved_types(
-    builder, index
-):
+def test_build__field_is_marked_as_type_choice(builder, index):
     node = make_node("value", type_codes=["string", "Quantity"])
-    ti1 = make_type_info(primitives.String, "primitive")
-    ti2 = make_type_info(r4_complex.Quantity, "complex-type")
-    with patch.object(builder, "resolve_type", side_effect=[ti1, ti2]):
-        result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert primitives.String in validator.arguments["field_types"]
-    assert r4_complex.Quantity in validator.arguments["field_types"]
+    result = builder.build(node, index)
+    assert get_args(result.fields[0].annotation)[1] == TypeChoice()
 
 
-def test_build__type_choice_validator_required_false_by_default(builder, index):
+def test_build__marker_required_false_by_default(builder, index):
     node = make_node("value", type_codes=["string"], is_required=False)
     result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert validator.arguments["required"] is False
+    assert get_args(result.fields[0].annotation)[1].required is False
 
 
-def test_build__type_choice_validator_required_true_when_node_is_required(
-    builder, index
-):
+def test_build__marker_required_true_when_node_is_required(builder, index):
     node = make_node("value", type_codes=["string"], is_required=True)
     result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert validator.arguments["required"] is True
+    assert get_args(result.fields[0].annotation)[1].required is True
 
 
-def test_build__type_choice_validator_is_valid_validator_information(builder, index):
+def test_build__required_field_is_still_optional_with_none_default(builder, index):
+    node = make_node("value", type_codes=["string"], is_required=True)
+    result = builder.build(node, index)
+    assert result.fields[0].default is None
+    assert get_args(result.fields[0].annotation)[0] == Optional[primitives.string]
+
+
+def test_build__fixed_value_is_not_used_as_default(builder, index):
+    node = make_node("value", type_codes=["string"], fixed="active")
+    result = builder.build(node, index)
+    assert result.fields[0].default is None
+
+
+def test_build__field_is_excluded_from_init(builder, index):
     node = make_node("value", type_codes=["string"])
     result = builder.build(node, index)
-    validator = next(
-        v for v in result.validators if v.name == "value_type_choice_validator"
-    )
-    assert isinstance(validator, ValidatorInformation)
+    assert result.fields[0].init is False
+    _, field_info = result.fields[0].as_pydantic_definition()
+    assert field_info.init is False
 
 
-def test_build__property_added_for_base_name(builder, index):
-    node = make_node("value", type_codes=["string"])
+def test_build__no_type_choice_validator_or_property(builder, index):
+    node = make_node("value", type_codes=["string", "Quantity"])
     result = builder.build(node, index)
-    assert "value" in result.properties
+    assert result.validators == []
+    assert result.properties == {}
 
 
-def test_build__property_is_callable(builder, index):
-    node = make_node("value", type_codes=["string"])
-    result = builder.build(node, index)
-    assert callable(result.properties["value"])
-
-
-def test_build__property_key_matches_base_name(builder, index):
-    node = make_node("effective", type_codes=["dateTime"])
-    result = builder.build(node, index)
-    assert "effective" in result.properties
-
-
-def test_build__fixed_value_on_typed_field_produces_fixed_validator(builder, index):
+def test_build__fixed_value_produces_fixed_validator(builder, index):
     node = make_node("value", type_codes=["string"], fixed="active")
     result = builder.build(node, index)
     names = [v.name for v in result.validators]
     assert any("fixed_value_constraint" in n for n in names)
 
 
-def test_build__pattern_on_typed_field_produces_pattern_validator(builder, index):
+def test_build__pattern_produces_pattern_validator(builder, index):
     node = make_node(
         "value", type_codes=["Coding"], pattern={"system": "http://loinc.org"}
     )
@@ -357,14 +260,32 @@ def test_build__constraint_on_node_produces_model_validator(builder, index):
     assert "model" in kinds
 
 
+def test_build__fixed_and_constraint_validators_are_all_kept(builder, index):
+    constraint = MagicMock()
+    constraint.key = "obs-7"
+    constraint.expression = "value.exists()"
+    constraint.human = "value must exist"
+    constraint.severity = "error"
+    node = make_node(
+        "value",
+        type_codes=["string", "integer"],
+        fixed="active",
+        constraints=[constraint],
+    )
+    result = builder.build(node, index)
+    names = [v.name for v in result.validators]
+    assert names == [
+        "FHIR_value_fixed_value_constraint",
+        "FHIR_obs_7_constraint_validator",
+    ]
+
+
 def test_build__no_extra_validators_when_nothing_set(builder, index):
     node = make_node("value", type_codes=["Quantity"])
     ti = make_type_info(r4_complex.Quantity, "complex-type")
     with patch.object(builder, "resolve_type", return_value=ti):
         result = builder.build(node, index)
-    # Only the type-choice validator should be present
-    assert len(result.validators) == 1
-    assert result.validators[0].name == "value_type_choice_validator"
+    assert result.validators == []
 
 
 # ===========================================================================
@@ -400,9 +321,9 @@ def test_build__with_constrained_children_builds_per_type_submodels(builder, ind
     assert mock_assembler_cls.call_count == 2
     assert assembler_instance.assemble.call_count == 2
 
-    field_by_name = {f.name: f for f in result.fields}
-    assert field_by_name["valueString"].annotation == Optional[SubValueString]
-    assert field_by_name["valueQuantity"].annotation == Optional[SubValueQuantity]
+    assert result.fields[0].annotation == _choice_annotation(
+        SubValueString, SubValueQuantity
+    )
 
 
 def test_build__without_children_does_not_assemble_submodels(builder, index):
@@ -418,5 +339,4 @@ def test_build__without_children_does_not_assemble_submodels(builder, index):
             result = builder.build(node, index)
 
     mock_assembler_cls.assert_not_called()
-    assert result.fields[0].name == "valueQuantity"
-    assert result.fields[0].annotation == Optional[r4_complex.Quantity]
+    assert result.fields[0].annotation == _choice_annotation(r4_complex.Quantity)
