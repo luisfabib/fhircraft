@@ -180,3 +180,5 @@ cython_debug/
 graphify-out/
 .graphifyignore
 .gitignore
+tests/conformance/ledger/runs
+tests/conformance/ledger/latest.json
