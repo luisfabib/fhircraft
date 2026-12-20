@@ -13,7 +13,8 @@ class Extension(DataType):
     ] = Field(default=None, init=False)
 ```
 
-The typed names (``valueString``, ``valueInteger``, ...) are the only way to set
+An element with cardinality ``1..1`` is a required field: its annotation has no
+``None`` and it has no default. The typed names (``valueString``, ``valueInteger``, ...) are the only way to set
 the element: as constructor keywords, JSON keys or attribute assignments. The
 typed name, not the union, decides which type the value is validated against, so
 ``valueCode="x"`` and ``valueString="x"`` give a ``Code`` and a ``String``
@@ -66,6 +67,10 @@ _CORE_TYPES_MODULE_PREFIX = "fhircraft.fhir.resources.datatypes."
 #: (non-allowed types accepted in lenient or skip validation mode).
 _PREVALIDATED_TAG = "__prevalidated__"
 
+#: Tag used for a required element that was given no value. The field schema
+#: reports it as missing, naming the typed names.
+_MISSING_TAG = "__missing__"
+
 _PYTHON_TYPE_NAMES: dict[type, str] = {
     bool: "Boolean",
     int: "Integer",
@@ -100,8 +105,11 @@ def _unwrap_choice_value(value: _ChoiceValue) -> Any:
 
 
 def _accept_prevalidated(value: Any, handler: core_schema.ValidatorFunctionWrapHandler) -> Any:
-    if isinstance(value, _ChoiceValue) and value.tag == _PREVALIDATED_TAG:
-        return value.raw
+    if isinstance(value, _ChoiceValue):
+        if value.tag == _PREVALIDATED_TAG:
+            return value.raw
+        if value.tag == _MISSING_TAG:
+            raise PydanticCustomError("missing", value.raw)
     return handler(value)
 
 
@@ -122,24 +130,20 @@ class TypeChoice:
     )
     ```
 
-    Args:
-        required: Whether the element must have a value (cardinality ``1..1``).
-            Missing values are reported according to the configured validation mode.
+    A required element (cardinality ``1..1``) is declared like any other required
+    field, without ``None`` in the union and without a default.
     """
 
-    __slots__ = ("required",)
-
-    def __init__(self, required: bool = False) -> None:
-        self.required = required
+    __slots__ = ()
 
     def __repr__(self) -> str:
-        return "TypeChoice(required=True)" if self.required else "TypeChoice()"
+        return "TypeChoice()"
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, TypeChoice) and other.required == self.required
+        return isinstance(other, TypeChoice)
 
     def __hash__(self) -> int:
-        return hash((TypeChoice, self.required))
+        return hash(TypeChoice)
 
     def __get_pydantic_core_schema__(
         self, source: Any, handler: GetCoreSchemaHandler
@@ -333,8 +337,7 @@ def _type_choice_marker(field_info: Any) -> TypeChoice | None:
 def _own_specs(cls: type) -> dict[str, TypeChoiceSpec]:
     specs: dict[str, TypeChoiceSpec] = {}
     for field_name, field_info in getattr(cls, "model_fields", {}).items():
-        marker = _type_choice_marker(field_info)
-        if marker is None:
+        if _type_choice_marker(field_info) is None:
             continue
         members = _union_members(field_info.annotation)
         type_map: dict[str, Any] = {}
@@ -346,7 +349,7 @@ def _own_specs(cls: type) -> dict[str, TypeChoiceSpec]:
         specs[field_name] = TypeChoiceSpec(
             field=field_name,
             base=_fhir_base_name(field_name),
-            required=marker.required,
+            required=field_info.is_required(),
             types=type_map,
             _classes=classes,
         )
@@ -468,10 +471,11 @@ def dispatch_type_choices(cls: type, data: dict[str, Any]) -> dict[str, Any]:
     Route the typed names in *data* to their type-choice fields.
 
     Each value set through a typed name is wrapped so that the field validates it
-    against that type only. Multiple values for one element, non-allowed types and
-    missing required values are reported according to the validation mode; in
-    lenient and skip mode the first value is kept and non-allowed types are
-    validated against the type of the base class that allows them.
+    against that type only. Multiple values for one element and
+    non-allowed types are reported according to the validation mode; in lenient
+    and skip mode the first value is kept and non-allowed types are validated
+    against the type of the base class that allows them. A required element
+    without a value is reported as missing in every validation mode.
     """
     choices = _class_choices(cls)
     if not choices.specs:
@@ -500,7 +504,11 @@ def dispatch_type_choices(cls: type, data: dict[str, Any]) -> dict[str, Any]:
             continue
         if not entries:
             if spec.required:
-                _report(f"Type choice element {spec.base}[x] must have one value set.")
+                data[field_name] = _ChoiceValue(
+                    _MISSING_TAG,
+                    f"Field required: set {spec.base}[x] through one of "
+                    f"{', '.join(spec.names)}",
+                )
             continue
         if len(entries) > 1:
             _report(
