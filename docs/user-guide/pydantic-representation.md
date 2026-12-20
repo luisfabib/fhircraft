@@ -180,8 +180,8 @@ FHIR's cardinality rules (`min..max`) translate directly to Python type annotati
 
 When the maximum cardinality is greater than 1, the list length is additionally constrained via Pydantic's `Field(min_length=..., max_length=...)`.
 
-!!! info "Type-choice elements (`[x]`) are always optional"
-    Polymorphic elements whose FHIR path ends with `[x]` (e.g. `Observation.value[x]`) are declared `Optional` regardless of the element's minimum cardinality. A required choice is marked with `TypeChoice(required=True)` and checked according to the configured validation mode. See [Type Choice Elements](#type-choice-elements).
+!!! info "Type-choice elements (`[x]`) follow the same rules"
+    Polymorphic elements whose FHIR path ends with `[x]` (e.g. `Observation.value[x]`) are required or optional like any other element. A required choice has no `None` in its union and no default, and a missing value is reported as `missing`, naming the typed names, in every validation mode. See [Type Choice Elements](#type-choice-elements).
 
 ```python
 class MyResource(FHIRBaseModel):
@@ -201,15 +201,16 @@ class MyResource(FHIRBaseModel):
     # Cardinality 1..3  →  Required list with upper bound
     identifier: List[fhir.Identifier] = Field(description="An identifier for this patient", max_length=3)
 
-    # Type-choice element value[x] (always Optional even when min=1)
-    value: Annotated[
-        Optional[Union[fhir.Quantity, fhir.string]], TypeChoice(required=True)
-    ] = Field(default=None, init=False)
+    # Type-choice element value[x] with cardinality 1..1  →  Required, no default
+    value: Annotated[Union[fhir.Quantity, fhir.string], TypeChoice()] = Field(
+        init=False
+    )
 
 assert not MyResource.model_fields["active"].is_required()
 assert MyResource.model_fields["status"].is_required()
 assert not MyResource.model_fields["note"].is_required()
 assert MyResource.model_fields["name"].is_required()
+assert MyResource.model_fields["value"].is_required()
 ```
 
 

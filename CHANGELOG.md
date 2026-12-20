@@ -23,6 +23,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed typed-name attributes to read as `None` unless the value has exactly that type, and typed-name assignment to validate the value and replace any value of another type
 * Changed the base name of a type-choice element to be read-only: `Observation(value=...)`, `observation.value = ...` and FHIRPatch writes to `Observation.value` raise an error that lists the typed names
 * Changed FHIRPath navigation through typed names (`Observation.valueQuantity`) to return only values of that type and to construct and coerce values of that type on write
+* Changed required type-choice elements (minimum cardinality 1) to be required Pydantic fields like other required elements: the union has no `None`, there is no default, and a missing value is reported as `missing` in every validation mode, with a message that lists the typed names
 
 ### Removed
 
