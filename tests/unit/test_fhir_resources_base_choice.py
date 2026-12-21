@@ -2,6 +2,8 @@
 
 from typing import Annotated, Optional, Union
 
+import warnings
+
 import pytest
 from pydantic import Field, ValidationError
 
@@ -16,6 +18,10 @@ from fhircraft.fhir.resources.base import (
 from fhircraft.fhir.resources.datatypes.R4 import complex as r4_complex
 from fhircraft.fhir.resources.datatypes.R4 import primitive as r4_primitive
 from fhircraft.fhir.resources.datatypes.R4.core import Observation, Patient
+from fhircraft import FHIRStructureMapper
+from fhircraft.fhir.path import parse_fhirpath
+from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.resources.validators import validate_model_constraint
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Coding,
     Dosage,
@@ -557,22 +563,96 @@ def test_setattr__error_is_titled_with_model_and_located_at_typed_name(extension
 # ---------------------------------------------------------------------------
 
 
-def test_fhirpath__typed_name_reads_matching_value(observation_data):
-    observation_data |= {"valueQuantity": {"value": 5}}
+@pytest.fixture
+def quantity_observation(observation_data) -> Observation:
+    return Observation.model_validate(observation_data | {"valueQuantity": {"value": 5}})
+
+
+def test_fhirpath__typed_name_raises_by_default(quantity_observation):
+    with pytest.raises(FHIRPathEvaluationError, match=r"value\.ofType\(Quantity\)"):
+        quantity_observation.query("Observation.valueQuantity")
+
+
+def test_fhirpath__typed_name_of_absent_type_raises_by_default(quantity_observation):
+    with pytest.raises(FHIRPathEvaluationError, match=r"value\.ofType\(string\)"):
+        quantity_observation.query("Observation.valueString.exists()")
+
+
+def test_fhirpath__typed_name_in_nested_element_raises_by_default(observation_data):
+    observation_data |= {"component": [{"code": {"text": "c"}, "valueInteger": 1}]}
     obs = Observation.model_validate(observation_data)
-    assert obs.query("Observation.valueQuantity.value") == [5]
+    with pytest.raises(FHIRPathEvaluationError, match=r"component\[0\]\.valueInteger"):
+        obs.query("Observation.component.valueInteger")
 
 
-def test_fhirpath__typed_name_of_other_type_is_empty(observation_data):
+def test_fhirpath__typed_name_reads_matching_value_when_allowed(quantity_observation):
+    with override_config(fhirpath_typed_choice_names=True):
+        assert quantity_observation.query("Observation.valueQuantity.value") == [5]
+
+
+def test_fhirpath__typed_name_of_other_type_is_empty_when_allowed(quantity_observation):
+    with override_config(fhirpath_typed_choice_names=True):
+        assert quantity_observation.query("Observation.valueString") == []
+
+
+def test_fhirpath__base_name_reads_value_whatever_its_type(quantity_observation):
+    assert quantity_observation.query("Observation.value.exists()") == [True]
+
+
+def test_fhirpath__base_name_with_of_type_filters(quantity_observation):
+    assert quantity_observation.query("Observation.value.ofType(Quantity).value") == [5]
+    assert quantity_observation.query("Observation.value.ofType(string)") == []
+
+
+def test_fhirpath__raw_dict_base_name_resolves_typed_key(observation_data):
     observation_data |= {"valueQuantity": {"value": 5}}
-    obs = Observation.model_validate(observation_data)
-    assert obs.query("Observation.valueString") == []
+    environment = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+    result = parse_fhirpath("Observation.value.value").values(observation_data, environment)
+    assert result == [5]
 
 
-def test_fhirpath__base_name_reads_any_type(observation_data):
+def test_fhirpath__raw_dict_typed_name_raises_by_default(observation_data):
     observation_data |= {"valueQuantity": {"value": 5}}
-    obs = Observation.model_validate(observation_data)
-    assert obs.query("Observation.value.ofType(Quantity).value") == [5]
+    environment = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+    with pytest.raises(FHIRPathEvaluationError, match="valueQuantity"):
+        parse_fhirpath("Observation.valueQuantity").values(observation_data, environment)
+
+
+def test_fhirpath__raw_dict_without_release_keeps_plain_keys(observation_data):
+    observation_data |= {"valueQuantity": {"value": 5}}
+    assert parse_fhirpath("Observation.valueQuantity.value").values(observation_data) == [5]
+    assert parse_fhirpath("Observation.value").values(observation_data) == []
+
+
+def test_fhirpath__mapper_writes_typed_name_targets():
+    script = """
+    map "http://example.org/map" = "test"
+    uses "http://hl7.org/fhir/StructureDefinition/Patient" as source
+    uses "http://hl7.org/fhir/StructureDefinition/Observation" as target
+    group main(source src : Patient, target tgt : Observation) {
+      src.gender as g -> tgt.valueString = g "value";
+    }
+    """
+    target = Observation.model_construct(status="final", code=r4_complex.CodeableConcept(text="x"))
+    (result,) = FHIRStructureMapper(fhir_release="R4").map(
+        script, Patient(gender="female"), target
+    )
+    assert result.valueString == "female"
+
+
+def test_fhirpath__validators_accept_typed_names_in_invariants(quantity_observation):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert (
+            validate_model_constraint(
+                quantity_observation,
+                "valueQuantity.value = 5",
+                "uses a typed name",
+                "test-1",
+                "error",
+            )
+            is quantity_observation
+        )
 
 
 def test_fhirpath__choice_syntax_matches_only_the_choice_element():
