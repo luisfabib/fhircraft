@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -30,62 +31,42 @@ class CoverageEligibilityResponseInsuranceItemBenefit(BackboneElement):
     type: CodeableConcept = Field(
         description="Benefit classification",
     )
-    allowedUnsignedInt: Optional[fhir.unsignedInt] = Field(
+    allowed: Annotated[
+        Optional[
+            Union[
+                fhir.unsignedInt,
+                fhir.string,
+                Money,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Benefits allowed",
         default=None,
+        init=False,
     )
-    allowedString: Optional[fhir.string] = Field(
-        description="Benefits allowed",
-        default=None,
-    )
-    allowedMoney: Optional[Money] = Field(
-        description="Benefits allowed",
-        default=None,
-    )
-    usedUnsignedInt: Optional[fhir.unsignedInt] = Field(
+    if TYPE_CHECKING:
+        allowedUnsignedInt: Optional[fhir.unsignedInt] = None
+        allowedString: Optional[fhir.string] = None
+        allowedMoney: Optional[Money] = None
+    used: Annotated[
+        Optional[
+            Union[
+                fhir.unsignedInt,
+                fhir.string,
+                Money,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Benefits used",
         default=None,
+        init=False,
     )
-    usedString: Optional[fhir.string] = Field(
-        description="Benefits used",
-        default=None,
-    )
-    usedMoney: Optional[Money] = Field(
-        description="Benefits used",
-        default=None,
-    )
-
-    @property
-    def allowed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="allowed",
-        )
-
-    @property
-    def used(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="used",
-        )
-
-    @model_validator(mode="after")
-    def allowed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.UnsignedInt, fhir.String, Money],
-            field_name_base="allowed",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def used_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.UnsignedInt, fhir.String, Money],
-            field_name_base="used",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        usedUnsignedInt: Optional[fhir.unsignedInt] = None
+        usedString: Optional[fhir.string] = None
+        usedMoney: Optional[Money] = None
 
 
 class CoverageEligibilityResponseInsuranceItem(BackboneElement):
@@ -233,14 +214,22 @@ class CoverageEligibilityResponse(DomainResource):
     patient: Reference = Field(
         description="Intended recipient of products and services",
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Estimated date or dates of service",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Estimated date or dates of service",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
     created: fhir.dateTime = Field(
         description="Response creation date",
     )
@@ -278,18 +267,3 @@ class CoverageEligibilityResponse(DomainResource):
         default=None,
     )
 
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )

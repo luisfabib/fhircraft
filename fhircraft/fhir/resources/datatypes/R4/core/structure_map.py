@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -109,262 +110,28 @@ class StructureMapGroupRuleSource(BackboneElement):
         description="Rule only applies if source has this type",
         default=None,
     )
-    defaultValueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueBoolean: Optional[fhir.boolean] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueCanonical: Optional[fhir.canonical] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueCode: Optional[fhir.code] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDate: Optional[fhir.date_] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDateTime: Optional[fhir.dateTime] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDecimal: Optional[fhir.decimal] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueId: Optional[fhir.id_] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueInstant: Optional[fhir.instant] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueInteger: Optional[fhir.integer] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueMarkdown: Optional[fhir.markdown] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueOid: Optional[fhir.oid] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueString: Optional[fhir.string] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueTime: Optional[fhir.time_] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueUri: Optional[fhir.uri] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueUrl: Optional[fhir.url] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueUuid: Optional[fhir.uuid] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueAddress: Optional[Address] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueAge: Optional[Age] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueAnnotation: Optional[Annotation] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueAttachment: Optional[Attachment] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueCoding: Optional[Coding] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueContactPoint: Optional[ContactPoint] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueCount: Optional[Count] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDistance: Optional[Distance] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDuration: Optional[Duration] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueHumanName: Optional[HumanName] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueIdentifier: Optional[Identifier] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueMoney: Optional[Money] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValuePeriod: Optional[Period] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueQuantity: Optional[Quantity] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueRange: Optional[Range] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueRatio: Optional[Ratio] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueReference: Optional[Reference] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueSampledData: Optional[SampledData] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueSignature: Optional[Signature] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueTiming: Optional[Timing] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueContactDetail: Optional[ContactDetail] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueContributor: Optional[Contributor] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDataRequirement: Optional[DataRequirement] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueExpression: Optional[Expression] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueUsageContext: Optional[UsageContext] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueDosage: Optional[Dosage] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    defaultValueMeta: Optional[Meta] = Field(
-        description="Default value if no value exists",
-        default=None,
-    )
-    element: Optional[fhir.string] = Field(
-        description="Optional field for this source",
-        default=None,
-    )
-    listMode: Optional[fhir.code] = Field(
-        description="first | not_first | last | not_last | only_one",
-        default=None,
-    )
-    variable: Optional[fhir.id_] = Field(
-        description="Named context for field, if a field is specified",
-        default=None,
-    )
-    condition: Optional[fhir.string] = Field(
-        description="FHIRPath expression  - must be true or the rule does not apply",
-        default=None,
-    )
-    check: Optional[fhir.string] = Field(
-        description="FHIRPath expression  - must be true or the mapping engine throws an error instead of completing",
-        default=None,
-    )
-    logMessage: Optional[fhir.string] = Field(
-        description="Message to put in log if source exists (FHIRPath)",
-        default=None,
-    )
-
-    @property
-    def defaultValue(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="defaultValue",
-        )
-
-    @model_validator(mode="after")
-    def defaultValue_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Base64Binary,
-                fhir.Boolean,
-                fhir.Canonical,
-                fhir.Code,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Decimal,
-                fhir.Id,
-                fhir.Instant,
-                fhir.Integer,
-                fhir.Markdown,
-                fhir.Oid,
-                fhir.PositiveInt,
-                fhir.String,
-                fhir.Time,
-                fhir.UnsignedInt,
-                fhir.Uri,
-                fhir.Url,
-                fhir.Uuid,
+    defaultValue: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
                 Address,
                 Age,
                 Annotation,
@@ -396,10 +163,89 @@ class StructureMapGroupRuleSource(BackboneElement):
                 UsageContext,
                 Dosage,
                 Meta,
-            ],
-            field_name_base="defaultValue",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="Default value if no value exists",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        defaultValueBase64Binary: Optional[fhir.base64Binary] = None
+        defaultValueBoolean: Optional[fhir.boolean] = None
+        defaultValueCanonical: Optional[fhir.canonical] = None
+        defaultValueCode: Optional[fhir.code] = None
+        defaultValueDate: Optional[fhir.date_] = None
+        defaultValueDateTime: Optional[fhir.dateTime] = None
+        defaultValueDecimal: Optional[fhir.decimal] = None
+        defaultValueId: Optional[fhir.id_] = None
+        defaultValueInstant: Optional[fhir.instant] = None
+        defaultValueInteger: Optional[fhir.integer] = None
+        defaultValueMarkdown: Optional[fhir.markdown] = None
+        defaultValueOid: Optional[fhir.oid] = None
+        defaultValuePositiveInt: Optional[fhir.positiveInt] = None
+        defaultValueString: Optional[fhir.string] = None
+        defaultValueTime: Optional[fhir.time_] = None
+        defaultValueUnsignedInt: Optional[fhir.unsignedInt] = None
+        defaultValueUri: Optional[fhir.uri] = None
+        defaultValueUrl: Optional[fhir.url] = None
+        defaultValueUuid: Optional[fhir.uuid] = None
+        defaultValueAddress: Optional[Address] = None
+        defaultValueAge: Optional[Age] = None
+        defaultValueAnnotation: Optional[Annotation] = None
+        defaultValueAttachment: Optional[Attachment] = None
+        defaultValueCodeableConcept: Optional[CodeableConcept] = None
+        defaultValueCoding: Optional[Coding] = None
+        defaultValueContactPoint: Optional[ContactPoint] = None
+        defaultValueCount: Optional[Count] = None
+        defaultValueDistance: Optional[Distance] = None
+        defaultValueDuration: Optional[Duration] = None
+        defaultValueHumanName: Optional[HumanName] = None
+        defaultValueIdentifier: Optional[Identifier] = None
+        defaultValueMoney: Optional[Money] = None
+        defaultValuePeriod: Optional[Period] = None
+        defaultValueQuantity: Optional[Quantity] = None
+        defaultValueRange: Optional[Range] = None
+        defaultValueRatio: Optional[Ratio] = None
+        defaultValueReference: Optional[Reference] = None
+        defaultValueSampledData: Optional[SampledData] = None
+        defaultValueSignature: Optional[Signature] = None
+        defaultValueTiming: Optional[Timing] = None
+        defaultValueContactDetail: Optional[ContactDetail] = None
+        defaultValueContributor: Optional[Contributor] = None
+        defaultValueDataRequirement: Optional[DataRequirement] = None
+        defaultValueExpression: Optional[Expression] = None
+        defaultValueParameterDefinition: Optional[ParameterDefinition] = None
+        defaultValueRelatedArtifact: Optional[RelatedArtifact] = None
+        defaultValueTriggerDefinition: Optional[TriggerDefinition] = None
+        defaultValueUsageContext: Optional[UsageContext] = None
+        defaultValueDosage: Optional[Dosage] = None
+        defaultValueMeta: Optional[Meta] = None
+    element: Optional[fhir.string] = Field(
+        description="Optional field for this source",
+        default=None,
+    )
+    listMode: Optional[fhir.code] = Field(
+        description="first | not_first | last | not_last | only_one",
+        default=None,
+    )
+    variable: Optional[fhir.id_] = Field(
+        description="Named context for field, if a field is specified",
+        default=None,
+    )
+    condition: Optional[fhir.string] = Field(
+        description="FHIRPath expression  - must be true or the rule does not apply",
+        default=None,
+    )
+    check: Optional[fhir.string] = Field(
+        description="FHIRPath expression  - must be true or the mapping engine throws an error instead of completing",
+        default=None,
+    )
+    logMessage: Optional[fhir.string] = Field(
+        description="Message to put in log if source exists (FHIRPath)",
+        default=None,
+    )
 
 
 class StructureMapGroupRuleTargetParameter(BackboneElement):
@@ -407,48 +253,25 @@ class StructureMapGroupRuleTargetParameter(BackboneElement):
     Parameters to the transform.
     """
 
-    valueId: Optional[fhir.id_] = Field(
+    value: Annotated[
+        Union[
+            fhir.id_,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            fhir.decimal,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Parameter value - variable or literal",
-        default=None,
+        init=False,
     )
-    valueString: Optional[fhir.string] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Parameter value - variable or literal",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Id,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                fhir.Decimal,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueId: Optional[fhir.id_] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
 
 
 class StructureMapGroupRuleTarget(BackboneElement):

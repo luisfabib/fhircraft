@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -35,82 +36,48 @@ class GoalTarget(BackboneElement):
         description="The parameter whose value is being tracked",
         default=None,
     )
-    detailQuantity: Optional[Quantity] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailRange: Optional[Range] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailString: Optional[fhir.string] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailBoolean: Optional[fhir.boolean] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailInteger: Optional[fhir.integer] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    detailRatio: Optional[Ratio] = Field(
-        description="The target value to be achieved",
-        default=None,
-    )
-    dueDate: Optional[fhir.date_] = Field(
-        description="Reach goal on or before",
-        default=None,
-    )
-    dueDuration: Optional[Duration] = Field(
-        description="Reach goal on or before",
-        default=None,
-    )
-
-    @property
-    def detail(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="detail",
-        )
-
-    @property
-    def due(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="due",
-        )
-
-    @model_validator(mode="after")
-    def detail_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    detail: Annotated[
+        Optional[
+            Union[
                 Quantity,
                 Range,
                 CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
                 Ratio,
-            ],
-            field_name_base="detail",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def due_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Duration],
-            field_name_base="due",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="The target value to be achieved",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        detailQuantity: Optional[Quantity] = None
+        detailRange: Optional[Range] = None
+        detailCodeableConcept: Optional[CodeableConcept] = None
+        detailString: Optional[fhir.string] = None
+        detailBoolean: Optional[fhir.boolean] = None
+        detailInteger: Optional[fhir.integer] = None
+        detailRatio: Optional[Ratio] = None
+    due: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Duration,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="Reach goal on or before",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        dueDate: Optional[fhir.date_] = None
+        dueDuration: Optional[Duration] = None
 
 class Goal(DomainResource):
     """
@@ -150,14 +117,22 @@ class Goal(DomainResource):
     subject: Reference = Field(
         description="Who this goal is intended for",
     )
-    startDate: Optional[fhir.date_] = Field(
+    start: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When goal pursuit begins",
         default=None,
+        init=False,
     )
-    startCodeableConcept: Optional[CodeableConcept] = Field(
-        description="When goal pursuit begins",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        startDate: Optional[fhir.date_] = None
+        startCodeableConcept: Optional[CodeableConcept] = None
     target: Optional[ListType[GoalTarget]] = Field(
         description="Target outcome for the goal",
         default=None,
@@ -186,22 +161,6 @@ class Goal(DomainResource):
         description="What result was achieved regarding the goal?",
         default=None,
     )
-
-    @property
-    def start(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="start",
-        )
-
-    @model_validator(mode="after")
-    def start_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, CodeableConcept],
-            field_name_base="start",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_gol_1_constraint_validator(self):

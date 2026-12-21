@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -118,14 +118,22 @@ class MedicinalProductSpecialDesignation(BackboneElement):
         description="The intended use of the product, e.g. prevention, treatment",
         default=None,
     )
-    indicationCodeableConcept: Optional[CodeableConcept] = Field(
+    indication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Condition for which the medicinal use applies",
         default=None,
+        init=False,
     )
-    indicationReference: Optional[Reference] = Field(
-        description="Condition for which the medicinal use applies",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        indicationCodeableConcept: Optional[CodeableConcept] = None
+        indicationReference: Optional[Reference] = None
     status: Optional[CodeableConcept] = Field(
         description="For example granted, pending, expired or withdrawn",
         default=None,
@@ -138,22 +146,6 @@ class MedicinalProductSpecialDesignation(BackboneElement):
         description="Animal species for which this applies",
         default=None,
     )
-
-    @property
-    def indication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="indication",
-        )
-
-    @model_validator(mode="after")
-    def indication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="indication",
-            required=False,
-        )
 
 
 class MedicinalProduct(DomainResource):

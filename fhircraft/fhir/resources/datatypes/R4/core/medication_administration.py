@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -61,30 +62,22 @@ class MedicationAdministrationDosage(BackboneElement):
         description="Amount of medication per dose",
         default=None,
     )
-    rateRatio: Optional[Ratio] = Field(
+    rate: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Dose quantity per unit of time",
         default=None,
+        init=False,
     )
-    rateQuantity: Optional[Quantity] = Field(
-        description="Dose quantity per unit of time",
-        default=None,
-    )
-
-    @property
-    def rate(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="rate",
-        )
-
-    @model_validator(mode="after")
-    def rate_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, Quantity],
-            field_name_base="rate",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        rateRatio: Optional[Ratio] = None
+        rateQuantity: Optional[Quantity] = None
 
 class MedicationAdministration(DomainResource):
     """
@@ -130,14 +123,19 @@ class MedicationAdministration(DomainResource):
         description="Type of medication usage",
         default=None,
     )
-    medicationCodeableConcept: Optional[CodeableConcept] = Field(
+    medication: Annotated[
+        Union[
+            CodeableConcept,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What was administered",
-        default=None,
+        init=False,
     )
-    medicationReference: Optional[Reference] = Field(
-        description="What was administered",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        medicationCodeableConcept: Optional[CodeableConcept] = None
+        medicationReference: Optional[Reference] = None
     subject: Reference = Field(
         description="Who received medication",
     )
@@ -149,14 +147,19 @@ class MedicationAdministration(DomainResource):
         description="Additional information to support administration",
         default=None,
     )
-    effectiveDateTime: Optional[fhir.dateTime] = Field(
+    effective: Annotated[
+        Union[
+            fhir.dateTime,
+            Period,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Start and end time of administration",
-        default=None,
+        init=False,
     )
-    effectivePeriod: Optional[Period] = Field(
-        description="Start and end time of administration",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        effectiveDateTime: Optional[fhir.dateTime] = None
+        effectivePeriod: Optional[Period] = None
     performer: Optional[ListType[MedicationAdministrationPerformer]] = Field(
         description="Who performed the medication administration and what they did",
         default=None,
@@ -190,20 +193,6 @@ class MedicationAdministration(DomainResource):
         default=None,
     )
 
-    @property
-    def medication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="medication",
-        )
-
-    @property
-    def effective(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="effective",
-        )
-
     @model_validator(mode="after")
     def FHIR_mad_1_constraint_validator(self):
         return fhir_validators.validate_element_constraint(
@@ -215,20 +204,3 @@ class MedicationAdministration(DomainResource):
             severity="error",
         )
 
-    @model_validator(mode="after")
-    def medication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="medication",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def effective_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="effective",
-            required=True,
-        )

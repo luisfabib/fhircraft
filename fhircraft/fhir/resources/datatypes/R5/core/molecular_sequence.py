@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -35,18 +36,24 @@ class MolecularSequenceRelativeStartingSequence(BackboneElement):
         description="Chromosome Identifier",
         default=None,
     )
-    sequenceCodeableConcept: Optional[CodeableConcept] = Field(
+    sequence: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                fhir.string,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The reference sequence that represents the starting sequence",
         default=None,
+        init=False,
     )
-    sequenceString: Optional[fhir.string] = Field(
-        description="The reference sequence that represents the starting sequence",
-        default=None,
-    )
-    sequenceReference: Optional[Reference] = Field(
-        description="The reference sequence that represents the starting sequence",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        sequenceCodeableConcept: Optional[CodeableConcept] = None
+        sequenceString: Optional[fhir.string] = None
+        sequenceReference: Optional[Reference] = None
     windowStart: Optional[fhir.integer] = Field(
         description="Start position of the window on the starting sequence",
         default=None,
@@ -63,22 +70,6 @@ class MolecularSequenceRelativeStartingSequence(BackboneElement):
         description="watson | crick",
         default=None,
     )
-
-    @property
-    def sequence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="sequence",
-        )
-
-    @model_validator(mode="after")
-    def sequence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.String, Reference],
-            field_name_base="sequence",
-            required=False,
-        )
 
 class MolecularSequenceRelativeEdit(BackboneElement):
     """

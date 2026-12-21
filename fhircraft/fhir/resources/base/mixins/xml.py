@@ -11,6 +11,7 @@ from typing import Any, TYPE_CHECKING, Type, TypeVar
 
 from pydantic.main import IncEx
 
+from fhircraft.fhir.resources.base.choice import get_type_choices
 from fhircraft.utils import get_all_models_from_field, is_list_field
 
 if TYPE_CHECKING:
@@ -186,8 +187,18 @@ class FHIRXMLMixin:
 
         deserialized_data: dict[str, Any] = {}
         element_name = element.tag.split("}", 1)[-1]  # Strip namespace
+        choices = get_type_choices(cls)
 
         for field, field_info in cls.model_fields.items():  # type: ignore[attr-defined]
+            spec = choices.get(field)
+            if spec is not None:
+                # Type-choice elements appear under their typed name (<valueString>).
+                for type_name, member in spec._classes.items():
+                    tag = spec.name_for(type_name)
+                    child = element.find(f"{{{XML_NAMESPACE}}}{tag}")
+                    if child is not None and member is not None:
+                        deserialized_data.update(member._parse_xml_to_dict(child))
+                continue
             # Some fields are encoded as XML attributes rather than child elements.
             if field == "url" and (url := element.attrib.get("url")):
                 deserialized_data["url"] = url

@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -161,58 +162,32 @@ class ValueSetExpansionParameter(BackboneElement):
     name: fhir.string = Field(
         description="Name as assigned by the client or server",
     )
-    valueString: Optional[fhir.string] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                fhir.boolean,
+                fhir.integer,
+                fhir.decimal,
+                fhir.uri,
+                fhir.code,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of the named parameter",
         default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Value of the named parameter",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                fhir.Decimal,
-                fhir.Uri,
-                fhir.Code,
-                fhir.DateTime,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueUri: Optional[fhir.uri] = None
+        valueCode: Optional[fhir.code] = None
+        valueDateTime: Optional[fhir.dateTime] = None
 
 
 class ValueSetExpansionContainsDesignation(BackboneElement):

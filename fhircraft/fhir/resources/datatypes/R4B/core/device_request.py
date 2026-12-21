@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -34,38 +34,26 @@ class DeviceRequestParameter(BackboneElement):
         description="Device detail",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+                fhir.boolean,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of detail",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Value of detail",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value of detail",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of detail",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range, fhir.Boolean],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueBoolean: Optional[fhir.boolean] = None
 
 
 class DeviceRequest(DomainResource):
@@ -124,14 +112,19 @@ class DeviceRequest(DomainResource):
         description="routine | urgent | asap | stat",
         default=None,
     )
-    codeReference: Optional[Reference] = Field(
+    code: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Device requested",
-        default=None,
+        init=False,
     )
-    codeCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Device requested",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        codeReference: Optional[Reference] = None
+        codeCodeableConcept: Optional[CodeableConcept] = None
     parameter: Optional[ListType[DeviceRequestParameter]] = Field(
         description="Device details",
         default=None,
@@ -143,18 +136,24 @@ class DeviceRequest(DomainResource):
         description="Encounter motivating request",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Desired time or schedule for use",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="Desired time or schedule for use",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="Desired time or schedule for use",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
     authoredOn: Optional[fhir.dateTime] = Field(
         description="When recorded",
         default=None,
@@ -196,34 +195,3 @@ class DeviceRequest(DomainResource):
         default=None,
     )
 
-    @property
-    def code(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="code",
-        )
-
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def code_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="code",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )

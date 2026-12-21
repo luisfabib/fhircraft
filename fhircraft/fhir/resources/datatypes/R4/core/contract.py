@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -98,83 +98,39 @@ class ContractTermOfferAnswer(BackboneElement):
     Response to offer text.
     """
 
-    valueBoolean: Optional[fhir.boolean] = Field(
+    value: Annotated[
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The actual answer response",
-        default=None,
+        init=False,
     )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Decimal,
-                fhir.Integer,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Time,
-                fhir.String,
-                fhir.Uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueTime: Optional[fhir.time_] = None
+        valueString: Optional[fhir.string] = None
+        valueUri: Optional[fhir.uri] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCoding: Optional[Coding] = None
+        valueQuantity: Optional[Quantity] = None
+        valueReference: Optional[Reference] = None
 
 
 class ContractTermOffer(BackboneElement):
@@ -248,83 +204,39 @@ class ContractTermAssetAnswer(BackboneElement):
     Response to assets.
     """
 
-    valueBoolean: Optional[fhir.boolean] = Field(
+    value: Annotated[
+        Union[
+            fhir.boolean,
+            fhir.decimal,
+            fhir.integer,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.time_,
+            fhir.string,
+            fhir.uri,
+            Attachment,
+            Coding,
+            Quantity,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The actual answer response",
-        default=None,
+        init=False,
     )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="The actual answer response",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Boolean,
-                fhir.Decimal,
-                fhir.Integer,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Time,
-                fhir.String,
-                fhir.Uri,
-                Attachment,
-                Coding,
-                Quantity,
-                Reference,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueBoolean: Optional[fhir.boolean] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueTime: Optional[fhir.time_] = None
+        valueString: Optional[fhir.string] = None
+        valueUri: Optional[fhir.uri] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCoding: Optional[Coding] = None
+        valueQuantity: Optional[Quantity] = None
+        valueReference: Optional[Reference] = None
 
 
 class ContractTermAssetValuedItem(BackboneElement):
@@ -332,14 +244,22 @@ class ContractTermAssetValuedItem(BackboneElement):
     Contract Valued Item List.
     """
 
-    entityCodeableConcept: Optional[CodeableConcept] = Field(
+    entity: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Contract Valued Item Type",
         default=None,
+        init=False,
     )
-    entityReference: Optional[Reference] = Field(
-        description="Contract Valued Item Type",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        entityCodeableConcept: Optional[CodeableConcept] = None
+        entityReference: Optional[Reference] = None
     identifier: Optional[Identifier] = Field(
         description="Contract Valued Item Number",
         default=None,
@@ -392,22 +312,6 @@ class ContractTermAssetValuedItem(BackboneElement):
         description="Security Labels that define affected terms",
         default=None,
     )
-
-    @property
-    def entity(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="entity",
-        )
-
-    @model_validator(mode="after")
-    def entity_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="entity",
-            required=False,
-        )
 
 
 class ContractTermAsset(BackboneElement):
@@ -526,18 +430,24 @@ class ContractTermAction(BackboneElement):
         description="Pointer to specific item",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When action happens",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When action happens",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When action happens",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
     requester: Optional[ListType[Reference]] = Field(
         description="Who asked for action",
         default=None,
@@ -587,22 +497,6 @@ class ContractTermAction(BackboneElement):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )
-
 
 class ContractTerm(BackboneElement):
     """
@@ -621,14 +515,22 @@ class ContractTerm(BackboneElement):
         description="Contract Term Effective time",
         default=None,
     )
-    topicCodeableConcept: Optional[CodeableConcept] = Field(
+    topic: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Term Concern",
         default=None,
+        init=False,
     )
-    topicReference: Optional[Reference] = Field(
-        description="Term Concern",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        topicCodeableConcept: Optional[CodeableConcept] = None
+        topicReference: Optional[Reference] = None
     type: Optional[CodeableConcept] = Field(
         description="Contract Term Type or Form",
         default=None,
@@ -661,22 +563,6 @@ class ContractTerm(BackboneElement):
         default=None,
     )
 
-    @property
-    def topic(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="topic",
-        )
-
-    @model_validator(mode="after")
-    def topic_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="topic",
-            required=False,
-        )
-
 
 class ContractSigner(BackboneElement):
     """
@@ -700,30 +586,19 @@ class ContractFriendly(BackboneElement):
     The "patient friendly language" versionof the Contract in whole or in parts. "Patient friendly language" means the representation of the Contract and Contract Provisions in a manner that is readily accessible and understandable by a layperson in accordance with best practices for communication styles that ensure that those agreeing to or signing the Contract understand the roles, actions, obligations, responsibilities, and implication of the agreement.
     """
 
-    contentAttachment: Optional[Attachment] = Field(
+    content: Annotated[
+        Union[
+            Attachment,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Easily comprehended representation of this Contract",
-        default=None,
+        init=False,
     )
-    contentReference: Optional[Reference] = Field(
-        description="Easily comprehended representation of this Contract",
-        default=None,
-    )
-
-    @property
-    def content(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="content",
-        )
-
-    @model_validator(mode="after")
-    def content_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Attachment, Reference],
-            field_name_base="content",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        contentAttachment: Optional[Attachment] = None
+        contentReference: Optional[Reference] = None
 
 
 class ContractLegal(BackboneElement):
@@ -731,30 +606,19 @@ class ContractLegal(BackboneElement):
     List of Legal expressions or representations of this Contract.
     """
 
-    contentAttachment: Optional[Attachment] = Field(
+    content: Annotated[
+        Union[
+            Attachment,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Contract Legal Text",
-        default=None,
+        init=False,
     )
-    contentReference: Optional[Reference] = Field(
-        description="Contract Legal Text",
-        default=None,
-    )
-
-    @property
-    def content(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="content",
-        )
-
-    @model_validator(mode="after")
-    def content_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Attachment, Reference],
-            field_name_base="content",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        contentAttachment: Optional[Attachment] = None
+        contentReference: Optional[Reference] = None
 
 
 class ContractRule(BackboneElement):
@@ -762,30 +626,19 @@ class ContractRule(BackboneElement):
     List of Computable Policy Rule Language Representations of this Contract.
     """
 
-    contentAttachment: Optional[Attachment] = Field(
+    content: Annotated[
+        Union[
+            Attachment,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Computable Contract Rules",
-        default=None,
+        init=False,
     )
-    contentReference: Optional[Reference] = Field(
-        description="Computable Contract Rules",
-        default=None,
-    )
-
-    @property
-    def content(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="content",
-        )
-
-    @model_validator(mode="after")
-    def content_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Attachment, Reference],
-            field_name_base="content",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        contentAttachment: Optional[Attachment] = None
+        contentReference: Optional[Reference] = None
 
 
 class Contract(DomainResource):
@@ -893,14 +746,22 @@ class Contract(DomainResource):
         description="Range of Legal Concerns",
         default=None,
     )
-    topicCodeableConcept: Optional[CodeableConcept] = Field(
+    topic: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Focus of contract interest",
         default=None,
+        init=False,
     )
-    topicReference: Optional[Reference] = Field(
-        description="Focus of contract interest",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        topicCodeableConcept: Optional[CodeableConcept] = None
+        topicReference: Optional[Reference] = None
     type: Optional[CodeableConcept] = Field(
         description="Legal instrument category",
         default=None,
@@ -941,43 +802,20 @@ class Contract(DomainResource):
         description="Computable Contract Language",
         default=None,
     )
-    legallyBindingAttachment: Optional[Attachment] = Field(
+    legallyBinding: Annotated[
+        Optional[
+            Union[
+                Attachment,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Binding Contract",
         default=None,
+        init=False,
     )
-    legallyBindingReference: Optional[Reference] = Field(
-        description="Binding Contract",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        legallyBindingAttachment: Optional[Attachment] = None
+        legallyBindingReference: Optional[Reference] = None
 
-    @property
-    def topic(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="topic",
-        )
-
-    @property
-    def legallyBinding(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="legallyBinding",
-        )
-
-    @model_validator(mode="after")
-    def topic_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="topic",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def legallyBinding_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Attachment, Reference],
-            field_name_base="legallyBinding",
-            required=False,
-        )

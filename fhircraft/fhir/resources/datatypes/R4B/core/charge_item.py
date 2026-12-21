@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -89,18 +89,24 @@ class ChargeItem(DomainResource):
         description="Encounter / Episode associated with event",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the charged service was applied",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When the charged service was applied",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When the charged service was applied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
     performer: Optional[ListType[ChargeItemPerformer]] = Field(
         description="Who performed charged service",
         default=None,
@@ -153,14 +159,22 @@ class ChargeItem(DomainResource):
         description="Which rendered service is being charged?",
         default=None,
     )
-    productReference: Optional[Reference] = Field(
+    product: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Product charged",
         default=None,
+        init=False,
     )
-    productCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Product charged",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        productReference: Optional[Reference] = None
+        productCodeableConcept: Optional[CodeableConcept] = None
     account: Optional[ListType[Reference]] = Field(
         description="Account to place this charge",
         default=None,
@@ -174,34 +188,3 @@ class ChargeItem(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @property
-    def product(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="product",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def product_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="product",
-            required=False,
-        )

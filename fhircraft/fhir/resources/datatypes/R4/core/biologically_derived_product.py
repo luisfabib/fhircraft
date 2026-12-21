@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -33,30 +33,22 @@ class BiologicallyDerivedProductCollection(BackboneElement):
         description="Who is product from",
         default=None,
     )
-    collectedDateTime: Optional[fhir.dateTime] = Field(
+    collected: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time of product collection",
         default=None,
+        init=False,
     )
-    collectedPeriod: Optional[Period] = Field(
-        description="time of product collection",
-        default=None,
-    )
-
-    @property
-    def collected(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="collected",
-        )
-
-    @model_validator(mode="after")
-    def collected_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="collected",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        collectedDateTime: Optional[fhir.dateTime] = None
+        collectedPeriod: Optional[Period] = None
 
 class BiologicallyDerivedProductProcessing(BackboneElement):
     """
@@ -75,30 +67,22 @@ class BiologicallyDerivedProductProcessing(BackboneElement):
         description="Substance added during processing",
         default=None,
     )
-    timeDateTime: Optional[fhir.dateTime] = Field(
+    time: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time of processing",
         default=None,
+        init=False,
     )
-    timePeriod: Optional[Period] = Field(
-        description="time of processing",
-        default=None,
-    )
-
-    @property
-    def time(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="time",
-        )
-
-    @model_validator(mode="after")
-    def time_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="time",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        timeDateTime: Optional[fhir.dateTime] = None
+        timePeriod: Optional[Period] = None
 
 class BiologicallyDerivedProductManipulation(BackboneElement):
     """
@@ -109,30 +93,22 @@ class BiologicallyDerivedProductManipulation(BackboneElement):
         description="Description of manipulation",
         default=None,
     )
-    timeDateTime: Optional[fhir.dateTime] = Field(
+    time: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time of manipulation",
         default=None,
+        init=False,
     )
-    timePeriod: Optional[Period] = Field(
-        description="time of manipulation",
-        default=None,
-    )
-
-    @property
-    def time(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="time",
-        )
-
-    @model_validator(mode="after")
-    def time_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="time",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        timeDateTime: Optional[fhir.dateTime] = None
+        timePeriod: Optional[Period] = None
 
 class BiologicallyDerivedProductStorage(BackboneElement):
     """

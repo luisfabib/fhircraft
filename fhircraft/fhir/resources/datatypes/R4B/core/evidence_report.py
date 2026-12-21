@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -35,26 +36,25 @@ class EvidenceReportSubjectCharacteristic(BackboneElement):
     code: CodeableConcept = Field(
         description="Characteristic code",
     )
-    valueReference: Optional[Reference] = Field(
+    value: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Characteristic value",
-        default=None,
+        init=False,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Characteristic value",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Characteristic value",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Characteristic value",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Characteristic value",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueReference: Optional[Reference] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
     exclude: Optional[fhir.boolean] = Field(
         description="Is used to express not the characteristic",
         default=None,
@@ -63,22 +63,6 @@ class EvidenceReportSubjectCharacteristic(BackboneElement):
         description="Timeframe for the characteristic",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept, fhir.Boolean, Quantity, Range],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class EvidenceReportSubject(BackboneElement):
@@ -104,30 +88,19 @@ class EvidenceReportRelatesTo(BackboneElement):
     code: fhir.code = Field(
         description="replaces | amends | appends | transforms | replacedWith | amendedWith | appendedWith | transformedWith",
     )
-    targetIdentifier: Optional[Identifier] = Field(
+    target: Annotated[
+        Union[
+            Identifier,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Target of the relationship",
-        default=None,
+        init=False,
     )
-    targetReference: Optional[Reference] = Field(
-        description="Target of the relationship",
-        default=None,
-    )
-
-    @property
-    def target(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="target",
-        )
-
-    @model_validator(mode="after")
-    def target_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Identifier, Reference],
-            field_name_base="target",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        targetIdentifier: Optional[Identifier] = None
+        targetReference: Optional[Reference] = None
 
 
 class EvidenceReportSection(BackboneElement):
@@ -225,14 +198,22 @@ class EvidenceReport(DomainResource):
         description="Identifiers for articles that may relate to more than one evidence report",
         default=None,
     )
-    citeAsReference: Optional[Reference] = Field(
+    citeAs: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.markdown,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Citation for this report",
         default=None,
+        init=False,
     )
-    citeAsMarkdown: Optional[fhir.markdown] = Field(
-        description="Citation for this report",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        citeAsReference: Optional[Reference] = None
+        citeAsMarkdown: Optional[fhir.markdown] = None
     type: Optional[CodeableConcept] = Field(
         description="Kind of report",
         default=None,
@@ -280,22 +261,6 @@ class EvidenceReport(DomainResource):
         description="Composition is broken into sections",
         default=None,
     )
-
-    @property
-    def citeAs(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="citeAs",
-        )
-
-    @model_validator(mode="after")
-    def citeAs_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Markdown],
-            field_name_base="citeAs",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

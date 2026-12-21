@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -33,38 +33,26 @@ class SupplyRequestParameter(BackboneElement):
         description="Item detail",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+                fhir.boolean,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of detail",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Value of detail",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value of detail",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of detail",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range, fhir.Boolean],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueBoolean: Optional[fhir.boolean] = None
 
 
 class SupplyRequest(DomainResource):
@@ -104,14 +92,19 @@ class SupplyRequest(DomainResource):
         description="routine | urgent | asap | stat",
         default=None,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
+    item: Annotated[
+        Union[
+            CodeableConcept,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Medication, Substance, or Device requested to be supplied",
-        default=None,
+        init=False,
     )
-    itemReference: Optional[Reference] = Field(
-        description="Medication, Substance, or Device requested to be supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        itemCodeableConcept: Optional[CodeableConcept] = None
+        itemReference: Optional[Reference] = None
     quantity: Quantity = Field(
         description="The requested amount of the item indicated",
     )
@@ -119,18 +112,24 @@ class SupplyRequest(DomainResource):
         description="Ordered item details",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the request should be fulfilled",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When the request should be fulfilled",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When the request should be fulfilled",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
     authoredOn: Optional[fhir.dateTime] = Field(
         description="When the request was made",
         default=None,
@@ -160,34 +159,3 @@ class SupplyRequest(DomainResource):
         default=None,
     )
 
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="item",
-            required=True,
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )

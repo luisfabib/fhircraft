@@ -1,4 +1,5 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 from pydantic import Field, model_validator
 
@@ -26,22 +27,26 @@ class TriggerDefinition(Element):
         description="Name or URI that identifies the event",
         default=None,
     )
-    timingTiming: Optional[Timing] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                Timing,
+                Reference,
+                fhir.date_,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Timing of the event",
         default=None,
+        init=False,
     )
-    timingReference: Optional[Reference] = Field(
-        description="Timing of the event",
-        default=None,
-    )
-    timingDate: Optional[fhir.date_] = Field(
-        description="Timing of the event",
-        default=None,
-    )
-    timingDateTime: Optional[fhir.dateTime] = Field(
-        description="Timing of the event",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingTiming: Optional[Timing] = None
+        timingReference: Optional[Reference] = None
+        timingDate: Optional[fhir.date_] = None
+        timingDateTime: Optional[fhir.dateTime] = None
     data: Optional[List[DataRequirement]] = Field(
         description="Triggering data of the event (multiple = \u0027and\u0027)",
         default=None,
@@ -81,17 +86,3 @@ class TriggerDefinition(Element):
             severity="error",
         )
 
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Timing", "Reference", fhir.Date, fhir.DateTime],
-            field_name_base="timing",
-        )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )

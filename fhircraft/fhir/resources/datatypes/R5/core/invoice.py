@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -46,58 +46,39 @@ class InvoiceLineItem(BackboneElement):
         description="Sequence number of line item",
         default=None,
     )
-    servicedDate: Optional[fhir.date_] = Field(
+    serviced: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Service data or period",
         default=None,
+        init=False,
     )
-    servicedPeriod: Optional[Period] = Field(
-        description="Service data or period",
-        default=None,
-    )
-    chargeItemReference: Optional[Reference] = Field(
+    if TYPE_CHECKING:
+        servicedDate: Optional[fhir.date_] = None
+        servicedPeriod: Optional[Period] = None
+    chargeItem: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Reference to ChargeItem containing details of this line item or an inline billing code",
-        default=None,
+        init=False,
     )
-    chargeItemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Reference to ChargeItem containing details of this line item or an inline billing code",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        chargeItemReference: Optional[Reference] = None
+        chargeItemCodeableConcept: Optional[CodeableConcept] = None
     priceComponent: Optional[ListType[MonetaryComponent]] = Field(
         description="Components of total line item price",
         default=None,
     )
-
-    @property
-    def serviced(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="serviced",
-        )
-
-    @property
-    def chargeItem(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="chargeItem",
-        )
-
-    @model_validator(mode="after")
-    def serviced_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="serviced",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def chargeItem_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="chargeItem",
-            required=True,
-        )
 
 class Invoice(DomainResource):
     """
@@ -139,14 +120,22 @@ class Invoice(DomainResource):
         description="When posted",
         default=None,
     )
-    periodDate: Optional[fhir.date_] = Field(
+    period: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Billing date or period",
         default=None,
+        init=False,
     )
-    periodPeriod: Optional[Period] = Field(
-        description="Billing date or period",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        periodDate: Optional[fhir.date_] = None
+        periodPeriod: Optional[Period] = None
     participant: Optional[ListType[InvoiceParticipant]] = Field(
         description="Participant in creation of this Invoice",
         default=None,
@@ -184,18 +173,3 @@ class Invoice(DomainResource):
         default=None,
     )
 
-    @property
-    def period(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="period",
-        )
-
-    @model_validator(mode="after")
-    def period_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Date, Period],
-            field_name_base="period",
-            required=False,
-        )

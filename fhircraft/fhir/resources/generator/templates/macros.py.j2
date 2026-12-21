@@ -7,6 +7,12 @@
     {{ k }}={%if v is string %}{{ v | indent(4, false) }}{% else %}{{ v }}{% endif %},
     {% endfor %}
 )
+{% if field.type_choice_stubs %}
+if TYPE_CHECKING:
+    {% for stub_name, stub_annotation in field.type_choice_stubs %}
+    {{ stub_name }}: {{ stub_annotation }} = None
+    {% endfor %}
+{% endif %}
 {%- endmacro %}
 
 

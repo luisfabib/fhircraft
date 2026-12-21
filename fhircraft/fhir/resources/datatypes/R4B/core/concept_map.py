@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -249,58 +250,42 @@ class ConceptMap(DomainResource):
         description="Use and/or publishing restrictions",
         default=None,
     )
-    sourceUri: Optional[fhir.uri] = Field(
+    source: Annotated[
+        Optional[
+            Union[
+                fhir.uri,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The source value set that contains the concepts that are being mapped",
         default=None,
+        init=False,
     )
-    sourceCanonical: Optional[fhir.canonical] = Field(
-        description="The source value set that contains the concepts that are being mapped",
-        default=None,
-    )
-    targetUri: Optional[fhir.uri] = Field(
+    if TYPE_CHECKING:
+        sourceUri: Optional[fhir.uri] = None
+        sourceCanonical: Optional[fhir.canonical] = None
+    target: Annotated[
+        Optional[
+            Union[
+                fhir.uri,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The target value set which provides context for the mappings",
         default=None,
+        init=False,
     )
-    targetCanonical: Optional[fhir.canonical] = Field(
-        description="The target value set which provides context for the mappings",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        targetUri: Optional[fhir.uri] = None
+        targetCanonical: Optional[fhir.canonical] = None
     group: Optional[ListType[ConceptMapGroup]] = Field(
         description="Same source and target systems",
         default=None,
     )
-
-    @property
-    def source(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="source",
-        )
-
-    @property
-    def target(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="target",
-        )
-
-    @model_validator(mode="after")
-    def source_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, fhir.Canonical],
-            field_name_base="source",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def target_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, fhir.Canonical],
-            field_name_base="target",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cmd_0_constraint_validator(self):

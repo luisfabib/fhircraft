@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
 from fhircraft.fhir.resources.datatypes.R5.complex import (
     DataType,
@@ -23,22 +23,26 @@ class VirtualServiceDetail(DataType):
         description="Channel Type",
         default=None,
     )
-    addressUrl: Optional[fhir.url] = Field(
+    address: Annotated[
+        Optional[
+            Union[
+                fhir.url,
+                fhir.string,
+                ContactPoint,
+                "ExtendedContactDetail",
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Contact address/number",
         default=None,
+        init=False,
     )
-    addressString: Optional[fhir.string] = Field(
-        description="Contact address/number",
-        default=None,
-    )
-    addressContactPoint: Optional[ContactPoint] = Field(
-        description="Contact address/number",
-        default=None,
-    )
-    addressExtendedContactDetail: Optional["ExtendedContactDetail"] = Field(
-        description="Contact address/number",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        addressUrl: Optional[fhir.url] = None
+        addressString: Optional[fhir.string] = None
+        addressContactPoint: Optional[ContactPoint] = None
+        addressExtendedContactDetail: Optional["ExtendedContactDetail"] = None
     additionalInfo: Optional[List[fhir.url]] = Field(
         description="Address to see alternative connection details",
         default=None,
@@ -52,17 +56,3 @@ class VirtualServiceDetail(DataType):
         default=None,
     )
 
-    @model_validator(mode="after")
-    def address_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Url, fhir.String, ContactPoint, "ExtendedContactDetail"],
-            field_name_base="address",
-        )
-
-    @property
-    def address(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="address",
-        )

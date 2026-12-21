@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -47,30 +48,19 @@ class CompositionRelatesTo(BackboneElement):
     code: fhir.code = Field(
         description="replaces | transforms | signs | appends",
     )
-    targetIdentifier: Optional[Identifier] = Field(
+    target: Annotated[
+        Union[
+            Identifier,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Target of the relationship",
-        default=None,
+        init=False,
     )
-    targetReference: Optional[Reference] = Field(
-        description="Target of the relationship",
-        default=None,
-    )
-
-    @property
-    def target(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="target",
-        )
-
-    @model_validator(mode="after")
-    def target_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Identifier, Reference],
-            field_name_base="target",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        targetIdentifier: Optional[Identifier] = None
+        targetReference: Optional[Reference] = None
 
 
 class CompositionEvent(BackboneElement):

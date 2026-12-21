@@ -2,25 +2,29 @@
 Builders for handling polymorphic type-choice elements, which can have multiple types defined in FHIR (e.g., value[x]).
 """
 
-from functools import partial
+from typing import Annotated, Union
+
+from pydantic_core import PydanticUndefined
+
+from fhircraft.fhir.resources.base.choice import TypeChoice
 from fhircraft.fhir.resources.factory.builders.base import (
     Build,
     Builder,
-    ValidatorInformation,
 )
-from fhircraft.fhir.resources.factory.builders.simple import SimpleFieldBuilder
-from fhircraft.fhir.resources.factory.context import BuildContext
 from fhircraft.fhir.resources.factory.element_node import ElementNode
 from fhircraft.exceptions import FactoryTypeResolutionError
 from fhircraft.fhir.resources.factory.index import DefinitionIndex
-from fhircraft.fhir.resources.validators import (
-    validate_type_choice_element,
-    get_type_choice_value_by_base,
-)
 from fhircraft.utils import capitalize
 
 
 class TypeChoiceFieldBuilder(Builder):
+    """
+    Builds a single field for a FHIR type-choice element (`value[x]`).
+
+    The field is named after the element's base name and annotated with the union
+    of the allowed types, marked with `TypeChoice`. The typed names
+    (`valueString`, ...) are handled at runtime by `FHIRBaseModel`.
+    """
 
     def can_handle(self, node: ElementNode, index: DefinitionIndex) -> bool:
         return node.is_polymorphic_type
@@ -37,16 +41,14 @@ class TypeChoiceFieldBuilder(Builder):
                 f"Element '{node.path}' is a type choice but has none of its types could be resolved"
             )
 
+        # Constraints on the children of the [x] element apply to every type:
+        # build one sub-model per type that carries them.
         sub_models: dict[str, type] = {}
         children = index.get_children(node.id)
         if isinstance(children, list) and children:
             subtree = index.get_subtree(node.id)
             for type_info in field_type_infos:
-                type_name = (
-                    type_info.type
-                    if isinstance(type_info.type, str)
-                    else type_info.type.__name__
-                )
+                type_name = self._type_name(type_info)
                 sub_model_name = (
                     f"{self.context.resource_name}{capitalize(base_name)}{type_name}"
                 )
@@ -59,49 +61,35 @@ class TypeChoiceFieldBuilder(Builder):
                     sub_model_name, base=(type_info.type,)
                 )
 
-        for field_type_info in field_type_infos:
-            type_name = (
-                field_type_info.type
-                if isinstance(field_type_info.type, str)
-                else field_type_info.type.__name__
+        members = tuple(
+            sub_models.get(
+                self._type_name(type_info), type_info.alias or type_info.type
             )
-            # Use the sub-model as the actual field type when children are present;
-            # the field name always uses the original (base) type name so that the
-            # type-choice validator keeps working.
-            field_type = sub_models.get(
-                type_name, field_type_info.alias or field_type_info.type
-            )
+            for type_info in field_type_infos
+        )
+        union = Union[members] if len(members) > 1 else members[0]
 
-            typed_name = f"{base_name}{type_name}"
-            safe_name, validation_alias = self.handle_python_keyword(typed_name)
-
-            build.fields.append(
-                self.build_field_information(
-                    safe_name,
-                    node,
-                    field_type,
-                    validation_alias=validation_alias,
-                )
-            )
-
-            build.validators = self.build_field_validators(node, safe_name)
-
-        # Type-choice validator & property go on the first FieldBuild
-        if build:
-            build.validators.append(
-                ValidatorInformation(
-                    name=f"{base_name}_type_choice_validator",
-                    kind="model",
-                    function=validate_type_choice_element,
-                    arguments={
-                        "field_types": [info.type for info in field_type_infos],
-                        "field_name_base": base_name,
-                        "required": node.is_required,
-                    },
-                )
-            )
-            build.properties[base_name] = partial(
-                get_type_choice_value_by_base, base=base_name
-            )
-
+        # Keyword base names (class[x]) only rename the field: the typed names
+        # (classCodeableConcept, ...) are derived from the FHIR base name.
+        safe_name, _ = self.handle_python_keyword(base_name)
+        # Like any other field, a required element (min=1) is a required field
+        # without a default, and an optional one is Optional with default None.
+        # Fixed and pattern values are checked by the validators below, never
+        # used as a default, since a default would bypass the typed names.
+        field = self.build_field_information(safe_name, node, union)
+        field.default = PydanticUndefined if node.is_required else None
+        # The marker must wrap the whole (Optional) annotation: Pydantic only
+        # reads top-level Annotated metadata.
+        field.annotation = Annotated[field.annotation, TypeChoice()]
+        field.init = False
+        build.fields.append(field)
+        build.validators.extend(self.build_field_validators(node, safe_name))
         return build
+
+    @staticmethod
+    def _type_name(type_info) -> str:
+        return (
+            type_info.type
+            if isinstance(type_info.type, str)
+            else type_info.type.__name__
+        )

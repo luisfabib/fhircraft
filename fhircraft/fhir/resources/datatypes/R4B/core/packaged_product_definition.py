@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -49,34 +49,26 @@ class PackagedProductDefinitionPackageShelfLifeStorage(BackboneElement):
         description="This describes the shelf life, taking into account various scenarios such as shelf life of the packaged Medicinal Product itself, shelf life after transformation where necessary and shelf life after the first opening of a bottle, etc. The shelf life type shall be specified using an appropriate controlled vocabulary The controlled term and the controlled term identifier shall be specified",
         default=None,
     )
-    periodDuration: Optional[Duration] = Field(
+    period: Annotated[
+        Optional[
+            Union[
+                Duration,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The shelf life time period can be specified using a numerical value for the period of time and its unit of time measurement The unit of measurement shall be specified in accordance with ISO 11240 and the resulting terminology The symbol and the symbol identifier shall be used",
         default=None,
+        init=False,
     )
-    periodString: Optional[fhir.string] = Field(
-        description="The shelf life time period can be specified using a numerical value for the period of time and its unit of time measurement The unit of measurement shall be specified in accordance with ISO 11240 and the resulting terminology The symbol and the symbol identifier shall be used",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        periodDuration: Optional[Duration] = None
+        periodString: Optional[fhir.string] = None
     specialPrecautionsForStorage: Optional[ListType[CodeableConcept]] = Field(
         description="Special precautions for storage, if any, can be specified using an appropriate controlled vocabulary. The controlled term and the controlled term identifier shall be specified",
         default=None,
     )
-
-    @property
-    def period(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="period",
-        )
-
-    @model_validator(mode="after")
-    def period_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Duration, fhir.String],
-            field_name_base="period",
-            required=False,
-        )
 
 
 class PackagedProductDefinitionPackageProperty(BackboneElement):
@@ -87,48 +79,28 @@ class PackagedProductDefinitionPackageProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="A code expressing the type of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
                 Quantity,
-                fhir.Date,
-                fhir.Boolean,
+                fhir.date_,
+                fhir.boolean,
                 Attachment,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="A value for the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class PackagedProductDefinitionPackageContainedItem(BackboneElement):

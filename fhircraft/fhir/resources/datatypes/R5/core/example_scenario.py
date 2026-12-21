@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -94,14 +95,22 @@ class ExampleScenarioInstance(BackboneElement):
         description="E.g. 4.0.1",
         default=None,
     )
-    structureProfileCanonical: Optional[fhir.canonical] = Field(
+    structureProfile: Annotated[
+        Optional[
+            Union[
+                fhir.canonical,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Rules instance adheres to",
         default=None,
+        init=False,
     )
-    structureProfileUri: Optional[fhir.uri] = Field(
-        description="Rules instance adheres to",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        structureProfileCanonical: Optional[fhir.canonical] = None
+        structureProfileUri: Optional[fhir.uri] = None
     title: fhir.string = Field(
         description="Label for instance",
     )
@@ -123,22 +132,6 @@ class ExampleScenarioInstance(BackboneElement):
             default=None,
         )
     )
-
-    @property
-    def structureProfile(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="structureProfile",
-        )
-
-    @model_validator(mode="after")
-    def structureProfile_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Canonical, fhir.Uri],
-            field_name_base="structureProfile",
-            required=False,
-        )
 
 
 class ExampleScenarioProcessStepOperationRequest(BackboneElement):
@@ -294,14 +287,22 @@ class ExampleScenario(DomainResource):
         description="Business version of the example scenario",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="To be removed?",
         default=None,
@@ -365,22 +366,6 @@ class ExampleScenario(DomainResource):
         description="Major process within scenario",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

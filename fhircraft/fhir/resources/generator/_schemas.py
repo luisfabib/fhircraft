@@ -18,6 +18,8 @@ class GeneratorModelField:
     name: str
     annotation: str
     arguments: Dict[str, Any] = field(default_factory=dict)
+    type_choice_stubs: List[Tuple[str, str]] = field(default_factory=list)
+    """Typing-only (name, annotation) declarations of a type-choice element's typed names."""
 
 
 @dataclass

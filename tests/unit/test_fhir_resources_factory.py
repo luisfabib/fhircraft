@@ -5,7 +5,11 @@ from typing import Optional
 
 from pydantic.aliases import AliasChoices
 from pydantic import ValidationError
-from fhircraft.fhir.resources.base import FHIRBaseModel
+from fhircraft.fhir.resources.base import (
+    FHIRBaseModel,
+    get_type_choices,
+    resolve_type_choice_name,
+)
 
 from fhircraft.fhir.resources.datatypes.R4B.core.patient import Patient
 from fhircraft.fhir.resources.factory import (
@@ -209,21 +213,16 @@ def test_factory__handles_choice_type_fields_with_keywords(factory: FHIRModelFac
     # Construct the model
     model = factory.build(structure_def_dict)
 
-    # Check that choice type fields were created with safe names
-    fields = model.model_fields
-
-    # Should have fields like classString_ instead of classString (since class is a keyword)
-    choice_fields = [
-        field_name
-        for field_name in fields.keys()
-        if field_name.startswith("class") and field_name != "class_"
-    ]
-    assert len(choice_fields) > 0
-
-    # The choice fields should be safe (not starting with reserved keywords)
-    for field_name in choice_fields:
-        # Since 'class' is a keyword, the choice fields should be renamed
-        assert not keyword.iskeyword(field_name)
+    # The choice element is one field with a safe name, set through typed names
+    # derived from the FHIR base name (classString, not class_String)
+    assert "class_" in model.model_fields
+    assert not keyword.iskeyword("class_")
+    spec = get_type_choices(model)["class_"]
+    assert spec.base == "class"
+    assert spec.names == ["classString", "classBoolean"]
+    instance = model.model_validate({"classBoolean": True})
+    assert instance.class_ == True
+    assert instance.model_dump() == {"classBoolean": True, "resourceType": "TestResource"}
 
 
 def test_factory__handles_extension_fields_with_keywords(factory: FHIRModelFactory):
@@ -1436,8 +1435,8 @@ def test_construct_diff_type_choice_element(factory: FHIRModelFactory):
 
     mock_resource = factory.build(differential_sd, mode="differential")
 
-    # Test that property accessor works
-    assert hasattr(mock_resource, "value")
+    # The type choice is a single field narrowed to the differential's types
+    assert list(get_type_choices(mock_resource)["value"].types) == ["String"]
 
     # Test valid data with string
     instance = mock_resource.model_validate(
@@ -1708,8 +1707,9 @@ def test_construct_diff_constraint_invariant(factory: FHIRModelFactory):
 
     mock_resource = factory.build(differential_sd, mode="differential")
 
-    # Value field should exist
-    assert "valueInteger" in mock_resource.model_fields
+    # Value field should exist, set through its typed name
+    assert "value" in mock_resource.model_fields
+    assert resolve_type_choice_name(mock_resource, "valueInteger") is not None
 
     # Check that constraint validator was added
     validator_names = [

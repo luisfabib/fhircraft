@@ -30,7 +30,10 @@ from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
 from pydantic import ValidationError
 from fhircraft.config import get_config
+from typing import Any
+
 from fhircraft.fhir.path.accessors import ElementAccessor
+from fhircraft.fhir.resources.base.choice import get_type_choices
 from fhircraft.fhir.path.engine.core import (
     Element,
     FHIRPathNode,
@@ -136,9 +139,30 @@ class TypeChoice(FHIRPathNode):
                 accessor=ElementAccessor.for_container(item.value, field),
             )
             for item in collection._items
-            for field in item.value.__class__.model_fields.keys()
-            if field.startswith(self.type_choice_name) and getattr(item.value, field)
+            for field in self._choice_fields(item.value)
+            if getattr(item.value, field, None)
         )
+
+    def _choice_fields(self, container: Any) -> list[str]:
+        """Fields or keys of *container* holding the type choice element."""
+        if isinstance(container, dict):
+            base = self.type_choice_name
+            return [
+                key
+                for key in container
+                if isinstance(key, str)
+                and key.startswith(base)
+                and key[len(base) : len(base) + 1].isupper()
+            ]
+        spec = next(
+            (
+                spec
+                for spec in get_type_choices(container).values()
+                if spec.base == self.type_choice_name
+            ),
+            None,
+        )
+        return [spec.field] if spec is not None else []
 
     def __str__(self):
         return f"{self.type_choice_name}[x]"

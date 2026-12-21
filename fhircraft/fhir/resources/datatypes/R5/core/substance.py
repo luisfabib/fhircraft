@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -33,30 +33,19 @@ class SubstanceIngredient(BackboneElement):
         description="Optional amount (concentration)",
         default=None,
     )
-    substanceCodeableConcept: Optional[CodeableConcept] = Field(
+    substance: Annotated[
+        Union[
+            CodeableConcept,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="A component of the substance",
-        default=None,
+        init=False,
     )
-    substanceReference: Optional[Reference] = Field(
-        description="A component of the substance",
-        default=None,
-    )
-
-    @property
-    def substance(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="substance",
-        )
-
-    @model_validator(mode="after")
-    def substance_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="substance",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        substanceCodeableConcept: Optional[CodeableConcept] = None
+        substanceReference: Optional[Reference] = None
 
 
 class Substance(DomainResource):

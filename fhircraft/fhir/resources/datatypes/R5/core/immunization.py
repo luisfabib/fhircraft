@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -145,14 +145,19 @@ class Immunization(DomainResource):
         description="Additional information in support of the immunization",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Union[
+            fhir.dateTime,
+            fhir.string,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Vaccine administration date",
-        default=None,
+        init=False,
     )
-    occurrenceString: Optional[fhir.string] = Field(
-        description="Vaccine administration date",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrenceString: Optional[fhir.string] = None
     primarySource: Optional[fhir.boolean] = Field(
         description="Indicates context the data was captured in",
         default=None,
@@ -214,18 +219,3 @@ class Immunization(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, fhir.String],
-            field_name_base="occurrence",
-            required=True,
-        )

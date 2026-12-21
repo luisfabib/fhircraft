@@ -10,6 +10,7 @@ class SimpleQuantity(Quantity):
     """
 
     _type = "Quantity"
+    _type_choice_name = "Quantity"
 
     @model_validator(mode="after")
     def FHIR_sqty_1_constraint_validator(self):

@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -320,14 +321,22 @@ class Evidence(DomainResource):
         description="Name for this summary (human friendly)",
         default=None,
     )
-    citeAsReference: Optional[Reference] = Field(
+    citeAs: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.markdown,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Citation for this evidence",
         default=None,
+        init=False,
     )
-    citeAsMarkdown: Optional[fhir.markdown] = Field(
-        description="Citation for this evidence",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        citeAsReference: Optional[Reference] = None
+        citeAsMarkdown: Optional[fhir.markdown] = None
     status: fhir.code = Field(
         description="draft | active | retired | unknown",
     )
@@ -407,22 +416,6 @@ class Evidence(DomainResource):
         description="Certainty or quality of the evidence",
         default=None,
     )
-
-    @property
-    def citeAs(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="citeAs",
-        )
-
-    @model_validator(mode="after")
-    def citeAs_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Markdown],
-            field_name_base="citeAs",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

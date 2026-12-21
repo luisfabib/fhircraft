@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -67,34 +67,23 @@ class InvoiceLineItem(BackboneElement):
         description="Sequence number of line item",
         default=None,
     )
-    chargeItemReference: Optional[Reference] = Field(
+    chargeItem: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Reference to ChargeItem containing details of this line item or an inline billing code",
-        default=None,
+        init=False,
     )
-    chargeItemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Reference to ChargeItem containing details of this line item or an inline billing code",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        chargeItemReference: Optional[Reference] = None
+        chargeItemCodeableConcept: Optional[CodeableConcept] = None
     priceComponent: Optional[ListType[InvoiceLineItemPriceComponent]] = Field(
         description="Components of total line item price",
         default=None,
     )
-
-    @property
-    def chargeItem(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="chargeItem",
-        )
-
-    @model_validator(mode="after")
-    def chargeItem_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="chargeItem",
-            required=True,
-        )
 
 
 class InvoiceTotalPriceComponent(BackboneElement):

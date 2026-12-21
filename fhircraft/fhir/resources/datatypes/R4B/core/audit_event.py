@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -112,30 +113,19 @@ class AuditEventEntityDetail(BackboneElement):
     type: fhir.string = Field(
         description="Name of the property",
     )
-    valueString: Optional[fhir.string] = Field(
+    value: Annotated[
+        Union[
+            fhir.string,
+            fhir.base64Binary,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Property value",
-        default=None,
+        init=False,
     )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Property value",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, fhir.Base64Binary],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueString: Optional[fhir.string] = None
+        valueBase64Binary: Optional[fhir.base64Binary] = None
 
 
 class AuditEventEntity(BackboneElement):

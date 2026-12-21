@@ -11,11 +11,18 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.fhir.resources.base.choice import (
+    TypeChoiceSpec,
+    clear_type_choice,
+    get_type_choices,
+    resolve_type_choice_name,
+)
 from fhircraft.utils import contains_list_type, ensure_list, get_fhir_model_from_field
 
 __all__ = [
     "ElementAccessor",
     "ModelAccessor",
+    "ChoiceAccessor",
     "DictAccessor",
     "RootAccessor",
     "resolve_field",
@@ -63,6 +70,10 @@ def resolve_field(container: Any, element: str) -> str | None:
         candidate = f"{prefix}{element}"
         if candidate in model_fields:
             return candidate
+
+    # Typed names of type-choice elements (valueQuantity for value[x])
+    if resolve_type_choice_name(type(container), element) is not None:
+        return element
 
     # Check for properties defined on the model class itself
     for prefix in FIELD_PREFIXES:
@@ -216,6 +227,12 @@ class ElementAccessor(ABC):
             return None
         if isinstance(container, Mapping):
             return DictAccessor(slot, element, field)
+        choice = ChoiceAccessor.resolve(type(container), field)
+        if choice is not None:
+            accessor = ChoiceAccessor(slot, element, field)
+            accessor._model = model or type(container)
+            accessor._spec, accessor._type_name = choice
+            return accessor
         if (
             hasattr(type(container), "model_fields")
             or hasattr(container, "__dict__")
@@ -624,6 +641,109 @@ class ModelAccessor(ElementAccessor):
             container = self.container
             model = type(container) if container is not None else None
         return getattr(model, "model_fields", {}).get(self.field)
+
+
+class ChoiceAccessor(ModelAccessor):
+    """Accessor for a type-choice element of a Pydantic FHIR model.
+
+    Addressed through a typed name (``Observation.valueQuantity``), it reads the
+    value only when it has that type, and writes, constructs and coerces values
+    of that type.  Addressed through the base name (``Observation.value``), it
+    reads whatever value is set but cannot write one: the type would be
+    ambiguous.  Deleting through either name clears the element.
+    """
+
+    __slots__ = ("_spec", "_type_name")
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._spec: TypeChoiceSpec | None = None
+        self._type_name: str | None = None
+
+    @staticmethod
+    def resolve(
+        model: type, field: str
+    ) -> tuple[TypeChoiceSpec, str | None] | None:
+        """The choice element and type a field name addresses, if it is one."""
+        hit = resolve_type_choice_name(model, field)
+        if hit is not None:
+            return hit
+        spec = get_type_choices(model).get(field)
+        return (spec, None) if spec is not None else None
+
+    def _member_class(self) -> type | None:
+        if self._spec is None or self._type_name is None:
+            return None
+        if self._type_name not in self._spec.types:
+            return None
+        return self._spec._classes.get(self._type_name)
+
+    def _field_info(self) -> FieldInfo | None:
+        model = self._model
+        if model is None:
+            container = self.container
+            model = type(container) if container is not None else None
+        return getattr(model, "model_fields", {}).get(self._spec.field if self._spec else self.field)
+
+    @property
+    def is_list(self) -> bool:
+        return False
+
+    @property
+    def fhir_type(self) -> str | None:
+        member = self._member_class()
+        if member is None:
+            member = type(self.get()) if self.get() is not None else None
+        return getattr(member, "_type", None) if member is not None else None
+
+    def construct(self) -> Any:
+        member = self._member_class()
+        if member is None or not issubclass(member, BaseModel):
+            return None
+        return member.model_construct()
+
+    def coerce(self, value: Any) -> Any:
+        if isinstance(value, list):
+            return [self.coerce(v) for v in value]
+        member = self._member_class()
+        if isinstance(value, dict) and member is not None:
+            return member.model_validate(value)
+        return value
+
+    def _write_field(self, value: Any) -> None:
+        if self._type_name is None and value is not None and self._spec is not None:
+            raise FHIRPathEvaluationError(
+                f"Cannot assign to type choice element '{self._spec.base}[x]' "
+                f"through '{self.element}': the type is ambiguous. Use one of "
+                f"{', '.join(self._spec.names)}."
+            )
+        super()._write_field(value)
+
+    def _remove_field(self) -> None:
+        container = self.container
+        if container is None or self._spec is None:
+            return
+        if self._type_name is None:
+            clear_type_choice(container, self._spec)
+        else:
+            self._write_field(None)
+
+    def snapshot(self) -> Any:
+        """Deep copy of the element whatever its type, for transactional rollback."""
+        container = self.container
+        if container is None or self._spec is None:
+            return None
+        return copy.deepcopy(getattr(container, self._spec.field, None))
+
+    def restore(self, snapshot: Any) -> None:
+        """Put back the element captured by `snapshot`, through its own typed name."""
+        container = self.container
+        if container is None or self._spec is None:
+            return
+        clear_type_choice(container, self._spec)
+        type_name = self._spec.type_name_of(snapshot)
+        if snapshot is not None and type_name is not None:
+            setattr(container, self._spec.name_for(type_name), snapshot)
 
 
 class DictAccessor(ElementAccessor):

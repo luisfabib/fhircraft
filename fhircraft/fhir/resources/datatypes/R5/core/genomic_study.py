@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -35,30 +35,22 @@ class GenomicStudyAnalysisInput(BackboneElement):
         description="Type of input data (e.g., BAM, CRAM, or FASTA)",
         default=None,
     )
-    generatedByIdentifier: Optional[Identifier] = Field(
+    generatedBy: Annotated[
+        Optional[
+            Union[
+                Identifier,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The analysis event or other GenomicStudy that generated this input file",
         default=None,
+        init=False,
     )
-    generatedByReference: Optional[Reference] = Field(
-        description="The analysis event or other GenomicStudy that generated this input file",
-        default=None,
-    )
-
-    @property
-    def generatedBy(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="generatedBy",
-        )
-
-    @model_validator(mode="after")
-    def generatedBy_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Identifier, Reference],
-            field_name_base="generatedBy",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        generatedByIdentifier: Optional[Identifier] = None
+        generatedByReference: Optional[Reference] = None
 
 class GenomicStudyAnalysisOutput(BackboneElement):
     """

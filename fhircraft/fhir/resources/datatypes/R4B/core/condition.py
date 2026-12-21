@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -114,46 +115,50 @@ class Condition(DomainResource):
         description="Encounter created as part of",
         default=None,
     )
-    onsetDateTime: Optional[fhir.dateTime] = Field(
+    onset: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Age,
+                Period,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Estimated or actual date,  date-time, or age",
         default=None,
+        init=False,
     )
-    onsetAge: Optional[Age] = Field(
-        description="Estimated or actual date,  date-time, or age",
-        default=None,
-    )
-    onsetPeriod: Optional[Period] = Field(
-        description="Estimated or actual date,  date-time, or age",
-        default=None,
-    )
-    onsetRange: Optional[Range] = Field(
-        description="Estimated or actual date,  date-time, or age",
-        default=None,
-    )
-    onsetString: Optional[fhir.string] = Field(
-        description="Estimated or actual date,  date-time, or age",
-        default=None,
-    )
-    abatementDateTime: Optional[fhir.dateTime] = Field(
+    if TYPE_CHECKING:
+        onsetDateTime: Optional[fhir.dateTime] = None
+        onsetAge: Optional[Age] = None
+        onsetPeriod: Optional[Period] = None
+        onsetRange: Optional[Range] = None
+        onsetString: Optional[fhir.string] = None
+    abatement: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Age,
+                Period,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When in resolution/remission",
         default=None,
+        init=False,
     )
-    abatementAge: Optional[Age] = Field(
-        description="When in resolution/remission",
-        default=None,
-    )
-    abatementPeriod: Optional[Period] = Field(
-        description="When in resolution/remission",
-        default=None,
-    )
-    abatementRange: Optional[Range] = Field(
-        description="When in resolution/remission",
-        default=None,
-    )
-    abatementString: Optional[fhir.string] = Field(
-        description="When in resolution/remission",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        abatementDateTime: Optional[fhir.dateTime] = None
+        abatementAge: Optional[Age] = None
+        abatementPeriod: Optional[Period] = None
+        abatementRange: Optional[Range] = None
+        abatementString: Optional[fhir.string] = None
     recordedDate: Optional[fhir.dateTime] = Field(
         description="Date record was first recorded",
         default=None,
@@ -178,38 +183,6 @@ class Condition(DomainResource):
         description="Additional information about the Condition",
         default=None,
     )
-
-    @property
-    def onset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="onset",
-        )
-
-    @property
-    def abatement(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="abatement",
-        )
-
-    @model_validator(mode="after")
-    def onset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Age, Period, Range, fhir.String],
-            field_name_base="onset",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def abatement_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Age, Period, Range, fhir.String],
-            field_name_base="abatement",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_con_1_constraint_validator(self):
