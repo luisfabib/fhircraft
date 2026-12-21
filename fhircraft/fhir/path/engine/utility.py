@@ -280,7 +280,7 @@ class BoundaryFunction(FHIRPathFunction, ABC):
         if precision is not None:
             if isinstance(precision, int):
                 precision = Literal(precision)
-            else:
+            elif not isinstance(precision, FHIRPathNode):
                 raise FHIRPathException(
                     "LowBoundary() `precision` argument must be an integer, FHIRPath, or None."
                 )

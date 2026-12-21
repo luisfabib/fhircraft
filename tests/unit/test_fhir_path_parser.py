@@ -359,8 +359,8 @@ parser_test_cases = (
     ("parent.hasValue()", Invocation(Element("parent"), HasValue())),
     ("parent.getValue()", Invocation(Element("parent"), GetValue())),
     ("parent.htmlChecks()", Invocation(Element("parent"), HtmlChecks())),
-    ("parent.lowBoundary()", Invocation(Element("parent"), LowBoundary())),
-    ("parent.highBoundary()", Invocation(Element("parent"), HighBoundary())),
+    ("parent.lowBoundary(3)", Invocation(Element("parent"), LowBoundary(Literal(3)))),
+    ("parent.highBoundary(3)", Invocation(Element("parent"), HighBoundary(Literal(3)))),
     ("parent.precision()", Invocation(Element("parent"), Precision())),
     ("parent.elementDefinition()", Invocation(Element("parent"), ElementDefinition())),
     (

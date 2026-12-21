@@ -646,10 +646,10 @@ class FHIRPathParser:
             p[0] = utility.Today()
         elif check(p, "defineVariable", nargs=[1, 2]):
             p[0] = utility.DefineVariable(*p[3])
-        elif check(p, "lowBoundary", nargs=0):
-            p[0] = utility.LowBoundary()
-        elif check(p, "highBoundary", nargs=0):
-            p[0] = utility.HighBoundary()
+        elif check(p, "lowBoundary", nargs=[0,1]):
+            p[0] = utility.LowBoundary(*p[3])
+        elif check(p, "highBoundary", nargs=[0,1]):
+            p[0] = utility.HighBoundary(*p[3])
         elif check(p, "precision", nargs=0):
             p[0] = utility.Precision()
         # -------------------------------------------------------------------------------
