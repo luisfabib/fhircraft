@@ -3620,6 +3620,7 @@
 <li>Deleting a typed name clears the element if it has that type. <code>del observation.value</code> clears it whatever the type.</li>
 </ol>
 <p><code>repr()</code> and <code>dir()</code> show the typed names as well, so the REPL and notebooks complete <code>observation.valueQuantity</code>. In <code>model_json_schema()</code>, an element is described by one property per typed name (<code>valueQuantity</code>, <code>valueString</code>, ...). A required element adds an <code>allOf</code> entry that requires exactly one of them.</p>
+<p>FHIRPath follows the FHIR specification instead: queries address the element by its base name (<code>Observation.value.ofType(Quantity)</code>) and reject typed names. See <a href="../fhirpath/#type-choice-elements">Type Choice Elements</a> in the FHIRPath guide.</p>
 <div class="admonition tip">
 <p class="admonition-title">Type checkers and editors</p>
 <p>Generated models declare the typed names in an <code>if TYPE_CHECKING:</code> block, so editors complete them and type checkers accept <code>Observation(valueString="x")</code> and <code>observation.valueQuantity</code>. The base field is declared with <code>init=False</code>, so passing <code>value=</code> is flagged before the code runs.</p>
