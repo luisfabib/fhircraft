@@ -39,6 +39,10 @@ class FhircraftConfig:
             - strict: All validations enabled (default)
             - lenient: Convert errors to warnings
             - skip: Disable all validations
+        fhirpath_typed_choice_names: Allow the typed names of type-choice elements
+            (`Observation.valueQuantity`) in FHIRPath queries. FHIRPath for FHIR only
+            allows the base name (`Observation.value`, filtered with `ofType()`), so
+            typed names raise an error by default.
     """
 
     disable_validation_warnings: bool = False
@@ -46,6 +50,7 @@ class FhircraftConfig:
     disable_fhir_errors: bool = False
     disabled_fhir_constraints: FrozenSet[str] = field(default_factory=frozenset)
     validation_mode: Literal["strict", "lenient", "skip"] = "strict"
+    fhirpath_typed_choice_names: bool = False
     terminology_service: TerminologyService | None = field(
         default=None, compare=False, hash=False, repr=False
     )
@@ -91,6 +96,7 @@ def configure(
     disable_fhir_errors: bool | None = None,
     disabled_fhir_constraints: Sequence[str] | None = None,
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
+    fhirpath_typed_choice_names: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> None:
     """Configure FHIRcraft settings.
@@ -104,6 +110,8 @@ def configure(
         disable_fhir_errors: Disable error-level constraints (use with extreme caution).
         disabled_fhir_constraints: Set of constraint keys to disable (e.g., {'dom-6'}).
         validation_mode: Validation mode - 'strict', 'lenient', or 'skip'.
+        fhirpath_typed_choice_names: Allow typed names of type-choice elements
+            (`Observation.valueQuantity`) in FHIRPath queries.
     """
     current = get_config()
     updates = {
@@ -114,6 +122,7 @@ def configure(
             "disable_fhir_errors": disable_fhir_errors,
             "disabled_fhir_constraints": disabled_fhir_constraints,
             "validation_mode": validation_mode,
+            "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
         }.items()
         if v is not None
     }
@@ -130,6 +139,7 @@ def override_config(
     disable_fhir_errors: bool | None = None,
     disabled_fhir_constraints: Sequence[str] | None = None,
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
+    fhirpath_typed_choice_names: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> Generator[FhircraftConfig, None, None]:
     """Context manager for temporary configuration changes.
@@ -144,6 +154,8 @@ def override_config(
         disable_fhir_errors: Disable error-level constraints (use with extreme caution).
         disabled_fhir_constraints: Set of constraint keys to disable (e.g., {'dom-6'}).
         validation_mode: Validation mode - 'strict', 'lenient', or 'skip'.
+        fhirpath_typed_choice_names: Allow typed names of type-choice elements
+            (`Observation.valueQuantity`) in FHIRPath queries.
 
     Yields:
         config (FhircraftConfig): The temporary configuration.
@@ -157,6 +169,7 @@ def override_config(
             "disable_fhir_errors": disable_fhir_errors,
             "disabled_fhir_constraints": disabled_fhir_constraints,
             "validation_mode": validation_mode,
+            "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
         }.items()
         if v is not None
     }
@@ -225,6 +238,8 @@ def load_config_from_env() -> None:
         - FHIRCRAFT_DISABLE_WARNINGS: 'true' to disable all validation warnings
         - FHIRCRAFT_VALIDATION_MODE: 'strict', 'lenient', or 'skip'
         - FHIRCRAFT_DISABLED_CONSTRAINTS: Comma-separated constraint keys
+        - FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES: 'true' to allow typed names of
+          type-choice elements in FHIRPath queries
     """
     kwargs: dict = {}
 
@@ -240,6 +255,9 @@ def load_config_from_env() -> None:
         kwargs["disabled_fhir_constraints"] = frozenset(
             key.strip() for key in disabled_constraints.split(",")
         )
+
+    if os.getenv("FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES", "").lower() == "true":
+        kwargs["fhirpath_typed_choice_names"] = True
 
     if kwargs:
         configure(**kwargs)
