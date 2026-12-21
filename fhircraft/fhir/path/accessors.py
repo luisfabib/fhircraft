@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import copy
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, MutableMapping
+from collections.abc import Iterator, Mapping, MutableMapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, ClassVar
 
 from pydantic import BaseModel
@@ -20,6 +22,8 @@ from fhircraft.fhir.resources.base.choice import (
 from fhircraft.utils import contains_list_type, ensure_list, get_fhir_model_from_field
 
 __all__ = [
+    "allow_typed_choice_names",
+    "typed_choice_names_allowed",
     "ElementAccessor",
     "ModelAccessor",
     "ChoiceAccessor",
@@ -28,6 +32,45 @@ __all__ = [
     "resolve_field",
     "Cardinality",
 ]
+
+
+# --------------------------------------------------------------------------- #
+# Typed names of type-choice elements
+# --------------------------------------------------------------------------- #
+
+#: Set by Fhircraft's own FHIRPath callers (patching, mapping, constraint
+#: validation), which address type-choice elements through their typed names.
+_typed_choice_names_override: ContextVar[bool] = ContextVar(
+    "fhircraft_fhirpath_typed_choice_names", default=False
+)
+
+
+@contextmanager
+def allow_typed_choice_names() -> Iterator[None]:
+    """Allow typed names (`Observation.valueQuantity`) in FHIRPath within the block.
+
+    FHIRPath for FHIR addresses a type-choice element by its base name only
+    (`Observation.value`). Fhircraft's patch operations, mapper and constraint
+    validation keep accepting typed names, which tell them the type to write.
+    """
+    token = _typed_choice_names_override.set(True)
+    try:
+        yield
+    finally:
+        _typed_choice_names_override.reset(token)
+
+
+def typed_choice_names_allowed() -> bool:
+    """Whether FHIRPath accepts typed names of type-choice elements right now.
+
+    True inside `allow_typed_choice_names()` or when the configuration option
+    `fhirpath_typed_choice_names` is set.
+    """
+    if _typed_choice_names_override.get():
+        return True
+    from fhircraft.config import get_config
+
+    return get_config().fhirpath_typed_choice_names
 
 
 # --------------------------------------------------------------------------- #
@@ -222,11 +265,13 @@ class ElementAccessor(ABC):
         if isinstance(container, list):
             return None
 
+        if isinstance(container, Mapping):
+            return DictAccessor.resolve(
+                slot, element, container, _mapping_model(slot, container)
+            )
         field = resolve_field(container, element)
         if field is None:
             return None
-        if isinstance(container, Mapping):
-            return DictAccessor(slot, element, field)
         choice = ChoiceAccessor.resolve(type(container), field)
         if choice is not None:
             accessor = ChoiceAccessor(slot, element, field)
@@ -336,6 +381,16 @@ class ElementAccessor(ABC):
             return None
         model = get_fhir_model_from_field(info)
         return getattr(model, "_type", None) if model is not None else None
+
+    @property
+    def typed_choice(self) -> "tuple[TypeChoiceSpec, str] | None":
+        """The type-choice element and type, when addressed through a typed name.
+
+        ``Observation.valueQuantity`` gives the ``value[x]`` spec and ``'Quantity'``;
+        any other location, including the base name ``Observation.value``, gives
+        ``None``.
+        """
+        return None
 
     def exists(self) -> bool:
         """Whether the slot currently holds a value."""
@@ -530,12 +585,14 @@ def _pad(target: list, index: int, value: Any) -> list:
 class RootAccessor(ElementAccessor):
     """The read-only entry point of a chain: wraps the value an expression runs against."""
 
-    __slots__ = ("value",)
+    __slots__ = ("value", "_value_model")
     kind = "root"
 
-    def __init__(self, value: Any) -> None:
+    def __init__(self, value: Any, model: type | None = None) -> None:
         super().__init__(None, "", "")
         self.value = value
+        #: FHIR model class of a raw mapping *value*, if known (see DictAccessor).
+        self._value_model = model
 
     @property
     def canonical_path(self) -> str:
@@ -690,6 +747,12 @@ class ChoiceAccessor(ModelAccessor):
         return False
 
     @property
+    def typed_choice(self) -> "tuple[TypeChoiceSpec, str] | None":
+        if self._spec is None or self._type_name is None:
+            return None
+        return self._spec, self._type_name
+
+    @property
     def fhir_type(self) -> str | None:
         member = self._member_class()
         if member is None:
@@ -751,10 +814,66 @@ class DictAccessor(ElementAccessor):
 
     Untyped, so ``is_list`` and ``cardinality`` are inferred from the value
     that happens to be present.
+
+    When the FHIR model of the mapping is known (from its ``resourceType`` and
+    the FHIR release, or from the field it was reached through), type-choice
+    elements are resolved like on models: the base name (``value``) finds the
+    typed key that is present (``valueQuantity``), and typed names are
+    reported through `typed_choice`.
     """
 
-    __slots__ = ()
+    __slots__ = ("_value_model", "_typed_choice")
     kind = "key"
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        #: FHIR model class of the value at this location, if known.
+        self._value_model: type | None = None
+        self._typed_choice: tuple[TypeChoiceSpec, str] | None = None
+
+    @classmethod
+    def resolve(
+        cls,
+        parent: ElementAccessor,
+        element: str,
+        container: Mapping,
+        model: type | None,
+    ) -> "DictAccessor":
+        """Accessor for *element* of the mapping *container*, whose model is *model*."""
+        field = resolve_field(container, element) or element
+        if model is None:
+            return cls(parent, element, field)
+
+        specs = get_type_choices(model)
+        spec = specs.get(element) or next(
+            (spec for spec in specs.values() if spec.base == element), None
+        )
+        if spec is not None:
+            # The base name addresses whichever typed key is present.
+            for type_name in spec.types:
+                name = spec.name_for(type_name)
+                for key in (name, f"_{name}"):
+                    if key in container:
+                        accessor = cls(parent, element, key)
+                        accessor._value_model = spec._classes.get(type_name)
+                        return accessor
+            return cls(parent, element, element)
+
+        accessor = cls(parent, element, field)
+        hit = resolve_type_choice_name(model, element)
+        if hit is not None:
+            accessor._typed_choice = hit
+            accessor._value_model = hit[0]._classes.get(hit[1])
+            return accessor
+        if not field.startswith("_"):
+            info = _model_field_info(model, field)
+            if info is not None:
+                accessor._value_model = get_fhir_model_from_field(info)
+        return accessor
+
+    @property
+    def typed_choice(self) -> "tuple[TypeChoiceSpec, str] | None":
+        return self._typed_choice
 
     def _read_field(self) -> Any:
         container = self.container
@@ -779,4 +898,51 @@ class DictAccessor(ElementAccessor):
         container.pop(self.field, None)
 
     def _field_info(self) -> FieldInfo | None:
+        return None
+
+
+def _model_field_info(model: type, key: str) -> FieldInfo | None:
+    """The field of *model* a JSON key addresses (field name, keyword-safe name or alias)."""
+    fields = getattr(model, "model_fields", {})
+    info = fields.get(key) or fields.get(f"{key}_")
+    if info is not None:
+        return info
+    return next(
+        (
+            info
+            for info in fields.values()
+            if info.alias == key or info.serialization_alias == key
+        ),
+        None,
+    )
+
+
+def _mapping_model(slot: ElementAccessor, container: Mapping) -> type | None:
+    """The FHIR model class of a raw mapping reached through *slot*, if known.
+
+    A ``resourceType`` wins over the declared model, so that contained and
+    bundled resources (declared as ``Resource``) resolve to their own type.
+    """
+    declared = getattr(slot, "_value_model", None)
+    resource_type = container.get("resourceType")
+    release = getattr(declared, "_fhir_release", None)
+    if isinstance(resource_type, str) and release:
+        resolved = mapping_model_for(container, release)
+        if resolved is not None:
+            return resolved
+    return declared
+
+
+def mapping_model_for(container: Any, release: Any) -> type | None:
+    """The FHIR model class of a raw resource mapping, from its ``resourceType``."""
+    if not isinstance(container, Mapping) or not isinstance(release, str):
+        return None
+    resource_type = container.get("resourceType")
+    if not isinstance(resource_type, str):
+        return None
+    from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
+
+    try:
+        return get_fhir_type(resource_type, release, fail_if_not_found=False)
+    except Exception:  # unsupported release or unknown type: stay untyped
         return None

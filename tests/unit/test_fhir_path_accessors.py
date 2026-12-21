@@ -15,8 +15,13 @@ from fhircraft.fhir.path.accessors import (
     ElementAccessor,
     ModelAccessor,
     RootAccessor,
+    allow_typed_choice_names,
     resolve_field,
+    typed_choice_names_allowed,
 )
+from fhircraft.config import override_config
+from fhircraft.fhir.resources.datatypes.R4.complex import Quantity as R4Quantity
+from fhircraft.fhir.resources.datatypes.R4.core import Observation as R4Observation
 
 # --------------------------------------------------------------------------- #
 # Domain fixtures
@@ -715,3 +720,84 @@ def test_repr__includes_index_when_present(named_patient):
 def test_repr__omits_index_brackets_when_absent(patient):
     accessor = ModelAccessor(RootAccessor(patient), "gender", "gender", None)
     assert "[" not in repr(accessor)
+
+
+# --------------------------------------------------------------------------- #
+# Type-choice elements
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def raw_observation() -> dict:
+    return {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"text": "c"},
+        "valueQuantity": {"value": 5},
+        "component": [{"code": {"text": "d"}, "valueString": "s"}],
+        "contained": [{"resourceType": "Observation", "valueBoolean": True}],
+    }
+
+
+@pytest.fixture
+def typed_root(raw_observation) -> RootAccessor:
+    return RootAccessor(raw_observation, model=R4Observation)
+
+
+def test_allow_typed_choice_names__allows_within_block_only():
+    assert typed_choice_names_allowed() is False
+    with allow_typed_choice_names():
+        assert typed_choice_names_allowed() is True
+    assert typed_choice_names_allowed() is False
+
+
+def test_typed_choice_names_allowed__follows_configuration():
+    with override_config(fhirpath_typed_choice_names=True):
+        assert typed_choice_names_allowed() is True
+
+
+def test_dict_accessor_resolve__base_name_finds_present_typed_key(typed_root):
+    accessor = typed_root.child("value")
+    assert accessor.field == "valueQuantity"
+    assert accessor.get() == {"value": 5}
+    assert accessor.typed_choice is None
+
+
+def test_dict_accessor_resolve__base_name_finds_shadow_key():
+    root = RootAccessor(
+        {"resourceType": "Observation", "_valueString": {"id": "x"}}, model=R4Observation
+    )
+    assert root.child("value").field == "_valueString"
+
+
+def test_dict_accessor_resolve__base_name_without_value_reads_empty():
+    root = RootAccessor({"resourceType": "Observation"}, model=R4Observation)
+    assert root.child("value").get() is None
+
+
+def test_dict_accessor_resolve__typed_name_is_reported(typed_root):
+    accessor = typed_root.child("valueQuantity")
+    spec, type_name = accessor.typed_choice
+    assert (spec.base, type_name) == ("value", "Quantity")
+    assert accessor.get() == {"value": 5}
+
+
+def test_dict_accessor_resolve__base_name_value_model_is_member_type(typed_root):
+    assert typed_root.child("value")._value_model is R4Quantity
+
+
+def test_dict_accessor_resolve__nested_element_uses_field_model(typed_root):
+    component = typed_root.child("component").at(0)
+    assert component.child("value").get() == "s"
+
+
+def test_dict_accessor_resolve__contained_resource_uses_its_resource_type(typed_root):
+    contained = typed_root.child("contained").at(0)
+    assert contained.child("value").get() is True
+
+
+def test_dict_accessor_resolve__untyped_mapping_keeps_plain_keys(raw_observation):
+    root = RootAccessor(raw_observation)
+    assert root.child("value").get() is None
+    assert root.child("valueQuantity").typed_choice is None
+    assert root.child("valueQuantity").get() == {"value": 5}

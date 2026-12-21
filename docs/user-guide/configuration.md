@@ -136,6 +136,18 @@ patient = fhir.Patient(name=[{"given": ["Alice"]}]) #(1)!
 
 Skip mode is appropriate for high-performance batch processing of pre-validated data or when re-processing resources you have already validated and stored.
 
+## Allowing Typed Names in FHIRPath
+
+FHIRPath addresses type choice elements by their base name (`Observation.value`), so queries that use a typed name such as `Observation.valueQuantity` raise a `FHIRPathEvaluationError`. If you query with expressions written for other tools that accept typed names, allow them with `fhirpath_typed_choice_names`:
+
+```python
+from fhircraft import configure
+
+configure(fhirpath_typed_choice_names=True)
+```
+
+The option only affects FHIRPath queries. Patch operations, the mapper and constraint validation always accept typed names. See [Type Choice Elements](fhirpath.md#type-choice-elements) in the FHIRPath guide.
+
 ## Loading Configuration from Environment Variables
 
 Environment variables provide configuration without modifying code, which helps when deploying applications across different environments. You can set validation behavior through environment variables that Fhircraft reads during initialization. This approach keeps configuration separate from code and makes it easy to adjust settings in production, staging, and development environments.
@@ -147,6 +159,7 @@ Fhircraft recognizes specific environment variable names for each configuration 
 export FHIRCRAFT_DISABLE_WARNINGS=true
 export FHIRCRAFT_VALIDATION_MODE=lenient
 export FHIRCRAFT_DISABLED_CONSTRAINTS=dom-6,sdf-0
+export FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES=true
 ```
 
 Then load these settings in your application code:

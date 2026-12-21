@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable
 
 from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.fhir.path.accessors import allow_typed_choice_names
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from fhircraft.fhir.path.utils import parse_fhirpath
 
@@ -45,20 +46,23 @@ class FHIRPatch:
         environment = self._model._generate_fhirpath_environment()
         environment.update_environmental(**variables)
 
-        collection = parse_fhirpath(expression)._evaluate_wrapped(
-            self._model, environment
-        )
-        if must_exist and not collection:
-            raise FHIRPathEvaluationError(
-                f"Expression '{expression}' does not match any element"
+        # Patch locations address type-choice elements through their typed names
+        # (Observation.valueString), which give the type of the value to write.
+        with allow_typed_choice_names():
+            collection = parse_fhirpath(expression)._evaluate_wrapped(
+                self._model, environment
             )
-        snapshot = collection.snapshot() if collection.targets else None
-        try:
-            operation(collection)
-        except Exception:
-            if snapshot is not None:
-                collection.restore(snapshot)
-            raise
+            if must_exist and not collection:
+                raise FHIRPathEvaluationError(
+                    f"Expression '{expression}' does not match any element"
+                )
+            snapshot = collection.snapshot() if collection.targets else None
+            try:
+                operation(collection)
+            except Exception:
+                if snapshot is not None:
+                    collection.restore(snapshot)
+                raise
         return self
 
     def add(self, expression: str, value: Any, **environment_variables) -> "FHIRPatch":

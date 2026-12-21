@@ -66,6 +66,7 @@ def _validate_FHIR_element_constraint(
     """
     from fhircraft.config import get_config
     from fhircraft.fhir.path import parse_fhirpath
+    from fhircraft.fhir.path.accessors import allow_typed_choice_names
     from fhircraft.exceptions import (
         FHIRPathLexingError,
         FHIRPathParsingError,
@@ -112,14 +113,16 @@ def _validate_FHIR_element_constraint(
             if item_root is not None:
                 item_environment.set_environmental("rootResource", item_root)
         try:
-            valid = (
-                parse_fhirpath(expression)
-                .evaluate(
-                    FHIRPathCollection([FHIRPathCollectionItem.wrap(item)]),
-                    environment=item_environment,
+            # Invariants from profiles may use typed names (valueQuantity).
+            with allow_typed_choice_names():
+                valid = (
+                    parse_fhirpath(expression)
+                    .evaluate(
+                        FHIRPathCollection([FHIRPathCollectionItem.wrap(item)]),
+                        environment=item_environment,
+                    )
+                    .single()
                 )
-                .single()
-            )
             if valid is None:
                 valid = True
         except (

@@ -280,6 +280,8 @@ del updated.valueString  # (4)!
 
 `repr()` and `dir()` show the typed names as well, so the REPL and notebooks complete `observation.valueQuantity`. In `model_json_schema()`, an element is described by one property per typed name (`valueQuantity`, `valueString`, ...). A required element adds an `allOf` entry that requires exactly one of them.
 
+FHIRPath follows the FHIR specification instead: queries address the element by its base name (`Observation.value.ofType(Quantity)`) and reject typed names. See [Type Choice Elements](fhirpath.md#type-choice-elements) in the FHIRPath guide.
+
 !!! tip "Type checkers and editors"
     Generated models declare the typed names in an `if TYPE_CHECKING:` block, so editors complete them and type checkers accept `Observation(valueString="x")` and `observation.valueQuantity`. The base field is declared with `init=False`, so passing `value=` is flagged before the code runs.
 

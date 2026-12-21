@@ -6,13 +6,18 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, List, TypeVar
 
 from fhircraft.exceptions import (
+    FHIRPathEvaluationError,
     FHIRPathException,
     FHIRPathWarning,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
-from fhircraft.fhir.path.accessors import RootAccessor
+from fhircraft.fhir.path.accessors import (
+    RootAccessor,
+    mapping_model_for,
+    typed_choice_names_allowed,
+)
 from fhircraft.fhir.path.collection import (
     FHIRPathCollection,
     FHIRPathCollectionItem,
@@ -574,6 +579,27 @@ class Literal(FHIRPathNode):
         return hash(("literal", self.value))
 
 
+def _fhir_type_code(spec: Any, type_name: str) -> str:
+    """FHIR type code of a type-choice member: ``string`` for primitives, ``Quantity`` otherwise."""
+    from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+
+    member = spec._classes.get(type_name)
+    if isinstance(member, type) and issubclass(member, FHIRPrimitiveModel):
+        return type_name[0].lower() + type_name[1:]
+    return type_name
+
+
+def _root_accessor(value: Any, environment: FHIRPathEnvironment) -> RootAccessor:
+    """Entry accessor for *value*; raw resource mappings get their FHIR model if the release is known."""
+    model = None
+    if isinstance(value, dict) and "resourceType" in value:
+        release = environment.get("%fhirRelease", None)
+        if isinstance(release, FHIRPathCollectionItem):
+            release = release.value
+        model = mapping_model_for(value, release)
+    return RootAccessor(value, model=model)
+
+
 class Element(FHIRPathNode):
     """
     A class representing an element in a FHIRPath, used for navigating and manipulating FHIR resources.
@@ -599,9 +625,15 @@ class Element(FHIRPathNode):
         The accessors of the addressed element are retained in the result's
         `targets` even when the element is absent, so the location stays
         writable.
+
+        Raises:
+            FHIRPathEvaluationError: If the element is a typed name of a type-choice
+                element (`Observation.valueQuantity`), which FHIRPath for FHIR does
+                not allow, unless typed names are allowed (configuration option
+                `fhirpath_typed_choice_names`).
         """
         parents = [
-            item.accessor or RootAccessor(item.value)
+            item.accessor or _root_accessor(item.value, environment)
             for item in collection._items
             if item.value is not None
         ]
@@ -613,6 +645,16 @@ class Element(FHIRPathNode):
             accessor = parent.child(self.name)
             if accessor is None:
                 continue
+            typed_choice = accessor.typed_choice
+            if typed_choice is not None and not typed_choice_names_allowed():
+                spec, type_name = typed_choice
+                raise FHIRPathEvaluationError(
+                    f"'{accessor.canonical_path}': FHIRPath addresses the type choice "
+                    f"element {spec.base}[x] by its base name. Use "
+                    f"'{spec.base}.ofType({_fhir_type_code(spec, type_name)})' instead "
+                    f"of '{self.name}', or set the configuration option "
+                    f"fhirpath_typed_choice_names to allow typed names."
+                )
             targets.append(accessor)
             value = accessor.get()
             if isinstance(value, list):

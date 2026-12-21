@@ -289,6 +289,20 @@ def test_load_validation_mode_from_env(monkeypatch):
     assert get_config().validation_mode == "lenient"
 
 
+def test_load_fhirpath_typed_choice_names_from_env(monkeypatch):
+    monkeypatch.setenv("FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES", "true")
+
+    load_config_from_env()
+
+    assert get_config().fhirpath_typed_choice_names is True
+
+
+def test_override_config__fhirpath_typed_choice_names_restored():
+    with override_config(fhirpath_typed_choice_names=True):
+        assert get_config().fhirpath_typed_choice_names is True
+    assert get_config().fhirpath_typed_choice_names is False
+
+
 def test_load_disabled_constraints_from_env(monkeypatch):
     monkeypatch.setenv("FHIRCRAFT_DISABLED_CONSTRAINTS", "dom-6,sdf-0,ele-1")
 

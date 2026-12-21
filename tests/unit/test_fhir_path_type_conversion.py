@@ -94,11 +94,19 @@ def test_to_fhirpath_literal_preserves_existing_literal(literal):
         object(),
         FHIRString.model_construct(value=None),
         FHIRQuantity(value=1, unit="m"),
+        {"value": 1, "unit": "m"},
+        {"value": None, "system": "http://unitsofmeasure.org", "code": "m"},
+        {"value": True, "system": "http://unitsofmeasure.org", "code": "m"},
     ],
 )
 def test_to_fhirpath_literal_rejects_unsupported_values(value):
     with pytest.raises(FHIRPathTypeError):
         to_fhirpath_literal(value)
+
+
+def test_to_fhirpath_literal__converts_raw_fhir_quantity():
+    raw = {"value": 2.5, "unit": "mg", "system": "http://unitsofmeasure.org", "code": "mg"}
+    assert to_fhirpath_literal(raw) == Quantity(2.5, "mg")
 
 
 @pytest.mark.parametrize(
