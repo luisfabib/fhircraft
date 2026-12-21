@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -106,14 +107,22 @@ class ClinicalUseDefinitionIndication(BackboneElement):
         description="The intended effect, aim or strategy to be achieved",
         default=None,
     )
-    durationRange: Optional[Range] = Field(
+    duration: Annotated[
+        Optional[
+            Union[
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Timing or duration information",
         default=None,
+        init=False,
     )
-    durationString: Optional[fhir.string] = Field(
-        description="Timing or duration information",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        durationRange: Optional[Range] = None
+        durationString: Optional[fhir.string] = None
     undesirableEffect: Optional[ListType[Reference]] = Field(
         description="An unwanted side effect or negative outcome of the subject of this resource when being used for this indication",
         default=None,
@@ -129,52 +138,25 @@ class ClinicalUseDefinitionIndication(BackboneElement):
         )
     )
 
-    @property
-    def duration(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="duration",
-        )
-
-    @model_validator(mode="after")
-    def duration_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Range, fhir.String],
-            field_name_base="duration",
-            required=False,
-        )
-
 
 class ClinicalUseDefinitionInteractionInteractant(BackboneElement):
     """
     The specific medication, product, food, substance etc. or laboratory test that interacts.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The specific medication, product, food etc. or laboratory test that interacts",
-        default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The specific medication, product, food etc. or laboratory test that interacts",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 
 class ClinicalUseDefinitionInteraction(BackboneElement):

@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -123,58 +124,29 @@ class DeviceProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="code that specifies the property being represented",
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Union[
+            Quantity,
+            CodeableConcept,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            Range,
+            Attachment,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of the property",
-        default=None,
+        init=False,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Value of the property",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Value of the property",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of the property",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of the property",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value of the property",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Value of the property",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Quantity,
-                CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                Range,
-                Attachment,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueRange: Optional[Range] = None
+        valueAttachment: Optional[Attachment] = None
 
 
 class Device(DomainResource):

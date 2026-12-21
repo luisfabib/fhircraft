@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -96,18 +97,24 @@ class ServiceRequest(DomainResource):
         description="Additional order information",
         default=None,
     )
-    quantityQuantity: Optional[Quantity] = Field(
+    quantity: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Ratio,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Service amount",
         default=None,
+        init=False,
     )
-    quantityRatio: Optional[Ratio] = Field(
-        description="Service amount",
-        default=None,
-    )
-    quantityRange: Optional[Range] = Field(
-        description="Service amount",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        quantityQuantity: Optional[Quantity] = None
+        quantityRatio: Optional[Ratio] = None
+        quantityRange: Optional[Range] = None
     subject: Reference = Field(
         description="Individual or Entity the service is ordered for",
     )
@@ -115,26 +122,40 @@ class ServiceRequest(DomainResource):
         description="Encounter in which the request was created",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When service should occur",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="When service should occur",
-        default=None,
-    )
-    occurrenceTiming: Optional[Timing] = Field(
-        description="When service should occur",
-        default=None,
-    )
-    asNeededBoolean: Optional[fhir.boolean] = Field(
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
+        occurrenceTiming: Optional[Timing] = None
+    asNeeded: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Preconditions for service",
         default=None,
+        init=False,
     )
-    asNeededCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Preconditions for service",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        asNeededBoolean: Optional[fhir.boolean] = None
+        asNeededCodeableConcept: Optional[CodeableConcept] = None
     authoredOn: Optional[fhir.dateTime] = Field(
         description="Date request signed",
         default=None,
@@ -195,54 +216,6 @@ class ServiceRequest(DomainResource):
         description="Request provenance",
         default=None,
     )
-
-    @property
-    def quantity(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="quantity",
-        )
-
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @property
-    def asNeeded(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="asNeeded",
-        )
-
-    @model_validator(mode="after")
-    def quantity_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Ratio, Range],
-            field_name_base="quantity",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period, Timing],
-            field_name_base="occurrence",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def asNeeded_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, CodeableConcept],
-            field_name_base="asNeeded",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_prr_1_constraint_validator(self):

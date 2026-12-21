@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -86,38 +87,23 @@ class CitationRelatesTo(BackboneElement):
         description="The clasification of the related artifact",
         default=None,
     )
-    targetUri: Optional[fhir.uri] = Field(
+    target: Annotated[
+        Union[
+            fhir.uri,
+            Identifier,
+            Reference,
+            Attachment,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The article or artifact that the Citation Resource is related to",
-        default=None,
+        init=False,
     )
-    targetIdentifier: Optional[Identifier] = Field(
-        description="The article or artifact that the Citation Resource is related to",
-        default=None,
-    )
-    targetReference: Optional[Reference] = Field(
-        description="The article or artifact that the Citation Resource is related to",
-        default=None,
-    )
-    targetAttachment: Optional[Attachment] = Field(
-        description="The article or artifact that the Citation Resource is related to",
-        default=None,
-    )
-
-    @property
-    def target(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="target",
-        )
-
-    @model_validator(mode="after")
-    def target_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, Identifier, Reference, Attachment],
-            field_name_base="target",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        targetUri: Optional[fhir.uri] = None
+        targetIdentifier: Optional[Identifier] = None
+        targetReference: Optional[Reference] = None
+        targetAttachment: Optional[Attachment] = None
 
 
 class CitationCitedArtifactVersion(BackboneElement):
@@ -222,38 +208,23 @@ class CitationCitedArtifactRelatesTo(BackboneElement):
         description="The clasification of the related artifact",
         default=None,
     )
-    targetUri: Optional[fhir.uri] = Field(
+    target: Annotated[
+        Union[
+            fhir.uri,
+            Identifier,
+            Reference,
+            Attachment,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The article or artifact that the cited artifact is related to",
-        default=None,
+        init=False,
     )
-    targetIdentifier: Optional[Identifier] = Field(
-        description="The article or artifact that the cited artifact is related to",
-        default=None,
-    )
-    targetReference: Optional[Reference] = Field(
-        description="The article or artifact that the cited artifact is related to",
-        default=None,
-    )
-    targetAttachment: Optional[Attachment] = Field(
-        description="The article or artifact that the cited artifact is related to",
-        default=None,
-    )
-
-    @property
-    def target(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="target",
-        )
-
-    @model_validator(mode="after")
-    def target_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, Identifier, Reference, Attachment],
-            field_name_base="target",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        targetUri: Optional[fhir.uri] = None
+        targetIdentifier: Optional[Identifier] = None
+        targetReference: Optional[Reference] = None
+        targetAttachment: Optional[Attachment] = None
 
 
 class CitationCitedArtifactPublicationFormPublishedIn(BackboneElement):

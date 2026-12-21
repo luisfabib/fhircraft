@@ -2,7 +2,8 @@ from pydantic import Field, model_validator
 
 NoneType = type(None)
 
-from typing import List as ListType, Optional
+from typing import List as ListType, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R4B.primitive as fhir
@@ -53,206 +54,118 @@ class ParametersParameter(BackboneElement):
     name: fhir.string = Field(
         description="Name from the definition",
     )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
+                Address,
+                Age,
+                Annotation,
+                Attachment,
+                CodeableConcept,
+                Coding,
+                ContactPoint,
+                Count,
+                Distance,
+                Duration,
+                HumanName,
+                Identifier,
+                Money,
+                Period,
+                Quantity,
+                Range,
+                Ratio,
+                Reference,
+                SampledData,
+                Signature,
+                Timing,
+                ContactDetail,
+                Contributor,
+                DataRequirement,
+                Expression,
+                ParameterDefinition,
+                RelatedArtifact,
+                TriggerDefinition,
+                UsageContext,
+                Dosage,
+                Meta,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="If parameter is a data type",
         default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueCanonical: Optional[fhir.canonical] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueId: Optional[fhir.id_] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueInstant: Optional[fhir.instant] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueOid: Optional[fhir.oid] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueUrl: Optional[fhir.url] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueUuid: Optional[fhir.uuid] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueAddress: Optional[Address] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueAge: Optional[Age] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueAnnotation: Optional[Annotation] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueContactPoint: Optional[ContactPoint] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueCount: Optional[Count] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDistance: Optional[Distance] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueHumanName: Optional[HumanName] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueIdentifier: Optional[Identifier] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueMoney: Optional[Money] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueSignature: Optional[Signature] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueTiming: Optional[Timing] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueContactDetail: Optional[ContactDetail] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueContributor: Optional[Contributor] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDataRequirement: Optional[DataRequirement] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueExpression: Optional[Expression] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueUsageContext: Optional[UsageContext] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueDosage: Optional[Dosage] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
-    valueMeta: Optional[Meta] = Field(
-        description="If parameter is a data type",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueCanonical: Optional[fhir.canonical] = None
+        valueCode: Optional[fhir.code] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueId: Optional[fhir.id_] = None
+        valueInstant: Optional[fhir.instant] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueOid: Optional[fhir.oid] = None
+        valuePositiveInt: Optional[fhir.positiveInt] = None
+        valueString: Optional[fhir.string] = None
+        valueTime: Optional[fhir.time_] = None
+        valueUnsignedInt: Optional[fhir.unsignedInt] = None
+        valueUri: Optional[fhir.uri] = None
+        valueUrl: Optional[fhir.url] = None
+        valueUuid: Optional[fhir.uuid] = None
+        valueAddress: Optional[Address] = None
+        valueAge: Optional[Age] = None
+        valueAnnotation: Optional[Annotation] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueCoding: Optional[Coding] = None
+        valueContactPoint: Optional[ContactPoint] = None
+        valueCount: Optional[Count] = None
+        valueDistance: Optional[Distance] = None
+        valueDuration: Optional[Duration] = None
+        valueHumanName: Optional[HumanName] = None
+        valueIdentifier: Optional[Identifier] = None
+        valueMoney: Optional[Money] = None
+        valuePeriod: Optional[Period] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueReference: Optional[Reference] = None
+        valueSampledData: Optional[SampledData] = None
+        valueSignature: Optional[Signature] = None
+        valueTiming: Optional[Timing] = None
+        valueContactDetail: Optional[ContactDetail] = None
+        valueContributor: Optional[Contributor] = None
+        valueDataRequirement: Optional[DataRequirement] = None
+        valueExpression: Optional[Expression] = None
+        valueParameterDefinition: Optional[ParameterDefinition] = None
+        valueRelatedArtifact: Optional[RelatedArtifact] = None
+        valueTriggerDefinition: Optional[TriggerDefinition] = None
+        valueUsageContext: Optional[UsageContext] = None
+        valueDosage: Optional[Dosage] = None
+        valueMeta: Optional[Meta] = None
     resource: Optional[Resource] = Field(
         description="If parameter is a whole resource",
         default=None,
@@ -261,73 +174,6 @@ class ParametersParameter(BackboneElement):
         description="Named part of a multi-part parameter",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Base64Binary,
-                fhir.Boolean,
-                fhir.Canonical,
-                fhir.Code,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Decimal,
-                fhir.Id,
-                fhir.Instant,
-                fhir.Integer,
-                fhir.Markdown,
-                fhir.Oid,
-                fhir.PositiveInt,
-                fhir.String,
-                fhir.Time,
-                fhir.UnsignedInt,
-                fhir.Uri,
-                fhir.Url,
-                fhir.Uuid,
-                "Address",
-                "Age",
-                "Annotation",
-                "Attachment",
-                "CodeableConcept",
-                "Coding",
-                "ContactPoint",
-                "Count",
-                "Distance",
-                "Duration",
-                "HumanName",
-                "Identifier",
-                "Money",
-                "Period",
-                "Quantity",
-                "Range",
-                "Ratio",
-                "Reference",
-                "SampledData",
-                "Signature",
-                "Timing",
-                "ContactDetail",
-                "Contributor",
-                "DataRequirement",
-                "Expression",
-                "ParameterDefinition",
-                "RelatedArtifact",
-                "TriggerDefinition",
-                "UsageContext",
-                "Dosage",
-                "Meta",
-            ],
-            field_name_base="value",
-            required=False,
-        )
 
 
 class Parameters(Resource):

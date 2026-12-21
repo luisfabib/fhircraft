@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -78,14 +78,22 @@ class Media(DomainResource):
         description="Encounter associated with media",
         default=None,
     )
-    createdDateTime: Optional[fhir.dateTime] = Field(
+    created: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When Media was collected",
         default=None,
+        init=False,
     )
-    createdPeriod: Optional[Period] = Field(
-        description="When Media was collected",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        createdDateTime: Optional[fhir.dateTime] = None
+        createdPeriod: Optional[Period] = None
     issued: Optional[fhir.instant] = Field(
         description="Date/time this version was made available",
         default=None,
@@ -134,18 +142,3 @@ class Media(DomainResource):
         default=None,
     )
 
-    @property
-    def created(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="created",
-        )
-
-    @model_validator(mode="after")
-    def created_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="created",
-            required=False,
-        )

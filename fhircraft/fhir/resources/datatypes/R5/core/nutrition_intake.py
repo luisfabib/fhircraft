@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -133,26 +133,42 @@ class NutritionIntake(DomainResource):
         description="Encounter associated with NutritionIntake",
         default=None,
     )
-    occurrenceDateTime: Optional[fhir.dateTime] = Field(
+    occurrence: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The date/time or interval when the food or fluid is/was consumed",
         default=None,
+        init=False,
     )
-    occurrencePeriod: Optional[Period] = Field(
-        description="The date/time or interval when the food or fluid is/was consumed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurrenceDateTime: Optional[fhir.dateTime] = None
+        occurrencePeriod: Optional[Period] = None
     recorded: Optional[fhir.dateTime] = Field(
         description="When the intake was recorded",
         default=None,
     )
-    reportedBoolean: Optional[fhir.boolean] = Field(
+    reported: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Person or organization that provided the information about the consumption of this food or fluid",
         default=None,
+        init=False,
     )
-    reportedReference: Optional[Reference] = Field(
-        description="Person or organization that provided the information about the consumption of this food or fluid",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        reportedBoolean: Optional[fhir.boolean] = None
+        reportedReference: Optional[Reference] = None
     consumedItem: ListType[NutritionIntakeConsumedItem] = Field(
         description="What food or fluid product or item was consumed",
         min_length=1,
@@ -182,34 +198,3 @@ class NutritionIntake(DomainResource):
         default=None,
     )
 
-    @property
-    def occurrence(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurrence",
-        )
-
-    @property
-    def reported(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="reported",
-        )
-
-    @model_validator(mode="after")
-    def occurrence_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="occurrence",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def reported_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, Reference],
-            field_name_base="reported",
-            required=False,
-        )

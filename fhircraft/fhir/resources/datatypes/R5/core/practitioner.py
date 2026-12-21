@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -99,14 +99,22 @@ class Practitioner(DomainResource):
         description="The date  on which the practitioner was born",
         default=None,
     )
-    deceasedBoolean: Optional[fhir.boolean] = Field(
+    deceased: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Indicates if the practitioner is deceased or not",
         default=None,
+        init=False,
     )
-    deceasedDateTime: Optional[fhir.dateTime] = Field(
-        description="Indicates if the practitioner is deceased or not",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        deceasedBoolean: Optional[fhir.boolean] = None
+        deceasedDateTime: Optional[fhir.dateTime] = None
     address: Optional[ListType[Address]] = Field(
         description="Address(es) of the practitioner that are not role specific (typically home address)",
         default=None,
@@ -124,18 +132,3 @@ class Practitioner(DomainResource):
         default=None,
     )
 
-    @property
-    def deceased(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="deceased",
-        )
-
-    @model_validator(mode="after")
-    def deceased_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, fhir.DateTime],
-            field_name_base="deceased",
-            required=False,
-        )

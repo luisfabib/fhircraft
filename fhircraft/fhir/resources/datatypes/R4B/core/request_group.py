@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -53,30 +54,22 @@ class RequestGroupActionRelatedAction(BackboneElement):
     relationship: fhir.code = Field(
         description="before-start | before | before-end | concurrent-with-start | concurrent | concurrent-with-end | after-start | after | after-end",
     )
-    offsetDuration: Optional[Duration] = Field(
+    offset: Annotated[
+        Optional[
+            Union[
+                Duration,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time offset for the relationship",
         default=None,
+        init=False,
     )
-    offsetRange: Optional[Range] = Field(
-        description="time offset for the relationship",
-        default=None,
-    )
-
-    @property
-    def offset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="offset",
-        )
-
-    @model_validator(mode="after")
-    def offset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Duration, Range],
-            field_name_base="offset",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        offsetDuration: Optional[Duration] = None
+        offsetRange: Optional[Range] = None
 
 
 class RequestGroupAction(BackboneElement):
@@ -120,30 +113,30 @@ class RequestGroupAction(BackboneElement):
         description="Relationship to another action",
         default=None,
     )
-    timingDateTime: Optional[fhir.dateTime] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Age,
+                Period,
+                Duration,
+                Range,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the action should take place",
         default=None,
+        init=False,
     )
-    timingAge: Optional[Age] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingPeriod: Optional[Period] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingDuration: Optional[Duration] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingRange: Optional[Range] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingTiming: Optional[Timing] = Field(
-        description="When the action should take place",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingDateTime: Optional[fhir.dateTime] = None
+        timingAge: Optional[Age] = None
+        timingPeriod: Optional[Period] = None
+        timingDuration: Optional[Duration] = None
+        timingRange: Optional[Range] = None
+        timingTiming: Optional[Timing] = None
     participant: Optional[ListType[Reference]] = Field(
         description="Who should perform the action",
         default=None,
@@ -180,22 +173,6 @@ class RequestGroupAction(BackboneElement):
         description="Sub action",
         default=None,
     )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Age, Period, Duration, Range, Timing],
-            field_name_base="timing",
-            required=False,
-        )
 
 
 class RequestGroup(DomainResource):

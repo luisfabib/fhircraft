@@ -596,6 +596,8 @@ class FHIRPathParser:
             p[0] = strings.Join(*p[3])
         elif check(p, "split", nargs=1):
             p[0] = strings.Split(*p[3])
+        elif check(p, "trim", nargs=0):
+            p[0] = strings.Trim()
         # -------------------------------------------------------------------------------
         # Math
         # -------------------------------------------------------------------------------

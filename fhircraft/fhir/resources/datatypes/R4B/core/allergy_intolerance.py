@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -115,26 +116,28 @@ class AllergyIntolerance(DomainResource):
         description="Encounter when the allergy or intolerance was asserted",
         default=None,
     )
-    onsetDateTime: Optional[fhir.dateTime] = Field(
+    onset: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Age,
+                Period,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When allergy or intolerance was identified",
         default=None,
+        init=False,
     )
-    onsetAge: Optional[Age] = Field(
-        description="When allergy or intolerance was identified",
-        default=None,
-    )
-    onsetPeriod: Optional[Period] = Field(
-        description="When allergy or intolerance was identified",
-        default=None,
-    )
-    onsetRange: Optional[Range] = Field(
-        description="When allergy or intolerance was identified",
-        default=None,
-    )
-    onsetString: Optional[fhir.string] = Field(
-        description="When allergy or intolerance was identified",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        onsetDateTime: Optional[fhir.dateTime] = None
+        onsetAge: Optional[Age] = None
+        onsetPeriod: Optional[Period] = None
+        onsetRange: Optional[Range] = None
+        onsetString: Optional[fhir.string] = None
     recordedDate: Optional[fhir.dateTime] = Field(
         description="Date first version of the resource instance was recorded",
         default=None,
@@ -159,22 +162,6 @@ class AllergyIntolerance(DomainResource):
         description="Adverse Reaction Events linked to exposure to substance",
         default=None,
     )
-
-    @property
-    def onset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="onset",
-        )
-
-    @model_validator(mode="after")
-    def onset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Age, Period, Range, fhir.String],
-            field_name_base="onset",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_ait_1_constraint_validator(self):

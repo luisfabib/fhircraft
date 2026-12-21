@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -64,30 +65,22 @@ class TestPlanTestCaseTestRunScript(BackboneElement):
         description="The language for the test cases e.g. \u0027gherkin\u0027, \u0027testscript\u0027",
         default=None,
     )
-    sourceString: Optional[fhir.string] = Field(
+    source: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The actual content of the cases - references to TestScripts or externally defined content",
         default=None,
+        init=False,
     )
-    sourceReference: Optional[Reference] = Field(
-        description="The actual content of the cases - references to TestScripts or externally defined content",
-        default=None,
-    )
-
-    @property
-    def source(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="source",
-        )
-
-    @model_validator(mode="after")
-    def source_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Reference],
-            field_name_base="source",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        sourceString: Optional[fhir.string] = None
+        sourceReference: Optional[Reference] = None
 
 
 class TestPlanTestCaseTestRun(BackboneElement):
@@ -117,30 +110,22 @@ class TestPlanTestCaseTestData(BackboneElement):
         description="The actual test resources when they exist",
         default=None,
     )
-    sourceString: Optional[fhir.string] = Field(
+    source: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Pointer to a definition of test resources - narrative or structured e.g. synthetic data generation, etc",
         default=None,
+        init=False,
     )
-    sourceReference: Optional[Reference] = Field(
-        description="Pointer to a definition of test resources - narrative or structured e.g. synthetic data generation, etc",
-        default=None,
-    )
-
-    @property
-    def source(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="source",
-        )
-
-    @model_validator(mode="after")
-    def source_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Reference],
-            field_name_base="source",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        sourceString: Optional[fhir.string] = None
+        sourceReference: Optional[Reference] = None
 
 
 class TestPlanTestCaseAssertion(BackboneElement):
@@ -214,14 +199,22 @@ class TestPlan(DomainResource):
         description="Business version of the test plan",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this test plan (computer friendly)",
         default=None,
@@ -297,22 +290,6 @@ class TestPlan(DomainResource):
         description="The test cases that constitute this plan",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

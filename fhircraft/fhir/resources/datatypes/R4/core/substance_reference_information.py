@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -104,18 +104,24 @@ class SubstanceReferenceInformationTarget(BackboneElement):
         description="Todo",
         default=None,
     )
-    amountQuantity: Optional[Quantity] = Field(
+    amount: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Todo",
         default=None,
+        init=False,
     )
-    amountRange: Optional[Range] = Field(
-        description="Todo",
-        default=None,
-    )
-    amountString: Optional[fhir.string] = Field(
-        description="Todo",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        amountQuantity: Optional[Quantity] = None
+        amountRange: Optional[Range] = None
+        amountString: Optional[fhir.string] = None
     amountType: Optional[CodeableConcept] = Field(
         description="Todo",
         default=None,
@@ -124,22 +130,6 @@ class SubstanceReferenceInformationTarget(BackboneElement):
         description="Todo",
         default=None,
     )
-
-    @property
-    def amount(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="amount",
-        )
-
-    @model_validator(mode="after")
-    def amount_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Range, fhir.String],
-            field_name_base="amount",
-            required=False,
-        )
 
 class SubstanceReferenceInformation(DomainResource):
     """

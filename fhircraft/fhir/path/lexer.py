@@ -1,5 +1,6 @@
 import json
 import re
+from decimal import Decimal
 
 import ply.lex
 
@@ -279,7 +280,8 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         elif "." in t.value:
             # Decimal (http://hl7.org/fhirpath/N1/#decimal)
             # -------------------------------------------------------------------------------
-            t.value = float(t.value)
+            # Parsed as an exact decimal so that no binary floating-point rounding is introduced
+            t.value = Decimal(t.value)
             t.type = "DECIMAL"
         else:
             # Integer (http://hl7.org/fhirpath/N1/#integer)

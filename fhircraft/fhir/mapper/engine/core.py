@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 import fhircraft.fhir.path.engine as fhirpath
 from fhircraft.fhir.path import parse_fhirpath
+from fhircraft.fhir.path.accessors import allow_typed_choice_names
 from fhircraft.fhir.resources.datatypes.R4 import core as R4_models
 from fhircraft.fhir.resources.datatypes.R4B import core as R4B_models
 from fhircraft.fhir.resources.datatypes.R5 import core as R5_models
@@ -129,6 +130,20 @@ class FHIRMappingEngine:
             RuntimeError: If the number of provided sources or targets does not match the group parameters, or if required targets are missing.
             TypeError: If provided sources or targets do not match the expected types for the group parameters.
         """
+        with allow_typed_choice_names():
+            # Mapping rules address type-choice targets through their typed
+            # names (tgt.valueString), which tell the engine the type to write.
+            return self._execute(structure_map, sources, targets, group)
+
+    def _execute(
+        self,
+        structure_map: (
+            R4_models.StructureMap | R4B_models.StructureMap | R5_models.StructureMap
+        ),
+        sources: tuple[BaseModel | dict],
+        targets: tuple[BaseModel | dict] | None = None,
+        group: str | None = None,
+    ) -> tuple[BaseModel | dict, ...]:
 
         # Ensure sources is a tuple
         if not isinstance(sources, tuple):

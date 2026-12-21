@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -36,34 +36,24 @@ class MedicationIngredient(BackboneElement):
         description="Active ingredient indicator",
         default=None,
     )
-    strengthRatio: Optional[Ratio] = Field(
+    strength: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                CodeableConcept,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Quantity of ingredient present",
         default=None,
+        init=False,
     )
-    strengthCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Quantity of ingredient present",
-        default=None,
-    )
-    strengthQuantity: Optional[Quantity] = Field(
-        description="Quantity of ingredient present",
-        default=None,
-    )
-
-    @property
-    def strength(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="strength",
-        )
-
-    @model_validator(mode="after")
-    def strength_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Ratio, CodeableConcept, Quantity],
-            field_name_base="strength",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        strengthRatio: Optional[Ratio] = None
+        strengthCodeableConcept: Optional[CodeableConcept] = None
+        strengthQuantity: Optional[Quantity] = None
 
 
 class MedicationBatch(BackboneElement):

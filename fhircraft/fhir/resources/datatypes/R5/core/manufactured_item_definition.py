@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -32,58 +32,32 @@ class ManufacturedItemDefinitionProperty(BackboneElement):
     type: CodeableConcept = Field(
         description="A code expressing the type of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
                 Quantity,
-                fhir.Date,
-                fhir.Boolean,
-                fhir.Markdown,
+                fhir.date_,
+                fhir.boolean,
+                fhir.markdown,
                 Attachment,
                 Reference,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="A value for the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueAttachment: Optional[Attachment] = None
+        valueReference: Optional[Reference] = None
 
 class ManufacturedItemDefinitionComponentConstituent(BackboneElement):
     """
@@ -116,58 +90,32 @@ class ManufacturedItemDefinitionComponentProperty(BackboneElement):
         description="A code expressing the type of characteristic",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="A value for the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
+    value: Annotated[
+        Optional[
+            Union[
                 CodeableConcept,
                 Quantity,
-                fhir.Date,
-                fhir.Boolean,
-                fhir.Markdown,
+                fhir.date_,
+                fhir.boolean,
+                fhir.markdown,
                 Attachment,
                 Reference,
-            ],
-            field_name_base="value",
-            required=False,
-        )
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
+        description="A value for the characteristic",
+        default=None,
+        init=False,
+    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueDate: Optional[fhir.date_] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueAttachment: Optional[Attachment] = None
+        valueReference: Optional[Reference] = None
 
 class ManufacturedItemDefinitionComponent(BackboneElement):
     """

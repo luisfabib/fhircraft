@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -58,14 +58,19 @@ class MedicationKnowledgeIngredient(BackboneElement):
     Identifies a particular constituent of interest in the product.
     """
 
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
+    item: Annotated[
+        Union[
+            CodeableConcept,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Medication(s) or substance(s) contained in the medication",
-        default=None,
+        init=False,
     )
-    itemReference: Optional[Reference] = Field(
-        description="Medication(s) or substance(s) contained in the medication",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        itemCodeableConcept: Optional[CodeableConcept] = None
+        itemReference: Optional[Reference] = None
     isActive: Optional[fhir.boolean] = Field(
         description="Active ingredient indicator",
         default=None,
@@ -74,22 +79,6 @@ class MedicationKnowledgeIngredient(BackboneElement):
         description="Quantity of ingredient present",
         default=None,
     )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="item",
-            required=True,
-        )
 
 
 class MedicationKnowledgeCost(BackboneElement):
@@ -145,34 +134,23 @@ class MedicationKnowledgeAdministrationGuidelinesPatientCharacteristics(
     Characteristics of the patient that are relevant to the administration guidelines (for example, height, weight, gender, etc.).
     """
 
-    characteristicCodeableConcept: Optional[CodeableConcept] = Field(
+    characteristic: Annotated[
+        Union[
+            CodeableConcept,
+            Quantity,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Specific characteristic that is relevant to the administration guideline",
-        default=None,
+        init=False,
     )
-    characteristicQuantity: Optional[Quantity] = Field(
-        description="Specific characteristic that is relevant to the administration guideline",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        characteristicCodeableConcept: Optional[CodeableConcept] = None
+        characteristicQuantity: Optional[Quantity] = None
     value: Optional[ListType[fhir.string]] = Field(
         description="The specific characteristic",
         default=None,
     )
-
-    @property
-    def characteristic(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="characteristic",
-        )
-
-    @model_validator(mode="after")
-    def characteristic_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity],
-            field_name_base="characteristic",
-            required=True,
-        )
 
 
 class MedicationKnowledgeAdministrationGuidelines(BackboneElement):
@@ -186,36 +164,28 @@ class MedicationKnowledgeAdministrationGuidelines(BackboneElement):
             default=None,
         )
     )
-    indicationCodeableConcept: Optional[CodeableConcept] = Field(
+    indication: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Indication for use that apply to the specific administration guidelines",
         default=None,
+        init=False,
     )
-    indicationReference: Optional[Reference] = Field(
-        description="Indication for use that apply to the specific administration guidelines",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        indicationCodeableConcept: Optional[CodeableConcept] = None
+        indicationReference: Optional[Reference] = None
     patientCharacteristics: Optional[
         ListType[MedicationKnowledgeAdministrationGuidelinesPatientCharacteristics]
     ] = Field(
         description="Characteristics of the patient that are relevant to the administration guidelines",
         default=None,
     )
-
-    @property
-    def indication(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="indication",
-        )
-
-    @model_validator(mode="after")
-    def indication_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="indication",
-            required=False,
-        )
 
 
 class MedicationKnowledgeMedicineClassification(BackboneElement):
@@ -256,38 +226,26 @@ class MedicationKnowledgeDrugCharacteristic(BackboneElement):
         description="code specifying the type of characteristic of medication",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                fhir.string,
+                Quantity,
+                fhir.base64Binary,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Description of the characteristic",
         default=None,
+        init=False,
     )
-    valueString: Optional[fhir.string] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Description of the characteristic",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.String, Quantity, fhir.Base64Binary],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueQuantity: Optional[Quantity] = None
+        valueBase64Binary: Optional[fhir.base64Binary] = None
 
 
 class MedicationKnowledgeRegulatorySubstitution(BackboneElement):

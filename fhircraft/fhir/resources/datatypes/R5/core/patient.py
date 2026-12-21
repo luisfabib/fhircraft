@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -117,14 +118,22 @@ class Patient(DomainResource):
         description="The date of birth for the individual",
         default=None,
     )
-    deceasedBoolean: Optional[fhir.boolean] = Field(
+    deceased: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Indicates if the individual is deceased or not",
         default=None,
+        init=False,
     )
-    deceasedDateTime: Optional[fhir.dateTime] = Field(
-        description="Indicates if the individual is deceased or not",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        deceasedBoolean: Optional[fhir.boolean] = None
+        deceasedDateTime: Optional[fhir.dateTime] = None
     address: Optional[ListType[Address]] = Field(
         description="An address for the individual",
         default=None,
@@ -133,14 +142,22 @@ class Patient(DomainResource):
         description="Marital (civil) status of a patient",
         default=None,
     )
-    multipleBirthBoolean: Optional[fhir.boolean] = Field(
+    multipleBirth: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.integer,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Whether patient is part of a multiple birth",
         default=None,
+        init=False,
     )
-    multipleBirthInteger: Optional[fhir.integer] = Field(
-        description="Whether patient is part of a multiple birth",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        multipleBirthBoolean: Optional[fhir.boolean] = None
+        multipleBirthInteger: Optional[fhir.integer] = None
     photo: Optional[ListType[Attachment]] = Field(
         description="Image of the patient",
         default=None,
@@ -165,38 +182,6 @@ class Patient(DomainResource):
         description="Link to a Patient or RelatedPerson resource that concerns the same actual individual",
         default=None,
     )
-
-    @property
-    def deceased(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="deceased",
-        )
-
-    @property
-    def multipleBirth(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="multipleBirth",
-        )
-
-    @model_validator(mode="after")
-    def deceased_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, fhir.DateTime],
-            field_name_base="deceased",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def multipleBirth_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, fhir.Integer],
-            field_name_base="multipleBirth",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_pat_1_constraint_validator(self):

@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -98,14 +99,22 @@ class Provenance(DomainResource):
         description="Target Reference(s) (usually version specific)",
         min_length=1,
     )
-    occurredPeriod: Optional[Period] = Field(
+    occurred: Annotated[
+        Optional[
+            Union[
+                Period,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the activity occurred",
         default=None,
+        init=False,
     )
-    occurredDateTime: Optional[fhir.dateTime] = Field(
-        description="When the activity occurred",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurredPeriod: Optional[Period] = None
+        occurredDateTime: Optional[fhir.dateTime] = None
     recorded: Optional[fhir.instant] = Field(
         description="When the activity was recorded / updated",
         default=None,
@@ -150,22 +159,6 @@ class Provenance(DomainResource):
         description="Signature on target",
         default=None,
     )
-
-    @property
-    def occurred(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurred",
-        )
-
-    @model_validator(mode="after")
-    def occurred_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, fhir.DateTime],
-            field_name_base="occurred",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_prov_1_constraint_validator(self):

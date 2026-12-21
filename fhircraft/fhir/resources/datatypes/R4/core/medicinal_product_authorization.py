@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -60,34 +60,26 @@ class MedicinalProductAuthorizationProcedure(BackboneElement):
     type: CodeableConcept = Field(
         description="Type of procedure",
     )
-    datePeriod: Optional[Period] = Field(
+    date: Annotated[
+        Optional[
+            Union[
+                Period,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Date of procedure",
         default=None,
+        init=False,
     )
-    dateDateTime: Optional[fhir.dateTime] = Field(
-        description="Date of procedure",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        datePeriod: Optional[Period] = None
+        dateDateTime: Optional[fhir.dateTime] = None
     application: Optional[ListType["MedicinalProductAuthorizationProcedure"]] = Field(
         description="Applcations submitted to obtain a marketing authorization",
         default=None,
     )
-
-    @property
-    def date(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="date",
-        )
-
-    @model_validator(mode="after")
-    def date_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, fhir.DateTime],
-            field_name_base="date",
-            required=False,
-        )
 
 
 class MedicinalProductAuthorization(DomainResource):

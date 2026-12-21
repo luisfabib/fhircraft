@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -86,34 +87,26 @@ class ImplementationGuideDefinitionResource(BackboneElement):
         description="Reason why included in guide",
         default=None,
     )
-    exampleBoolean: Optional[fhir.boolean] = Field(
+    example: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Is an example/What is this an example of?",
         default=None,
+        init=False,
     )
-    exampleCanonical: Optional[fhir.canonical] = Field(
-        description="Is an example/What is this an example of?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        exampleBoolean: Optional[fhir.boolean] = None
+        exampleCanonical: Optional[fhir.canonical] = None
     groupingId: Optional[fhir.id_] = Field(
         description="Grouping this is part of",
         default=None,
     )
-
-    @property
-    def example(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="example",
-        )
-
-    @model_validator(mode="after")
-    def example_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, fhir.Canonical],
-            field_name_base="example",
-            required=False,
-        )
 
 
 class ImplementationGuideDefinitionPage(BackboneElement):
@@ -121,14 +114,19 @@ class ImplementationGuideDefinitionPage(BackboneElement):
     A page / section in the implementation guide. The root page is the implementation guide home page.
     """
 
-    nameUrl: Optional[fhir.url] = Field(
+    name: Annotated[
+        Union[
+            fhir.url,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Where to find that page",
-        default=None,
+        init=False,
     )
-    nameReference: Optional[Reference] = Field(
-        description="Where to find that page",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        nameUrl: Optional[fhir.url] = None
+        nameReference: Optional[Reference] = None
     title: fhir.string = Field(
         description="Short title shown for navigational assistance",
     )
@@ -139,22 +137,6 @@ class ImplementationGuideDefinitionPage(BackboneElement):
         description="Nested Pages / Sections",
         default=None,
     )
-
-    @property
-    def name(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="name",
-        )
-
-    @model_validator(mode="after")
-    def name_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Url, Reference],
-            field_name_base="name",
-            required=True,
-        )
 
 
 class ImplementationGuideDefinitionParameter(BackboneElement):
@@ -222,34 +204,26 @@ class ImplementationGuideManifestResource(BackboneElement):
     reference: Reference = Field(
         description="Location of the resource",
     )
-    exampleBoolean: Optional[fhir.boolean] = Field(
+    example: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Is an example/What is this an example of?",
         default=None,
+        init=False,
     )
-    exampleCanonical: Optional[fhir.canonical] = Field(
-        description="Is an example/What is this an example of?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        exampleBoolean: Optional[fhir.boolean] = None
+        exampleCanonical: Optional[fhir.canonical] = None
     relativePath: Optional[fhir.url] = Field(
         description="Relative path for page in IG",
         default=None,
     )
-
-    @property
-    def example(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="example",
-        )
-
-    @model_validator(mode="after")
-    def example_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, fhir.Canonical],
-            field_name_base="example",
-            required=False,
-        )
 
 
 class ImplementationGuideManifestPage(BackboneElement):

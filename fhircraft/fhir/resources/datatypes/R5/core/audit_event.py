@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -67,38 +67,28 @@ class AuditEventAgent(BackboneElement):
         description="Policy that authorized the agent participation in the event",
         default=None,
     )
-    networkReference: Optional[Reference] = Field(
+    network: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.uri,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="This agent network location for the activity",
         default=None,
+        init=False,
     )
-    networkUri: Optional[fhir.uri] = Field(
-        description="This agent network location for the activity",
-        default=None,
-    )
-    networkString: Optional[fhir.string] = Field(
-        description="This agent network location for the activity",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        networkReference: Optional[Reference] = None
+        networkUri: Optional[fhir.uri] = None
+        networkString: Optional[fhir.string] = None
     authorization: Optional[ListType[CodeableConcept]] = Field(
         description="Allowable authorization for this agent",
         default=None,
     )
-
-    @property
-    def network(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="network",
-        )
-
-    @model_validator(mode="after")
-    def network_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Uri, fhir.String],
-            field_name_base="network",
-            required=False,
-        )
 
 
 class AuditEventSource(BackboneElement):
@@ -127,78 +117,37 @@ class AuditEventEntityDetail(BackboneElement):
     type: CodeableConcept = Field(
         description="Name of the property",
     )
-    valueQuantity: Optional[Quantity] = Field(
+    value: Annotated[
+        Union[
+            Quantity,
+            CodeableConcept,
+            fhir.string,
+            fhir.boolean,
+            fhir.integer,
+            Range,
+            Ratio,
+            fhir.time_,
+            fhir.dateTime,
+            Period,
+            fhir.base64Binary,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Property value",
-        default=None,
+        init=False,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Property value",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Property value",
-        default=None,
-    )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
-        description="Property value",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                Quantity,
-                CodeableConcept,
-                fhir.String,
-                fhir.Boolean,
-                fhir.Integer,
-                Range,
-                Ratio,
-                fhir.Time,
-                fhir.DateTime,
-                Period,
-                fhir.Base64Binary,
-            ],
-            field_name_base="value",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        valueQuantity: Optional[Quantity] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueString: Optional[fhir.string] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueTime: Optional[fhir.time_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valuePeriod: Optional[Period] = None
+        valueBase64Binary: Optional[fhir.base64Binary] = None
 
 
 class AuditEventEntityAgent(BackboneElement):
@@ -230,38 +179,28 @@ class AuditEventEntityAgent(BackboneElement):
         description="Policy that authorized the agent participation in the event",
         default=None,
     )
-    networkReference: Optional[Reference] = Field(
+    network: Annotated[
+        Optional[
+            Union[
+                Reference,
+                fhir.uri,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="This agent network location for the activity",
         default=None,
+        init=False,
     )
-    networkUri: Optional[fhir.uri] = Field(
-        description="This agent network location for the activity",
-        default=None,
-    )
-    networkString: Optional[fhir.string] = Field(
-        description="This agent network location for the activity",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        networkReference: Optional[Reference] = None
+        networkUri: Optional[fhir.uri] = None
+        networkString: Optional[fhir.string] = None
     authorization: Optional[ListType[CodeableConcept]] = Field(
         description="Allowable authorization for this agent",
         default=None,
     )
-
-    @property
-    def network(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="network",
-        )
-
-    @model_validator(mode="after")
-    def network_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Uri, fhir.String],
-            field_name_base="network",
-            required=False,
-        )
 
 
 class AuditEventEntity(BackboneElement):
@@ -320,14 +259,22 @@ class AuditEvent(DomainResource):
         description="emergency | alert | critical | error | warning | notice | informational | debug",
         default=None,
     )
-    occurredPeriod: Optional[Period] = Field(
+    occurred: Annotated[
+        Optional[
+            Union[
+                Period,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the activity occurred",
         default=None,
+        init=False,
     )
-    occurredDateTime: Optional[fhir.dateTime] = Field(
-        description="When the activity occurred",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        occurredPeriod: Optional[Period] = None
+        occurredDateTime: Optional[fhir.dateTime] = None
     recorded: fhir.instant = Field(
         description="time when the event was recorded",
     )
@@ -363,18 +310,3 @@ class AuditEvent(DomainResource):
         default=None,
     )
 
-    @property
-    def occurred(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="occurred",
-        )
-
-    @model_validator(mode="after")
-    def occurred_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, fhir.DateTime],
-            field_name_base="occurred",
-            required=False,
-        )

@@ -1,8 +1,8 @@
-from typing import Optional
+from typing import Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 import fhircraft.fhir.resources.datatypes.R4.primitive as fhir
 from .backbone_element import BackboneElement
@@ -16,14 +16,22 @@ class Population(BackboneElement):
 
     _type = "BackboneElement"
 
-    ageRange: Optional[Range] = Field(
+    age: Annotated[
+        Optional[
+            Union[
+                Range,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The age of the specific population",
         default=None,
+        init=False,
     )
-    ageCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The age of the specific population",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        ageRange: Optional[Range] = None
+        ageCodeableConcept: Optional[CodeableConcept] = None
     gender: Optional[CodeableConcept] = Field(
         description="The gender of the specific population",
         default=None,
@@ -37,17 +45,3 @@ class Population(BackboneElement):
         default=None,
     )
 
-    @model_validator(mode="after")
-    def age_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Range", "CodeableConcept"],
-            field_name_base="age",
-        )
-
-    @property
-    def age(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="age",
-        )

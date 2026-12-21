@@ -45,6 +45,7 @@ __all__ = [
     "Unescape",
     "Split",
     "Join",
+    "Trim",
 ]
 
 
@@ -1160,9 +1161,6 @@ class Split(StringManipulationFunction):
 
         Returns:
             FHIRPathCollection: The output collection.
-
-        Raises:
-            FHIRPathEvaluationError: If the target system is not supported.
         """
         # If the input collection is empty, return an empty collection
         if not collection:
@@ -1180,6 +1178,34 @@ class Split(StringManipulationFunction):
         separator = self.validate_parameter(separator, (System.String,)).to_python()
         # Split the string using the separator and wrap the result in a FHIRPathCollection
         return FHIRPathCollection.wrap(string.split(separator))
+
+
+class Trim(StringManipulationFunction):
+    """
+    A representation of the FHIRPath [`trim()`](https://hl7.org/fhirpath/N1/#trim-string) function.
+    """
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the trimmed string for the given input string.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+        """
+        # If the input collection is empty, return an empty collection
+        if not collection:
+            return FHIRPathCollection()
+        # Get string
+        string = self._validate_as_singleton(collection)
+        string = self.validate_parameter(string, (System.String,)).to_python()
+        # Trim the string and wrap the result in a FHIRPathCollection
+        return FHIRPathCollection.wrap(string.strip())
 
 
 class Concatenation(FHIRPathNode):

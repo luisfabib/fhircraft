@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -98,30 +99,22 @@ class RequestOrchestrationActionRelatedAction(BackboneElement):
         description="before | before-start | before-end | concurrent | concurrent-with-start | concurrent-with-end | after | after-start | after-end",
         default=None,
     )
-    offsetDuration: Optional[Duration] = Field(
+    offset: Annotated[
+        Optional[
+            Union[
+                Duration,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="time offset for the relationship",
         default=None,
+        init=False,
     )
-    offsetRange: Optional[Range] = Field(
-        description="time offset for the relationship",
-        default=None,
-    )
-
-    @property
-    def offset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="offset",
-        )
-
-    @model_validator(mode="after")
-    def offset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Duration, Range],
-            field_name_base="offset",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        offsetDuration: Optional[Duration] = None
+        offsetRange: Optional[Range] = None
 
 
 class RequestOrchestrationActionParticipant(BackboneElement):
@@ -149,30 +142,22 @@ class RequestOrchestrationActionParticipant(BackboneElement):
         description="E.g. Author, Reviewer, Witness, etc",
         default=None,
     )
-    actorCanonical: Optional[fhir.canonical] = Field(
+    actor: Annotated[
+        Optional[
+            Union[
+                fhir.canonical,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Who/what is participating?",
         default=None,
+        init=False,
     )
-    actorReference: Optional[Reference] = Field(
-        description="Who/what is participating?",
-        default=None,
-    )
-
-    @property
-    def actor(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="actor",
-        )
-
-    @model_validator(mode="after")
-    def actor_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Canonical, Reference],
-            field_name_base="actor",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        actorCanonical: Optional[fhir.canonical] = None
+        actorReference: Optional[Reference] = None
 
 
 class RequestOrchestrationActionDynamicValue(BackboneElement):
@@ -247,30 +232,30 @@ class RequestOrchestrationAction(BackboneElement):
         description="Relationship to another action",
         default=None,
     )
-    timingDateTime: Optional[fhir.dateTime] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Age,
+                Period,
+                Duration,
+                Range,
+                Timing,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the action should take place",
         default=None,
+        init=False,
     )
-    timingAge: Optional[Age] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingPeriod: Optional[Period] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingDuration: Optional[Duration] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingRange: Optional[Range] = Field(
-        description="When the action should take place",
-        default=None,
-    )
-    timingTiming: Optional[Timing] = Field(
-        description="When the action should take place",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingDateTime: Optional[fhir.dateTime] = None
+        timingAge: Optional[Age] = None
+        timingPeriod: Optional[Period] = None
+        timingDuration: Optional[Duration] = None
+        timingRange: Optional[Range] = None
+        timingTiming: Optional[Timing] = None
     location: Optional[CodeableReference] = Field(
         description="Where it should happen",
         default=None,
@@ -307,14 +292,22 @@ class RequestOrchestrationAction(BackboneElement):
         description="The target of the action",
         default=None,
     )
-    definitionCanonical: Optional[fhir.canonical] = Field(
+    definition: Annotated[
+        Optional[
+            Union[
+                fhir.canonical,
+                fhir.uri,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Description of the activity to be performed",
         default=None,
+        init=False,
     )
-    definitionUri: Optional[fhir.uri] = Field(
-        description="Description of the activity to be performed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        definitionCanonical: Optional[fhir.canonical] = None
+        definitionUri: Optional[fhir.uri] = None
     transform: Optional[fhir.canonical] = Field(
         description="Transform to apply the template",
         default=None,
@@ -327,38 +320,6 @@ class RequestOrchestrationAction(BackboneElement):
         description="Sub action",
         default=None,
     )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @property
-    def definition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="definition",
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Age, Period, Duration, Range, Timing],
-            field_name_base="timing",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def definition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Canonical, fhir.Uri],
-            field_name_base="definition",
-            required=False,
-        )
 
 
 class RequestOrchestration(DomainResource):

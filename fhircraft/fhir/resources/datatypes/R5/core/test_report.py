@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -127,30 +128,22 @@ class TestReportSetupActionAssertRequirement(BackboneElement):
     Links or references providing traceability to the testing requirements for this assert.
     """
 
-    linkUri: Optional[fhir.uri] = Field(
+    link: Annotated[
+        Optional[
+            Union[
+                fhir.uri,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Link or reference to the testing requirement",
         default=None,
+        init=False,
     )
-    linkCanonical: Optional[fhir.canonical] = Field(
-        description="Link or reference to the testing requirement",
-        default=None,
-    )
-
-    @property
-    def link(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="link",
-        )
-
-    @model_validator(mode="after")
-    def link_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Uri, fhir.Canonical],
-            field_name_base="link",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        linkUri: Optional[fhir.uri] = None
+        linkCanonical: Optional[fhir.canonical] = None
 
 
 class TestReportTestActionAssert(BackboneElement):

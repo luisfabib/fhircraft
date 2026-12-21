@@ -1,8 +1,8 @@
-from typing import Optional
+from typing import Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 import fhircraft.fhir.resources.datatypes.R4.primitive as fhir
 from .codeable_concept import CodeableConcept
@@ -18,18 +18,24 @@ class SubstanceAmount(BackboneElement):
 
     _type = "BackboneElement"
 
-    amountQuantity: Optional[Quantity] = Field(
+    amount: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Used to capture quantitative values for a variety of elements. If only limits are given, the arithmetic mean would be the average. If only a single definite value for a given element is given, it would be captured in this field",
         default=None,
+        init=False,
     )
-    amountRange: Optional[Range] = Field(
-        description="Used to capture quantitative values for a variety of elements. If only limits are given, the arithmetic mean would be the average. If only a single definite value for a given element is given, it would be captured in this field",
-        default=None,
-    )
-    amountString: Optional[fhir.string] = Field(
-        description="Used to capture quantitative values for a variety of elements. If only limits are given, the arithmetic mean would be the average. If only a single definite value for a given element is given, it would be captured in this field",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        amountQuantity: Optional[Quantity] = None
+        amountRange: Optional[Range] = None
+        amountString: Optional[fhir.string] = None
     amountType: Optional[CodeableConcept] = Field(
         description="Most elements that require a quantitative value will also have a field called amount type. Amount type should always be specified because the actual value of the amount is often dependent on it. EXAMPLE: In capturing the actual relative amounts of substances or molecular fragments it is essential to indicate whether the amount refers to a mole ratio or weight ratio. For any given element an effort should be made to use same the amount type for all related definitional elements",
         default=None,
@@ -43,17 +49,3 @@ class SubstanceAmount(BackboneElement):
         default=None,
     )
 
-    @model_validator(mode="after")
-    def amount_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Quantity", "Range", fhir.String],
-            field_name_base="amount",
-        )
-
-    @property
-    def amount(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="amount",
-        )

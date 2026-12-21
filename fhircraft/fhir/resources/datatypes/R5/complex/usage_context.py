@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
 from fhircraft.fhir.resources.datatypes.R5.complex import (
     DataType,
@@ -24,34 +24,24 @@ class UsageContext(DataType):
     code: Coding = Field(
         description="Type of context being specified",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value that defines the context",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Value that defines the context",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value that defines the context",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Value that defines the context",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueReference: Optional[Reference] = None
 
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range, Reference],
-            field_name_base="value",
-        )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )

@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -110,18 +111,24 @@ class ActivityDefinition(DomainResource):
         description="For testing purposes, not real usage",
         default=None,
     )
-    subjectCodeableConcept: Optional[CodeableConcept] = Field(
+    subject: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+                fhir.canonical,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Type of individual the activity definition is intended for",
         default=None,
+        init=False,
     )
-    subjectReference: Optional[Reference] = Field(
-        description="Type of individual the activity definition is intended for",
-        default=None,
-    )
-    subjectCanonical: Optional[fhir.canonical] = Field(
-        description="Type of individual the activity definition is intended for",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        subjectCodeableConcept: Optional[CodeableConcept] = None
+        subjectReference: Optional[Reference] = None
+        subjectCanonical: Optional[fhir.canonical] = None
     date: Optional[fhir.dateTime] = Field(
         description="Date last changed",
         default=None,
@@ -222,30 +229,30 @@ class ActivityDefinition(DomainResource):
         description="True if the activity should not be performed",
         default=None,
     )
-    timingTiming: Optional[Timing] = Field(
+    timing: Annotated[
+        Optional[
+            Union[
+                Timing,
+                fhir.dateTime,
+                Age,
+                Period,
+                Range,
+                Duration,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When activity is to occur",
         default=None,
+        init=False,
     )
-    timingDateTime: Optional[fhir.dateTime] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
-    timingAge: Optional[Age] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
-    timingPeriod: Optional[Period] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
-    timingRange: Optional[Range] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
-    timingDuration: Optional[Duration] = Field(
-        description="When activity is to occur",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        timingTiming: Optional[Timing] = None
+        timingDateTime: Optional[fhir.dateTime] = None
+        timingAge: Optional[Age] = None
+        timingPeriod: Optional[Period] = None
+        timingRange: Optional[Range] = None
+        timingDuration: Optional[Duration] = None
     location: Optional[Reference] = Field(
         description="Where it should happen",
         default=None,
@@ -254,14 +261,22 @@ class ActivityDefinition(DomainResource):
         description="Who should participate in the action",
         default=None,
     )
-    productReference: Optional[Reference] = Field(
+    product: Annotated[
+        Optional[
+            Union[
+                Reference,
+                CodeableConcept,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What\u0027s administered/supplied",
         default=None,
+        init=False,
     )
-    productCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What\u0027s administered/supplied",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        productReference: Optional[Reference] = None
+        productCodeableConcept: Optional[CodeableConcept] = None
     quantity: Optional[Quantity] = Field(
         description="How much is administered/consumed/supplied",
         default=None,
@@ -294,54 +309,6 @@ class ActivityDefinition(DomainResource):
         description="Dynamic aspects of the definition",
         default=None,
     )
-
-    @property
-    def subject(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="subject",
-        )
-
-    @property
-    def timing(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="timing",
-        )
-
-    @property
-    def product(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="product",
-        )
-
-    @model_validator(mode="after")
-    def subject_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference, fhir.Canonical],
-            field_name_base="subject",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def timing_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Timing, fhir.DateTime, Age, Period, Range, Duration],
-            field_name_base="timing",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def product_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="product",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

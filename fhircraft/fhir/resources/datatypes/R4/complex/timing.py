@@ -1,4 +1,5 @@
-from typing import List, Optional, TYPE_CHECKING
+from typing import List, Optional, TYPE_CHECKING, Annotated, Union
+from fhircraft.fhir.resources.base import TypeChoice
 
 from pydantic import Field, model_validator
 
@@ -22,18 +23,24 @@ class TimingRepeat(BackboneElement):
 
     _type = "BackboneElement"
 
-    boundsDuration: Optional["Duration"] = Field(
+    bounds: Annotated[
+        Optional[
+            Union[
+                "Duration",
+                "Range",
+                "Period",
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Length/Range of lengths, or (Start and/or end) limits",
         default=None,
+        init=False,
     )
-    boundsRange: Optional["Range"] = Field(
-        description="Length/Range of lengths, or (Start and/or end) limits",
-        default=None,
-    )
-    boundsPeriod: Optional["Period"] = Field(
-        description="Length/Range of lengths, or (Start and/or end) limits",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        boundsDuration: Optional["Duration"] = None
+        boundsRange: Optional["Range"] = None
+        boundsPeriod: Optional["Period"] = None
     count: Optional[fhir.positiveInt] = Field(
         description="Number of times to repeat",
         default=None,
@@ -90,21 +97,6 @@ class TimingRepeat(BackboneElement):
         description="Minutes from event (before or after)",
         default=None,
     )
-
-    @model_validator(mode="after")
-    def bounds_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Duration", "Range", "Period"],
-            field_name_base="bounds",
-        )
-
-    @property
-    def bounds(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="bounds",
-        )
 
 
 class Timing(BackboneElement):

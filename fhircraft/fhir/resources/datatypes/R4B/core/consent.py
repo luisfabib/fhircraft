@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -185,14 +186,22 @@ class Consent(DomainResource):
         description="Custodian of the consent",
         default=None,
     )
-    sourceAttachment: Optional[Attachment] = Field(
+    source: Annotated[
+        Optional[
+            Union[
+                Attachment,
+                Reference,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Source from which this consent is taken",
         default=None,
+        init=False,
     )
-    sourceReference: Optional[Reference] = Field(
-        description="Source from which this consent is taken",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        sourceAttachment: Optional[Attachment] = None
+        sourceReference: Optional[Reference] = None
     policy: Optional[ListType[ConsentPolicy]] = Field(
         description="Policies covered by this consent",
         default=None,
@@ -209,22 +218,6 @@ class Consent(DomainResource):
         description="Constraints to the base Consent.policyRule",
         default=None,
     )
-
-    @property
-    def source(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="source",
-        )
-
-    @model_validator(mode="after")
-    def source_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Attachment, Reference],
-            field_name_base="source",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_ppc_1_constraint_validator(self):

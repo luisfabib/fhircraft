@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -46,57 +47,31 @@ class EvidenceVariableCharacteristicDefinitionByTypeAndValue(BackboneElement):
         description="Device used for determining characteristic",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Union[
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+            Reference,
+            fhir.id_,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
-    )
-    valueId: Optional[fhir.id_] = Field(
-        description="Defines the characteristic when coupled with characteristic.type",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueReference: Optional[Reference] = None
+        valueId: Optional[fhir.id_] = None
     offset: Optional[CodeableConcept] = Field(
         description="Reference point for valueQuantity or valueRange",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[
-                CodeableConcept,
-                fhir.Boolean,
-                Quantity,
-                Range,
-                Reference,
-                fhir.Id,
-            ],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class EvidenceVariableCharacteristicDefinitionByCombination(BackboneElement):
@@ -130,22 +105,26 @@ class EvidenceVariableCharacteristicTimeFromEvent(BackboneElement):
         description="Used for footnotes or explanatory notes",
         default=None,
     )
-    eventCodeableConcept: Optional[CodeableConcept] = Field(
+    event: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Reference,
+                fhir.dateTime,
+                fhir.id_,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The event used as a base point (reference point) in time",
         default=None,
+        init=False,
     )
-    eventReference: Optional[Reference] = Field(
-        description="The event used as a base point (reference point) in time",
-        default=None,
-    )
-    eventDateTime: Optional[fhir.dateTime] = Field(
-        description="The event used as a base point (reference point) in time",
-        default=None,
-    )
-    eventId: Optional[fhir.id_] = Field(
-        description="The event used as a base point (reference point) in time",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        eventCodeableConcept: Optional[CodeableConcept] = None
+        eventReference: Optional[Reference] = None
+        eventDateTime: Optional[fhir.dateTime] = None
+        eventId: Optional[fhir.id_] = None
     quantity: Optional[Quantity] = Field(
         description="Used to express the observation at a defined amount of time before or after the event",
         default=None,
@@ -154,22 +133,6 @@ class EvidenceVariableCharacteristicTimeFromEvent(BackboneElement):
         description="Used to express the observation within a period before and/or after the event",
         default=None,
     )
-
-    @property
-    def event(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="event",
-        )
-
-    @model_validator(mode="after")
-    def event_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference, fhir.DateTime, fhir.Id],
-            field_name_base="event",
-            required=False,
-        )
 
 
 class EvidenceVariableCharacteristic(BackboneElement):
@@ -225,60 +188,44 @@ class EvidenceVariableCharacteristic(BackboneElement):
         description="Used to specify how two or more characteristics are combined",
         default=None,
     )
-    instancesQuantity: Optional[Quantity] = Field(
+    instances: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Number of occurrences meeting the characteristic",
         default=None,
+        init=False,
     )
-    instancesRange: Optional[Range] = Field(
-        description="Number of occurrences meeting the characteristic",
-        default=None,
-    )
-    durationQuantity: Optional[Quantity] = Field(
+    if TYPE_CHECKING:
+        instancesQuantity: Optional[Quantity] = None
+        instancesRange: Optional[Range] = None
+    duration: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Length of time in which the characteristic is met",
         default=None,
+        init=False,
     )
-    durationRange: Optional[Range] = Field(
-        description="Length of time in which the characteristic is met",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        durationQuantity: Optional[Quantity] = None
+        durationRange: Optional[Range] = None
     timeFromEvent: Optional[ListType[EvidenceVariableCharacteristicTimeFromEvent]] = (
         Field(
             description="Timing in which the characteristic is determined",
             default=None,
         )
     )
-
-    @property
-    def instances(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="instances",
-        )
-
-    @property
-    def duration(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="duration",
-        )
-
-    @model_validator(mode="after")
-    def instances_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Range],
-            field_name_base="instances",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def duration_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, Range],
-            field_name_base="duration",
-            required=False,
-        )
 
 
 class EvidenceVariableCategory(BackboneElement):
@@ -290,34 +237,24 @@ class EvidenceVariableCategory(BackboneElement):
         description="Description of the grouping",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Definition of the grouping",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Definition of the grouping",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Definition of the grouping",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
 
 
 class EvidenceVariable(DomainResource):
@@ -341,14 +278,22 @@ class EvidenceVariable(DomainResource):
         description="Business version of the evidence variable",
         default=None,
     )
-    versionAlgorithmString: Optional[fhir.string] = Field(
+    versionAlgorithm: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Coding,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="How to compare versions",
         default=None,
+        init=False,
     )
-    versionAlgorithmCoding: Optional[Coding] = Field(
-        description="How to compare versions",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        versionAlgorithmString: Optional[fhir.string] = None
+        versionAlgorithmCoding: Optional[Coding] = None
     name: Optional[fhir.string] = Field(
         description="Name for this evidence variable (computer friendly)",
         default=None,
@@ -452,22 +397,6 @@ class EvidenceVariable(DomainResource):
         description="A grouping for ordinal or polychotomous variables",
         default=None,
     )
-
-    @property
-    def versionAlgorithm(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="versionAlgorithm",
-        )
-
-    @model_validator(mode="after")
-    def versionAlgorithm_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Coding],
-            field_name_base="versionAlgorithm",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_cnl_0_constraint_validator(self):

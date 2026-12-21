@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -31,26 +32,25 @@ class GroupCharacteristic(BackboneElement):
     code: CodeableConcept = Field(
         description="Kind of characteristic",
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Union[
+            CodeableConcept,
+            fhir.boolean,
+            Quantity,
+            Range,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value held by characteristic",
-        default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value held by characteristic",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Value held by characteristic",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value held by characteristic",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Value held by characteristic",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueReference: Optional[Reference] = None
     exclude: fhir.boolean = Field(
         description="Group includes or excludes",
     )
@@ -58,22 +58,6 @@ class GroupCharacteristic(BackboneElement):
         description="Period over which characteristic is tested",
         default=None,
     )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, fhir.Boolean, Quantity, Range, Reference],
-            field_name_base="value",
-            required=True,
-        )
 
 
 class GroupMember(BackboneElement):

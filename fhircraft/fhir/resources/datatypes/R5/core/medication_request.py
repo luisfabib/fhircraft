@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -87,34 +87,23 @@ class MedicationRequestSubstitution(BackboneElement):
     Indicates whether or not substitution can or should be part of the dispense. In some cases, substitution must happen, in other cases substitution must not happen. This block explains the prescriber's intent. If nothing is specified substitution may be done.
     """
 
-    allowedBoolean: Optional[fhir.boolean] = Field(
+    allowed: Annotated[
+        Union[
+            fhir.boolean,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Whether substitution is allowed or not",
-        default=None,
+        init=False,
     )
-    allowedCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Whether substitution is allowed or not",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        allowedBoolean: Optional[fhir.boolean] = None
+        allowedCodeableConcept: Optional[CodeableConcept] = None
     reason: Optional[CodeableConcept] = Field(
         description="Why should (not) substitution be made",
         default=None,
     )
-
-    @property
-    def allowed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="allowed",
-        )
-
-    @model_validator(mode="after")
-    def allowed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, CodeableConcept],
-            field_name_base="allowed",
-            required=True,
-        )
 
 class MedicationRequest(DomainResource):
     """

@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-import fhircraft.fhir.resources.validators as fhir_validators
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
 from fhircraft.fhir.resources.datatypes.R5.complex import (
     BackboneType,
@@ -21,30 +21,24 @@ class ProductShelfLife(BackboneType):
         description="This describes the shelf life, taking into account various scenarios such as shelf life of the packaged Medicinal Product itself, shelf life after transformation where necessary and shelf life after the first opening of a bottle, etc. The shelf life type shall be specified using an appropriate controlled vocabulary The controlled term and the controlled term identifier shall be specified",
         default=None,
     )
-    periodDuration: Optional[Duration] = Field(
+    period: Annotated[
+        Optional[
+            Union[
+                Duration,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The shelf life time period can be specified using a numerical value for the period of time and its unit of time measurement The unit of measurement shall be specified in accordance with ISO 11240 and the resulting terminology The symbol and the symbol identifier shall be used",
         default=None,
+        init=False,
     )
-    periodString: Optional[fhir.string] = Field(
-        description="The shelf life time period can be specified using a numerical value for the period of time and its unit of time measurement The unit of measurement shall be specified in accordance with ISO 11240 and the resulting terminology The symbol and the symbol identifier shall be used",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        periodDuration: Optional[Duration] = None
+        periodString: Optional[fhir.string] = None
     specialPrecautionsForStorage: Optional[List[CodeableConcept]] = Field(
         description="Special precautions for storage, if any, can be specified using an appropriate controlled vocabulary The controlled term and the controlled term identifier shall be specified",
         default=None,
     )
 
-    @model_validator(mode="after")
-    def period_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Duration, fhir.String],
-            field_name_base="period",
-        )
-
-    @property
-    def period(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="period",
-        )

@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -96,14 +96,22 @@ class DetectedIssue(DomainResource):
         description="Encounter detected issue is part of",
         default=None,
     )
-    identifiedDateTime: Optional[fhir.dateTime] = Field(
+    identified: Annotated[
+        Optional[
+            Union[
+                fhir.dateTime,
+                Period,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When identified",
         default=None,
+        init=False,
     )
-    identifiedPeriod: Optional[Period] = Field(
-        description="When identified",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        identifiedDateTime: Optional[fhir.dateTime] = None
+        identifiedPeriod: Optional[Period] = None
     author: Optional[Reference] = Field(
         description="The provider or device that identified the issue",
         default=None,
@@ -129,18 +137,3 @@ class DetectedIssue(DomainResource):
         default=None,
     )
 
-    @property
-    def identified(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="identified",
-        )
-
-    @model_validator(mode="after")
-    def identified_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.DateTime, Period],
-            field_name_base="identified",
-            required=False,
-        )

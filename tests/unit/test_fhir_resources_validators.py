@@ -24,9 +24,7 @@ from fhircraft.fhir.resources.validators import (
     validate_FHIR_model_pattern,
     validate_FHIR_element_fixed_value,
     validate_FHIR_model_fixed_value,
-    validate_type_choice_element,
     validate_slicing_cardinalities,
-    get_type_choice_value_by_base,
 )
 
 # ===========================================================
@@ -731,104 +729,6 @@ def test_validate_FHIR_model_fixed_value__delegates_to_element_fixed_value(
 
 
 # ===========================================================
-# validate_type_choice_element()
-# ===========================================================
-
-
-def test_validate_type_choice_element__skip_mode_returns_instance():
-    instance = MockTypeChoiceModel(valueString=String(value="hello"))
-    with override_config(validation_mode="skip"):
-        result = validate_type_choice_element(instance, ["String"], "value")
-    assert result is instance
-
-
-def test_validate_type_choice_element__single_value_set_is_valid():
-    instance = MockTypeChoiceModel(valueString=String(value="hello"))
-    result = validate_type_choice_element(
-        instance, ["String", "Integer", "Boolean"], "value"
-    )
-    assert result is instance
-
-
-def test_validate_type_choice_element__no_value_set_not_required_is_valid():
-    instance = MockTypeChoiceModel()
-    result = validate_type_choice_element(
-        instance, ["String", "Integer", "Boolean"], "value", required=False
-    )
-    assert result is instance
-
-
-def test_validate_type_choice_element__multiple_values_set_raises():
-    instance = MockTypeChoiceModel(
-        valueString=String(value="hello"), valueInteger=Integer(value=42)
-    )
-    with pytest.raises(PydanticCustomError, match="can only have one value set"):
-        validate_type_choice_element(
-            instance, ["String", "Integer", "Boolean"], "value"
-        )
-
-
-def test_validate_type_choice_element__required_and_no_value_raises():
-    instance = MockTypeChoiceModel()
-    with pytest.raises(PydanticCustomError, match="must have one value set"):
-        validate_type_choice_element(
-            instance, ["String", "Integer", "Boolean"], "value", required=True
-        )
-
-
-def test_validate_type_choice_element__required_and_value_set_is_valid():
-    instance = MockTypeChoiceModel(valueInteger=Integer(value=7))
-    result = validate_type_choice_element(
-        instance, ["String", "Integer", "Boolean"], "value", required=True
-    )
-    assert result is instance
-
-
-def test_validate_type_choice_element__non_allowed_type_raises():
-    # valueBoolean is set but only String and Integer are allowed
-    instance = MockTypeChoiceModel(valueBoolean=Boolean(value=True))
-    with pytest.raises(PydanticCustomError, match="cannot use non-allowed type"):
-        validate_type_choice_element(instance, ["String", "Integer"], "value")
-
-
-def test_validate_type_choice_element__explicit_non_allowed_type_raises():
-    instance = MockTypeChoiceModel(valueBoolean=Boolean(value=True))
-    with pytest.raises(PydanticCustomError, match="cannot use non-allowed type"):
-        validate_type_choice_element(
-            instance,
-            ["String", "Integer", "Boolean"],
-            "value",
-            non_allowed_types=["Boolean"],
-        )
-
-
-def test_validate_type_choice_element__lenient_mode_warns_on_multiple_values():
-    instance = MockTypeChoiceModel(
-        valueString=String(value="a"), valueInteger=Integer(value=1)
-    )
-    with override_config(validation_mode="lenient"):
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            result = validate_type_choice_element(
-                instance, ["String", "Integer", "Boolean"], "value"
-            )
-    assert result is instance
-    assert any("can only have one value set" in str(w.message) for w in caught)
-
-
-def test_validate_type_choice_element__lenient_mode_warns_on_non_allowed_type():
-    instance = MockTypeChoiceModel(valueBoolean=True)
-    with override_config(validation_mode="lenient"):
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            result = validate_type_choice_element(
-                instance, ["String", "Integer"], "value"
-            )
-    assert result is instance
-    assert any("cannot use non-allowed type" in str(w.message) for w in caught)
-
-
-# ===========================================================
 # validate_slicing_cardinalities()
 # ===========================================================
 
@@ -968,39 +868,3 @@ def test_validate_slicing_cardinalities__no_slice_instances_skips_check(
     # Should not raise even though cardinality would be violated if checked
     result = validate_slicing_cardinalities(mock_cls, values, "items")
     assert result is values
-
-
-# ===========================================================
-# get_type_choice_value_by_base()
-# ===========================================================
-
-
-def test_get_type_choice_value_by_base__returns_correct_value():
-    instance = MockTypeChoiceModel(valueString="hello")
-    result = get_type_choice_value_by_base(instance, "value")
-    assert result == "hello"
-
-
-def test_get_type_choice_value_by_base__returns_none_when_no_matching_field():
-    instance = MockPatient(name="John")
-    result = get_type_choice_value_by_base(instance, "nonexistent")
-    assert result is None
-
-
-def test_get_type_choice_value_by_base__returns_none_when_all_matching_fields_are_none():
-    instance = MockTypeChoiceModel()
-    result = get_type_choice_value_by_base(instance, "value")
-    assert result is None
-
-
-def test_get_type_choice_value_by_base__returns_first_non_none_value():
-    # valueBoolean is set; function should return the first non-None field starting with "value"
-    instance = MockTypeChoiceModel(valueBoolean=Boolean(value=True))
-    result = get_type_choice_value_by_base(instance, "value")
-    assert result.value is True
-
-
-def test_get_type_choice_value_by_base__integer_value():
-    instance = MockTypeChoiceModel(valueInteger=Integer(value=99))
-    result = get_type_choice_value_by_base(instance, "value")
-    assert result.value == 99

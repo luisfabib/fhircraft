@@ -1,5 +1,6 @@
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -56,42 +57,30 @@ class FamilyMemberHistoryCondition(BackboneElement):
         description="Whether the condition contributed to the cause of death",
         default=None,
     )
-    onsetAge: Optional[Age] = Field(
+    onset: Annotated[
+        Optional[
+            Union[
+                Age,
+                Range,
+                Period,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When condition first manifested",
         default=None,
+        init=False,
     )
-    onsetRange: Optional[Range] = Field(
-        description="When condition first manifested",
-        default=None,
-    )
-    onsetPeriod: Optional[Period] = Field(
-        description="When condition first manifested",
-        default=None,
-    )
-    onsetString: Optional[fhir.string] = Field(
-        description="When condition first manifested",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        onsetAge: Optional[Age] = None
+        onsetRange: Optional[Range] = None
+        onsetPeriod: Optional[Period] = None
+        onsetString: Optional[fhir.string] = None
     note: Optional[ListType[Annotation]] = Field(
         description="Extra information about condition",
         default=None,
     )
-
-    @property
-    def onset(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="onset",
-        )
-
-    @model_validator(mode="after")
-    def onset_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Age, Range, Period, fhir.String],
-            field_name_base="onset",
-            required=False,
-        )
 
 
 class FamilyMemberHistoryProcedure(BackboneElement):
@@ -110,46 +99,32 @@ class FamilyMemberHistoryProcedure(BackboneElement):
         description="Whether the procedure contributed to the cause of death",
         default=None,
     )
-    performedAge: Optional[Age] = Field(
+    performed: Annotated[
+        Optional[
+            Union[
+                Age,
+                Range,
+                Period,
+                fhir.string,
+                fhir.dateTime,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="When the procedure was performed",
         default=None,
+        init=False,
     )
-    performedRange: Optional[Range] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedPeriod: Optional[Period] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedString: Optional[fhir.string] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
-    performedDateTime: Optional[fhir.dateTime] = Field(
-        description="When the procedure was performed",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        performedAge: Optional[Age] = None
+        performedRange: Optional[Range] = None
+        performedPeriod: Optional[Period] = None
+        performedString: Optional[fhir.string] = None
+        performedDateTime: Optional[fhir.dateTime] = None
     note: Optional[ListType[Annotation]] = Field(
         description="Extra information about the procedure",
         default=None,
     )
-
-    @property
-    def performed(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="performed",
-        )
-
-    @model_validator(mode="after")
-    def performed_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Age, Range, Period, fhir.String, fhir.DateTime],
-            field_name_base="performed",
-            required=False,
-        )
 
 
 class FamilyMemberHistory(DomainResource):
@@ -202,54 +177,68 @@ class FamilyMemberHistory(DomainResource):
         description="male | female | other | unknown",
         default=None,
     )
-    bornPeriod: Optional[Period] = Field(
+    born: Annotated[
+        Optional[
+            Union[
+                Period,
+                fhir.date_,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="(approximate) date of birth",
         default=None,
+        init=False,
     )
-    bornDate: Optional[fhir.date_] = Field(
-        description="(approximate) date of birth",
-        default=None,
-    )
-    bornString: Optional[fhir.string] = Field(
-        description="(approximate) date of birth",
-        default=None,
-    )
-    ageAge: Optional[Age] = Field(
+    if TYPE_CHECKING:
+        bornPeriod: Optional[Period] = None
+        bornDate: Optional[fhir.date_] = None
+        bornString: Optional[fhir.string] = None
+    age: Annotated[
+        Optional[
+            Union[
+                Age,
+                Range,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="(approximate) age",
         default=None,
+        init=False,
     )
-    ageRange: Optional[Range] = Field(
-        description="(approximate) age",
-        default=None,
-    )
-    ageString: Optional[fhir.string] = Field(
-        description="(approximate) age",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        ageAge: Optional[Age] = None
+        ageRange: Optional[Range] = None
+        ageString: Optional[fhir.string] = None
     estimatedAge: Optional[fhir.boolean] = Field(
         description="Age is estimated?",
         default=None,
     )
-    deceasedBoolean: Optional[fhir.boolean] = Field(
+    deceased: Annotated[
+        Optional[
+            Union[
+                fhir.boolean,
+                Age,
+                Range,
+                fhir.date_,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Dead? How old/when?",
         default=None,
+        init=False,
     )
-    deceasedAge: Optional[Age] = Field(
-        description="Dead? How old/when?",
-        default=None,
-    )
-    deceasedRange: Optional[Range] = Field(
-        description="Dead? How old/when?",
-        default=None,
-    )
-    deceasedDate: Optional[fhir.date_] = Field(
-        description="Dead? How old/when?",
-        default=None,
-    )
-    deceasedString: Optional[fhir.string] = Field(
-        description="Dead? How old/when?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        deceasedBoolean: Optional[fhir.boolean] = None
+        deceasedAge: Optional[Age] = None
+        deceasedRange: Optional[Range] = None
+        deceasedDate: Optional[fhir.date_] = None
+        deceasedString: Optional[fhir.string] = None
     reason: Optional[ListType[CodeableReference]] = Field(
         description="Why was family member history performed?",
         default=None,
@@ -266,54 +255,6 @@ class FamilyMemberHistory(DomainResource):
         description="Procedures that the related person had",
         default=None,
     )
-
-    @property
-    def born(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="born",
-        )
-
-    @property
-    def age(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="age",
-        )
-
-    @property
-    def deceased(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="deceased",
-        )
-
-    @model_validator(mode="after")
-    def born_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Period, fhir.Date, fhir.String],
-            field_name_base="born",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def age_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Age, Range, fhir.String],
-            field_name_base="age",
-            required=False,
-        )
-
-    @model_validator(mode="after")
-    def deceased_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.Boolean, Age, Range, fhir.Date, fhir.String],
-            field_name_base="deceased",
-            required=False,
-        )
 
     @model_validator(mode="after")
     def FHIR_fhs_1_constraint_validator(self):

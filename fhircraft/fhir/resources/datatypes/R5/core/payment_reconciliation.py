@@ -1,9 +1,9 @@
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType
+from pydantic import Field
+from typing import Optional, List as ListType, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
-import fhircraft.fhir.resources.validators as fhir_validators
 
 
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
@@ -40,18 +40,24 @@ class PaymentReconciliationAllocation(BackboneElement):
         description="Subject of the payment",
         default=None,
     )
-    targetItemString: Optional[fhir.string] = Field(
+    targetItem: Annotated[
+        Optional[
+            Union[
+                fhir.string,
+                Identifier,
+                fhir.positiveInt,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Sub-element of the subject",
         default=None,
+        init=False,
     )
-    targetItemIdentifier: Optional[Identifier] = Field(
-        description="Sub-element of the subject",
-        default=None,
-    )
-    targetItemPositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Sub-element of the subject",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        targetItemString: Optional[fhir.string] = None
+        targetItemIdentifier: Optional[Identifier] = None
+        targetItemPositiveInt: Optional[fhir.positiveInt] = None
     encounter: Optional[Reference] = Field(
         description="Applied-to encounter",
         default=None,
@@ -88,22 +94,6 @@ class PaymentReconciliationAllocation(BackboneElement):
         description="Amount allocated to this payable",
         default=None,
     )
-
-    @property
-    def targetItem(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="targetItem",
-        )
-
-    @model_validator(mode="after")
-    def targetItem_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Identifier, fhir.PositiveInt],
-            field_name_base="targetItem",
-            required=False,
-        )
 
 
 class PaymentReconciliationProcessNote(BackboneElement):

@@ -1,6 +1,7 @@
 import fhircraft.fhir.resources.validators as fhir_validators
 from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -59,22 +60,23 @@ class EvidenceVariableCharacteristic(BackboneElement):
         description="Natural language description of the characteristic",
         default=None,
     )
-    definitionReference: Optional[Reference] = Field(
+    definition: Annotated[
+        Union[
+            Reference,
+            fhir.canonical,
+            CodeableConcept,
+            Expression,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="What code or expression defines members?",
-        default=None,
+        init=False,
     )
-    definitionCanonical: Optional[fhir.canonical] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionCodeableConcept: Optional[CodeableConcept] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
-    definitionExpression: Optional[Expression] = Field(
-        description="What code or expression defines members?",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        definitionReference: Optional[Reference] = None
+        definitionCanonical: Optional[fhir.canonical] = None
+        definitionCodeableConcept: Optional[CodeableConcept] = None
+        definitionExpression: Optional[Expression] = None
     method: Optional[CodeableConcept] = Field(
         description="Method used for describing characteristic",
         default=None,
@@ -96,22 +98,6 @@ class EvidenceVariableCharacteristic(BackboneElement):
         default=None,
     )
 
-    @property
-    def definition(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="definition",
-        )
-
-    @model_validator(mode="after")
-    def definition_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, fhir.Canonical, CodeableConcept, Expression],
-            field_name_base="definition",
-            required=True,
-        )
-
 
 class EvidenceVariableCategory(BackboneElement):
     """
@@ -122,34 +108,24 @@ class EvidenceVariableCategory(BackboneElement):
         description="Description of the grouping",
         default=None,
     )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
+    value: Annotated[
+        Optional[
+            Union[
+                CodeableConcept,
+                Quantity,
+                Range,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Definition of the grouping",
         default=None,
+        init=False,
     )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Definition of the grouping",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Definition of the grouping",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Quantity, Range],
-            field_name_base="value",
-            required=False,
-        )
+    if TYPE_CHECKING:
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
 
 
 class EvidenceVariable(DomainResource):

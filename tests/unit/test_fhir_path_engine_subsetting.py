@@ -287,69 +287,49 @@ def test_tail_string_representation():
 # -------------
 
 
-def test_skip_returns_empty_for_empty_collection():
+def test_skip__returns_empty_for_empty_collection():
     collection = []
     result = Skip(2).evaluate(FHIRPathCollection(collection), env)
     assert result == []
 
 
-@pytest.mark.parametrize("num", [-1, 0])
-def test_skip_returns_original_if_num_is_zero_or_less(num):
-    source = FHIRPathCollection(
-        [
-            FHIRPathCollectionItem(value="item3"),
-            FHIRPathCollectionItem(value="item1"),
-            FHIRPathCollectionItem(value="item3"),
-        ]
-    )
-    result = Skip(num).evaluate(source, env)
-    assert result == ["item3", "item1", "item3"]
-
-
-@pytest.mark.parametrize("num", [-1, 0])
-def test_parsed_skip_returns_original_if_num_is_zero_or_less(num):
-    from fhircraft.fhir.path import parse_fhirpath
-
-    expression = parse_fhirpath(f"(3 | 1 | 2).skip({num})")
-    result = expression.evaluate(FHIRPathCollection(), env)
-    assert result == [3, 1, 2]
-
-
-def test_skip_returns_empty_if_num_larger_than_list():
-    collection = [
-        FHIRPathCollectionItem(value="item1"),
-        FHIRPathCollectionItem(value="item2"),
-        FHIRPathCollectionItem(value="item3"),
-    ]
-    result = Skip(5).evaluate(FHIRPathCollection(collection), env)
+def test_skip__returns_empty_for_empty_parameter():
+    result = Skip(EmptyCollection()).evaluate(FHIRPathCollection([1]), env)
     assert result == []
 
 
-def test_skip_returns_expected_collection():
-    collection = [
-        FHIRPathCollectionItem(value="item1"),
-        FHIRPathCollectionItem(value="item2"),
-        FHIRPathCollectionItem(value="item3"),
-    ]
-    result = Skip(2).evaluate(FHIRPathCollection(collection), env)
-    assert result == [collection[-1]]
+@pytest.mark.parametrize("num", [-1, 0])
+def test_skip_returns_original_if_num_is_zero_or_less(num):
+    source = FHIRPathCollection([1, 2, 3])
+    result = Skip(num).evaluate(source, env)
+    assert result == [1, 2, 3]
 
 
-def test_skip_string_representation():
+def test_skip__returns_empty_if_num_larger_than_list():
+    collection = FHIRPathCollection([1, 2, 3])
+    result = Skip(5).evaluate(collection, env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "num, input, expected",
+    [
+        (1, [0, 1, 2], [1, 2]),
+        (2, [0, 1, 2], [2]),
+        (3, [0, 1, 2], []),
+        (0, [0, 1, 2], [0, 1, 2]),
+        (-1, [0, 1, 2], [0, 1, 2]),
+    ],
+)
+def test_skip__returns_expected_collection(num, input, expected):
+    collection = FHIRPathCollection(input)
+    result = Skip(num).evaluate(collection, env)
+    assert result == expected
+
+
+def test_skip__string_representation():
     expression = Skip(2)
     assert str(expression) == "skip(2)"
-
-
-def test_skip_returns_expected_collection_with_fhirpath():
-    collection = [
-        FHIRPathCollectionItem(value="item1"),
-        FHIRPathCollectionItem(value="item2"),
-        FHIRPathCollectionItem(value="item3"),
-    ]
-    result = Skip(EnvironmentVariable("%count")).evaluate(
-        FHIRPathCollection(collection), FHIRPathEnvironment.from_environmental(count=2)
-    )
-    assert result == [collection[-1]]
 
 
 # -------------

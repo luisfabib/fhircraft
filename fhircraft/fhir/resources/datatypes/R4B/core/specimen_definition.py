@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -27,30 +27,19 @@ class SpecimenDefinitionTypeTestedContainerAdditive(BackboneElement):
     Substance introduced in the kind of container to preserve, maintain or enhance the specimen. Examples: Formalin, Citrate, EDTA.
     """
 
-    additiveCodeableConcept: Optional[CodeableConcept] = Field(
+    additive: Annotated[
+        Union[
+            CodeableConcept,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Additive associated with container",
-        default=None,
+        init=False,
     )
-    additiveReference: Optional[Reference] = Field(
-        description="Additive associated with container",
-        default=None,
-    )
-
-    @property
-    def additive(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="additive",
-        )
-
-    @model_validator(mode="after")
-    def additive_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[CodeableConcept, Reference],
-            field_name_base="additive",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        additiveCodeableConcept: Optional[CodeableConcept] = None
+        additiveReference: Optional[Reference] = None
 
 class SpecimenDefinitionTypeTestedContainer(BackboneElement):
     """
@@ -77,14 +66,22 @@ class SpecimenDefinitionTypeTestedContainer(BackboneElement):
         description="Container capacity",
         default=None,
     )
-    minimumVolumeQuantity: Optional[Quantity] = Field(
+    minimumVolume: Annotated[
+        Optional[
+            Union[
+                Quantity,
+                fhir.string,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Minimum volume",
         default=None,
+        init=False,
     )
-    minimumVolumeString: Optional[fhir.string] = Field(
-        description="Minimum volume",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        minimumVolumeQuantity: Optional[Quantity] = None
+        minimumVolumeString: Optional[fhir.string] = None
     additive: Optional[ListType[SpecimenDefinitionTypeTestedContainerAdditive]] = Field(
         description="Additive associated with container",
         default=None,
@@ -93,22 +90,6 @@ class SpecimenDefinitionTypeTestedContainer(BackboneElement):
         description="Specimen container preparation",
         default=None,
     )
-
-    @property
-    def minimumVolume(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="minimumVolume",
-        )
-
-    @model_validator(mode="after")
-    def minimumVolume_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Quantity, fhir.String],
-            field_name_base="minimumVolume",
-            required=False,
-        )
 
 class SpecimenDefinitionTypeTestedHandling(BackboneElement):
     """

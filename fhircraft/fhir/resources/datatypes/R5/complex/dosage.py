@@ -1,4 +1,5 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 from pydantic import Field, model_validator
 
@@ -25,56 +26,40 @@ class DosageDoseAndRate(BackboneType):
         description="The kind of dose or rate specified",
         default=None,
     )
-    doseRange: Optional[Range] = Field(
+    dose: Annotated[
+        Optional[
+            Union[
+                Range,
+                SimpleQuantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Amount of medication per dose",
         default=None,
+        init=False,
     )
-    doseQuantity: Optional[SimpleQuantity] = Field(
-        description="Amount of medication per dose",
-        default=None,
-    )
-    rateRatio: Optional[Ratio] = Field(
+    if TYPE_CHECKING:
+        doseRange: Optional[Range] = None
+        doseQuantity: Optional[SimpleQuantity] = None
+    rate: Annotated[
+        Optional[
+            Union[
+                Ratio,
+                Range,
+                SimpleQuantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Amount of medication per unit of time",
         default=None,
+        init=False,
     )
-    rateRange: Optional[Range] = Field(
-        description="Amount of medication per unit of time",
-        default=None,
-    )
-    rateQuantity: Optional[SimpleQuantity] = Field(
-        description="Amount of medication per unit of time",
-        default=None,
-    )
-
-    @model_validator(mode="after")
-    def dose_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Range", "Quantity"],
-            field_name_base="dose",
-        )
-
-    @property
-    def dose(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="dose",
-        )
-
-    @model_validator(mode="after")
-    def rate_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=["Ratio", "Range", "Quantity"],
-            field_name_base="rate",
-        )
-
-    @property
-    def rate(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="rate",
-        )
+    if TYPE_CHECKING:
+        rateRatio: Optional[Ratio] = None
+        rateRange: Optional[Range] = None
+        rateQuantity: Optional[SimpleQuantity] = None
 
 class Dosage(BackboneType):
     """

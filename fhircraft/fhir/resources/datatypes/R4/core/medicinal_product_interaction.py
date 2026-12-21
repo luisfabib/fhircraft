@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -23,30 +23,19 @@ class MedicinalProductInteractionInteractant(BackboneElement):
     The specific medication, food or laboratory test that interacts.
     """
 
-    itemReference: Optional[Reference] = Field(
+    item: Annotated[
+        Union[
+            Reference,
+            CodeableConcept,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="The specific medication, food or laboratory test that interacts",
-        default=None,
+        init=False,
     )
-    itemCodeableConcept: Optional[CodeableConcept] = Field(
-        description="The specific medication, food or laboratory test that interacts",
-        default=None,
-    )
-
-    @property
-    def item(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="item",
-        )
-
-    @model_validator(mode="after")
-    def item_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[Reference, CodeableConcept],
-            field_name_base="item",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        itemReference: Optional[Reference] = None
+        itemCodeableConcept: Optional[CodeableConcept] = None
 
 class MedicinalProductInteraction(DomainResource):
     """

@@ -1,12 +1,11 @@
-from typing import List, Optional
+from typing import List, Optional, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 from pydantic import Field, model_validator
 import fhircraft.fhir.resources.datatypes.R5.primitive as fhir
 from fhircraft.fhir.resources.validators import (
-    get_type_choice_value_by_base,
     validate_element_constraint,
     validate_model_constraint,
-    validate_type_choice_element,
 )
 
 from fhircraft.fhir.resources.datatypes.R5.complex import (
@@ -144,294 +143,123 @@ class ElementDefinitionExample(Element):
     label: fhir.string = Field(
         description="Describes the purpose of this example",
     )
-    valueBase64Binary: Optional[fhir.base64Binary] = Field(
+    value: Annotated[
+        Union[
+            fhir.base64Binary,
+            fhir.boolean,
+            fhir.canonical,
+            fhir.code,
+            fhir.date_,
+            fhir.dateTime,
+            fhir.decimal,
+            fhir.id_,
+            fhir.instant,
+            fhir.integer,
+            fhir.integer64,
+            fhir.markdown,
+            fhir.oid,
+            fhir.positiveInt,
+            fhir.string,
+            fhir.time_,
+            fhir.unsignedInt,
+            fhir.uri,
+            fhir.url,
+            fhir.uuid,
+            Address,
+            Age,
+            Annotation,
+            Attachment,
+            CodeableConcept,
+            CodeableReference,
+            Coding,
+            ContactPoint,
+            Count,
+            Distance,
+            Duration,
+            HumanName,
+            Identifier,
+            Money,
+            Period,
+            Quantity,
+            Range,
+            Ratio,
+            RatioRange,
+            Reference,
+            SampledData,
+            Signature,
+            Timing,
+            ContactDetail,
+            DataRequirement,
+            Expression,
+            ParameterDefinition,
+            RelatedArtifact,
+            TriggerDefinition,
+            UsageContext,
+            Availability,
+            ExtendedContactDetail,
+            Dosage,
+            Meta,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value of Example (one of allowed types)",
-        default=None,
+        init=False,
     )
-    valueBoolean: Optional[fhir.boolean] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCanonical: Optional[fhir.canonical] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCode: Optional[fhir.code] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDate: Optional[fhir.date_] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDateTime: Optional[fhir.dateTime] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDecimal: Optional[fhir.decimal] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueId: Optional[fhir.id_] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueInstant: Optional[fhir.instant] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueInteger: Optional[fhir.integer] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueInteger64: Optional[fhir.integer64] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueMarkdown: Optional[fhir.markdown] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueOid: Optional[fhir.oid] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueString: Optional[fhir.string] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueTime: Optional[fhir.time_] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueUri: Optional[fhir.uri] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueUrl: Optional[fhir.url] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueUuid: Optional[fhir.uuid] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueAddress: Optional[Address] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueAge: Optional[Age] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueAnnotation: Optional[Annotation] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueAttachment: Optional[Attachment] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCodeableReference: Optional[CodeableReference] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCoding: Optional[Coding] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueContactPoint: Optional[ContactPoint] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueCount: Optional[Count] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDistance: Optional[Distance] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDuration: Optional[Duration] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueHumanName: Optional[HumanName] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueIdentifier: Optional[Identifier] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueMoney: Optional[Money] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valuePeriod: Optional[Period] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueQuantity: Optional[Quantity] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueRange: Optional[Range] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueRatio: Optional[Ratio] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueRatioRange: Optional[RatioRange] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueReference: Optional[Reference] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueSampledData: Optional[SampledData] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueSignature: Optional[Signature] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueTiming: Optional[Timing] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueContactDetail: Optional[ContactDetail] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDataRequirement: Optional[DataRequirement] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueExpression: Optional[Expression] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueUsageContext: Optional[UsageContext] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueAvailability: Optional[Availability] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueDosage: Optional[Dosage] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-    valueMeta: Optional[Meta] = Field(
-        description="Value of Example (one of allowed types)",
-        default=None,
-    )
-
-    @property
-    def value(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="value",
-        )
-
-    @model_validator(mode="after")
-    def value_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                "base64Binary",
-                "boolean",
-                "canonical",
-                "code",
-                "date",
-                "dateTime",
-                "decimal",
-                "id_",
-                "instant",
-                "integer",
-                "integer64",
-                "markdown",
-                "oid",
-                "positiveInt",
-                "string",
-                "time",
-                "unsignedInt",
-                "uri",
-                "url",
-                "uuid",
-                "Address",
-                "Age",
-                "Annotation",
-                "Attachment",
-                "CodeableConcept",
-                "CodeableReference",
-                "Coding",
-                "ContactPoint",
-                "Count",
-                "Distance",
-                "Duration",
-                "HumanName",
-                "Identifier",
-                "Money",
-                "Period",
-                "Quantity",
-                "Range",
-                "Ratio",
-                "RatioRange",
-                "Reference",
-                "SampledData",
-                "Signature",
-                "Timing",
-                "ContactDetail",
-                "DataRequirement",
-                "Expression",
-                "ParameterDefinition",
-                "RelatedArtifact",
-                "TriggerDefinition",
-                "UsageContext",
-                "Availability",
-                "ExtendedContactDetail",
-                "Dosage",
-                "Meta",
-            ],
-            field_name_base="value",
-            required=True,
-            non_allowed_types=[],
-        )
+    if TYPE_CHECKING:
+        valueBase64Binary: Optional[fhir.base64Binary] = None
+        valueBoolean: Optional[fhir.boolean] = None
+        valueCanonical: Optional[fhir.canonical] = None
+        valueCode: Optional[fhir.code] = None
+        valueDate: Optional[fhir.date_] = None
+        valueDateTime: Optional[fhir.dateTime] = None
+        valueDecimal: Optional[fhir.decimal] = None
+        valueId: Optional[fhir.id_] = None
+        valueInstant: Optional[fhir.instant] = None
+        valueInteger: Optional[fhir.integer] = None
+        valueInteger64: Optional[fhir.integer64] = None
+        valueMarkdown: Optional[fhir.markdown] = None
+        valueOid: Optional[fhir.oid] = None
+        valuePositiveInt: Optional[fhir.positiveInt] = None
+        valueString: Optional[fhir.string] = None
+        valueTime: Optional[fhir.time_] = None
+        valueUnsignedInt: Optional[fhir.unsignedInt] = None
+        valueUri: Optional[fhir.uri] = None
+        valueUrl: Optional[fhir.url] = None
+        valueUuid: Optional[fhir.uuid] = None
+        valueAddress: Optional[Address] = None
+        valueAge: Optional[Age] = None
+        valueAnnotation: Optional[Annotation] = None
+        valueAttachment: Optional[Attachment] = None
+        valueCodeableConcept: Optional[CodeableConcept] = None
+        valueCodeableReference: Optional[CodeableReference] = None
+        valueCoding: Optional[Coding] = None
+        valueContactPoint: Optional[ContactPoint] = None
+        valueCount: Optional[Count] = None
+        valueDistance: Optional[Distance] = None
+        valueDuration: Optional[Duration] = None
+        valueHumanName: Optional[HumanName] = None
+        valueIdentifier: Optional[Identifier] = None
+        valueMoney: Optional[Money] = None
+        valuePeriod: Optional[Period] = None
+        valueQuantity: Optional[Quantity] = None
+        valueRange: Optional[Range] = None
+        valueRatio: Optional[Ratio] = None
+        valueRatioRange: Optional[RatioRange] = None
+        valueReference: Optional[Reference] = None
+        valueSampledData: Optional[SampledData] = None
+        valueSignature: Optional[Signature] = None
+        valueTiming: Optional[Timing] = None
+        valueContactDetail: Optional[ContactDetail] = None
+        valueDataRequirement: Optional[DataRequirement] = None
+        valueExpression: Optional[Expression] = None
+        valueParameterDefinition: Optional[ParameterDefinition] = None
+        valueRelatedArtifact: Optional[RelatedArtifact] = None
+        valueTriggerDefinition: Optional[TriggerDefinition] = None
+        valueUsageContext: Optional[UsageContext] = None
+        valueAvailability: Optional[Availability] = None
+        valueExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        valueDosage: Optional[Dosage] = None
+        valueMeta: Optional[Meta] = None
 
 
 class ElementDefinitionConstraint(Element):
@@ -620,222 +448,126 @@ class ElementDefinition(BackboneType):
         description="Data type and Profile for this element",
         default=None,
     )
-    defaultValueBase64Binary: Optional[fhir.base64Binary] = Field(
+    defaultValue: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.integer64,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
+                Address,
+                Age,
+                Annotation,
+                Attachment,
+                CodeableConcept,
+                CodeableReference,
+                Coding,
+                ContactPoint,
+                Count,
+                Distance,
+                Duration,
+                HumanName,
+                Identifier,
+                Money,
+                Period,
+                Quantity,
+                Range,
+                Ratio,
+                RatioRange,
+                Reference,
+                SampledData,
+                Signature,
+                Timing,
+                ContactDetail,
+                DataRequirement,
+                Expression,
+                ParameterDefinition,
+                RelatedArtifact,
+                TriggerDefinition,
+                UsageContext,
+                Availability,
+                ExtendedContactDetail,
+                Dosage,
+                Meta,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Specified value if missing from instance",
         default=None,
+        init=False,
     )
-    defaultValueBoolean: Optional[fhir.boolean] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCanonical: Optional[fhir.canonical] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCode: Optional[fhir.code] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDate: Optional[fhir.date_] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDateTime: Optional[fhir.dateTime] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDecimal: Optional[fhir.decimal] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueId: Optional[fhir.id_] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueInstant: Optional[fhir.instant] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueInteger: Optional[fhir.integer] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueInteger64: Optional[fhir.integer64] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueMarkdown: Optional[fhir.markdown] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueOid: Optional[fhir.oid] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueString: Optional[fhir.string] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueTime: Optional[fhir.time_] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueUri: Optional[fhir.uri] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueUrl: Optional[fhir.url] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueUuid: Optional[fhir.uuid] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueAddress: Optional[Address] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueAge: Optional[Age] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueAnnotation: Optional[Annotation] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueAttachment: Optional[Attachment] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCodeableReference: Optional[CodeableReference] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCoding: Optional[Coding] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueContactPoint: Optional[ContactPoint] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueCount: Optional[Count] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDistance: Optional[Distance] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDuration: Optional[Duration] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueHumanName: Optional[HumanName] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueIdentifier: Optional[Identifier] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueMoney: Optional[Money] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValuePeriod: Optional[Period] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueQuantity: Optional[Quantity] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueRange: Optional[Range] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueRatio: Optional[Ratio] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueRatioRange: Optional[RatioRange] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueReference: Optional[Reference] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueSampledData: Optional[SampledData] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueSignature: Optional[Signature] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueTiming: Optional[Timing] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueContactDetail: Optional[ContactDetail] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDataRequirement: Optional[DataRequirement] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueExpression: Optional[Expression] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueUsageContext: Optional[UsageContext] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueAvailability: Optional[Availability] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueDosage: Optional[Dosage] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
-    defaultValueMeta: Optional[Meta] = Field(
-        description="Specified value if missing from instance",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        defaultValueBase64Binary: Optional[fhir.base64Binary] = None
+        defaultValueBoolean: Optional[fhir.boolean] = None
+        defaultValueCanonical: Optional[fhir.canonical] = None
+        defaultValueCode: Optional[fhir.code] = None
+        defaultValueDate: Optional[fhir.date_] = None
+        defaultValueDateTime: Optional[fhir.dateTime] = None
+        defaultValueDecimal: Optional[fhir.decimal] = None
+        defaultValueId: Optional[fhir.id_] = None
+        defaultValueInstant: Optional[fhir.instant] = None
+        defaultValueInteger: Optional[fhir.integer] = None
+        defaultValueInteger64: Optional[fhir.integer64] = None
+        defaultValueMarkdown: Optional[fhir.markdown] = None
+        defaultValueOid: Optional[fhir.oid] = None
+        defaultValuePositiveInt: Optional[fhir.positiveInt] = None
+        defaultValueString: Optional[fhir.string] = None
+        defaultValueTime: Optional[fhir.time_] = None
+        defaultValueUnsignedInt: Optional[fhir.unsignedInt] = None
+        defaultValueUri: Optional[fhir.uri] = None
+        defaultValueUrl: Optional[fhir.url] = None
+        defaultValueUuid: Optional[fhir.uuid] = None
+        defaultValueAddress: Optional[Address] = None
+        defaultValueAge: Optional[Age] = None
+        defaultValueAnnotation: Optional[Annotation] = None
+        defaultValueAttachment: Optional[Attachment] = None
+        defaultValueCodeableConcept: Optional[CodeableConcept] = None
+        defaultValueCodeableReference: Optional[CodeableReference] = None
+        defaultValueCoding: Optional[Coding] = None
+        defaultValueContactPoint: Optional[ContactPoint] = None
+        defaultValueCount: Optional[Count] = None
+        defaultValueDistance: Optional[Distance] = None
+        defaultValueDuration: Optional[Duration] = None
+        defaultValueHumanName: Optional[HumanName] = None
+        defaultValueIdentifier: Optional[Identifier] = None
+        defaultValueMoney: Optional[Money] = None
+        defaultValuePeriod: Optional[Period] = None
+        defaultValueQuantity: Optional[Quantity] = None
+        defaultValueRange: Optional[Range] = None
+        defaultValueRatio: Optional[Ratio] = None
+        defaultValueRatioRange: Optional[RatioRange] = None
+        defaultValueReference: Optional[Reference] = None
+        defaultValueSampledData: Optional[SampledData] = None
+        defaultValueSignature: Optional[Signature] = None
+        defaultValueTiming: Optional[Timing] = None
+        defaultValueContactDetail: Optional[ContactDetail] = None
+        defaultValueDataRequirement: Optional[DataRequirement] = None
+        defaultValueExpression: Optional[Expression] = None
+        defaultValueParameterDefinition: Optional[ParameterDefinition] = None
+        defaultValueRelatedArtifact: Optional[RelatedArtifact] = None
+        defaultValueTriggerDefinition: Optional[TriggerDefinition] = None
+        defaultValueUsageContext: Optional[UsageContext] = None
+        defaultValueAvailability: Optional[Availability] = None
+        defaultValueExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        defaultValueDosage: Optional[Dosage] = None
+        defaultValueMeta: Optional[Meta] = None
     meaningWhenMissing: Optional[fhir.markdown] = Field(
         description="Implicit meaning when this element is missing",
         default=None,
@@ -844,522 +576,314 @@ class ElementDefinition(BackboneType):
         description="What the order of the elements means",
         default=None,
     )
-    fixedBase64Binary: Optional[fhir.base64Binary] = Field(
+    fixed: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.integer64,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
+                Address,
+                Age,
+                Annotation,
+                Attachment,
+                CodeableConcept,
+                CodeableReference,
+                Coding,
+                ContactPoint,
+                Count,
+                Distance,
+                Duration,
+                HumanName,
+                Identifier,
+                Money,
+                Period,
+                Quantity,
+                Range,
+                Ratio,
+                RatioRange,
+                Reference,
+                SampledData,
+                Signature,
+                Timing,
+                ContactDetail,
+                DataRequirement,
+                Expression,
+                ParameterDefinition,
+                RelatedArtifact,
+                TriggerDefinition,
+                UsageContext,
+                Availability,
+                ExtendedContactDetail,
+                Dosage,
+                Meta,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value must be exactly this",
         default=None,
+        init=False,
     )
-    fixedBoolean: Optional[fhir.boolean] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCanonical: Optional[fhir.canonical] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCode: Optional[fhir.code] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDate: Optional[fhir.date_] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDateTime: Optional[fhir.dateTime] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDecimal: Optional[fhir.decimal] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedId: Optional[fhir.id_] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedInstant: Optional[fhir.instant] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedInteger: Optional[fhir.integer] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedInteger64: Optional[fhir.integer64] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedMarkdown: Optional[fhir.markdown] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedOid: Optional[fhir.oid] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedPositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedString: Optional[fhir.string] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedTime: Optional[fhir.time_] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedUri: Optional[fhir.uri] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedUrl: Optional[fhir.url] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedUuid: Optional[fhir.uuid] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedAddress: Optional[Address] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedAge: Optional[Age] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedAnnotation: Optional[Annotation] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedAttachment: Optional[Attachment] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCodeableReference: Optional[CodeableReference] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCoding: Optional[Coding] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedContactPoint: Optional[ContactPoint] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedCount: Optional[Count] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDistance: Optional[Distance] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDuration: Optional[Duration] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedHumanName: Optional[HumanName] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedIdentifier: Optional[Identifier] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedMoney: Optional[Money] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedPeriod: Optional[Period] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedQuantity: Optional[Quantity] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedRange: Optional[Range] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedRatio: Optional[Ratio] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedRatioRange: Optional[RatioRange] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedReference: Optional[Reference] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedSampledData: Optional[SampledData] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedSignature: Optional[Signature] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedTiming: Optional[Timing] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedContactDetail: Optional[ContactDetail] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDataRequirement: Optional[DataRequirement] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedExpression: Optional[Expression] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedUsageContext: Optional[UsageContext] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedAvailability: Optional[Availability] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedDosage: Optional[Dosage] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    fixedMeta: Optional[Meta] = Field(
-        description="Value must be exactly this",
-        default=None,
-    )
-    patternBase64Binary: Optional[fhir.base64Binary] = Field(
+    if TYPE_CHECKING:
+        fixedBase64Binary: Optional[fhir.base64Binary] = None
+        fixedBoolean: Optional[fhir.boolean] = None
+        fixedCanonical: Optional[fhir.canonical] = None
+        fixedCode: Optional[fhir.code] = None
+        fixedDate: Optional[fhir.date_] = None
+        fixedDateTime: Optional[fhir.dateTime] = None
+        fixedDecimal: Optional[fhir.decimal] = None
+        fixedId: Optional[fhir.id_] = None
+        fixedInstant: Optional[fhir.instant] = None
+        fixedInteger: Optional[fhir.integer] = None
+        fixedInteger64: Optional[fhir.integer64] = None
+        fixedMarkdown: Optional[fhir.markdown] = None
+        fixedOid: Optional[fhir.oid] = None
+        fixedPositiveInt: Optional[fhir.positiveInt] = None
+        fixedString: Optional[fhir.string] = None
+        fixedTime: Optional[fhir.time_] = None
+        fixedUnsignedInt: Optional[fhir.unsignedInt] = None
+        fixedUri: Optional[fhir.uri] = None
+        fixedUrl: Optional[fhir.url] = None
+        fixedUuid: Optional[fhir.uuid] = None
+        fixedAddress: Optional[Address] = None
+        fixedAge: Optional[Age] = None
+        fixedAnnotation: Optional[Annotation] = None
+        fixedAttachment: Optional[Attachment] = None
+        fixedCodeableConcept: Optional[CodeableConcept] = None
+        fixedCodeableReference: Optional[CodeableReference] = None
+        fixedCoding: Optional[Coding] = None
+        fixedContactPoint: Optional[ContactPoint] = None
+        fixedCount: Optional[Count] = None
+        fixedDistance: Optional[Distance] = None
+        fixedDuration: Optional[Duration] = None
+        fixedHumanName: Optional[HumanName] = None
+        fixedIdentifier: Optional[Identifier] = None
+        fixedMoney: Optional[Money] = None
+        fixedPeriod: Optional[Period] = None
+        fixedQuantity: Optional[Quantity] = None
+        fixedRange: Optional[Range] = None
+        fixedRatio: Optional[Ratio] = None
+        fixedRatioRange: Optional[RatioRange] = None
+        fixedReference: Optional[Reference] = None
+        fixedSampledData: Optional[SampledData] = None
+        fixedSignature: Optional[Signature] = None
+        fixedTiming: Optional[Timing] = None
+        fixedContactDetail: Optional[ContactDetail] = None
+        fixedDataRequirement: Optional[DataRequirement] = None
+        fixedExpression: Optional[Expression] = None
+        fixedParameterDefinition: Optional[ParameterDefinition] = None
+        fixedRelatedArtifact: Optional[RelatedArtifact] = None
+        fixedTriggerDefinition: Optional[TriggerDefinition] = None
+        fixedUsageContext: Optional[UsageContext] = None
+        fixedAvailability: Optional[Availability] = None
+        fixedExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        fixedDosage: Optional[Dosage] = None
+        fixedMeta: Optional[Meta] = None
+    pattern: Annotated[
+        Optional[
+            Union[
+                fhir.base64Binary,
+                fhir.boolean,
+                fhir.canonical,
+                fhir.code,
+                fhir.date_,
+                fhir.dateTime,
+                fhir.decimal,
+                fhir.id_,
+                fhir.instant,
+                fhir.integer,
+                fhir.integer64,
+                fhir.markdown,
+                fhir.oid,
+                fhir.positiveInt,
+                fhir.string,
+                fhir.time_,
+                fhir.unsignedInt,
+                fhir.uri,
+                fhir.url,
+                fhir.uuid,
+                Address,
+                Age,
+                Annotation,
+                Attachment,
+                CodeableConcept,
+                CodeableReference,
+                Coding,
+                ContactPoint,
+                Count,
+                Distance,
+                Duration,
+                HumanName,
+                Identifier,
+                Money,
+                Period,
+                Quantity,
+                Range,
+                Ratio,
+                RatioRange,
+                Reference,
+                SampledData,
+                Signature,
+                Timing,
+                ContactDetail,
+                DataRequirement,
+                Expression,
+                ParameterDefinition,
+                RelatedArtifact,
+                TriggerDefinition,
+                UsageContext,
+                Availability,
+                ExtendedContactDetail,
+                Dosage,
+                Meta,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Value must have at least these property values",
         default=None,
+        init=False,
     )
-    patternBoolean: Optional[fhir.boolean] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCanonical: Optional[fhir.canonical] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCode: Optional[fhir.code] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDate: Optional[fhir.date_] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDateTime: Optional[fhir.dateTime] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDecimal: Optional[fhir.decimal] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternId: Optional[fhir.id_] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternInstant: Optional[fhir.instant] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternInteger: Optional[fhir.integer] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternInteger64: Optional[fhir.integer64] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternMarkdown: Optional[fhir.markdown] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternOid: Optional[fhir.oid] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternPositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternString: Optional[fhir.string] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternTime: Optional[fhir.time_] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternUri: Optional[fhir.uri] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternUrl: Optional[fhir.url] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternUuid: Optional[fhir.uuid] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternAddress: Optional[Address] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternAge: Optional[Age] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternAnnotation: Optional[Annotation] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternAttachment: Optional[Attachment] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCodeableConcept: Optional[CodeableConcept] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCodeableReference: Optional[CodeableReference] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCoding: Optional[Coding] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternContactPoint: Optional[ContactPoint] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternCount: Optional[Count] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDistance: Optional[Distance] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDuration: Optional[Duration] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternHumanName: Optional[HumanName] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternIdentifier: Optional[Identifier] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternMoney: Optional[Money] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternPeriod: Optional[Period] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternQuantity: Optional[Quantity] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternRange: Optional[Range] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternRatio: Optional[Ratio] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternRatioRange: Optional[RatioRange] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternReference: Optional[Reference] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternSampledData: Optional[SampledData] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternSignature: Optional[Signature] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternTiming: Optional[Timing] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternContactDetail: Optional[ContactDetail] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDataRequirement: Optional[DataRequirement] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternExpression: Optional[Expression] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternParameterDefinition: Optional[ParameterDefinition] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternRelatedArtifact: Optional[RelatedArtifact] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternTriggerDefinition: Optional[TriggerDefinition] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternUsageContext: Optional[UsageContext] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternAvailability: Optional[Availability] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternExtendedContactDetail: Optional[ExtendedContactDetail] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternDosage: Optional[Dosage] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
-    patternMeta: Optional[Meta] = Field(
-        description="Value must have at least these property values",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        patternBase64Binary: Optional[fhir.base64Binary] = None
+        patternBoolean: Optional[fhir.boolean] = None
+        patternCanonical: Optional[fhir.canonical] = None
+        patternCode: Optional[fhir.code] = None
+        patternDate: Optional[fhir.date_] = None
+        patternDateTime: Optional[fhir.dateTime] = None
+        patternDecimal: Optional[fhir.decimal] = None
+        patternId: Optional[fhir.id_] = None
+        patternInstant: Optional[fhir.instant] = None
+        patternInteger: Optional[fhir.integer] = None
+        patternInteger64: Optional[fhir.integer64] = None
+        patternMarkdown: Optional[fhir.markdown] = None
+        patternOid: Optional[fhir.oid] = None
+        patternPositiveInt: Optional[fhir.positiveInt] = None
+        patternString: Optional[fhir.string] = None
+        patternTime: Optional[fhir.time_] = None
+        patternUnsignedInt: Optional[fhir.unsignedInt] = None
+        patternUri: Optional[fhir.uri] = None
+        patternUrl: Optional[fhir.url] = None
+        patternUuid: Optional[fhir.uuid] = None
+        patternAddress: Optional[Address] = None
+        patternAge: Optional[Age] = None
+        patternAnnotation: Optional[Annotation] = None
+        patternAttachment: Optional[Attachment] = None
+        patternCodeableConcept: Optional[CodeableConcept] = None
+        patternCodeableReference: Optional[CodeableReference] = None
+        patternCoding: Optional[Coding] = None
+        patternContactPoint: Optional[ContactPoint] = None
+        patternCount: Optional[Count] = None
+        patternDistance: Optional[Distance] = None
+        patternDuration: Optional[Duration] = None
+        patternHumanName: Optional[HumanName] = None
+        patternIdentifier: Optional[Identifier] = None
+        patternMoney: Optional[Money] = None
+        patternPeriod: Optional[Period] = None
+        patternQuantity: Optional[Quantity] = None
+        patternRange: Optional[Range] = None
+        patternRatio: Optional[Ratio] = None
+        patternRatioRange: Optional[RatioRange] = None
+        patternReference: Optional[Reference] = None
+        patternSampledData: Optional[SampledData] = None
+        patternSignature: Optional[Signature] = None
+        patternTiming: Optional[Timing] = None
+        patternContactDetail: Optional[ContactDetail] = None
+        patternDataRequirement: Optional[DataRequirement] = None
+        patternExpression: Optional[Expression] = None
+        patternParameterDefinition: Optional[ParameterDefinition] = None
+        patternRelatedArtifact: Optional[RelatedArtifact] = None
+        patternTriggerDefinition: Optional[TriggerDefinition] = None
+        patternUsageContext: Optional[UsageContext] = None
+        patternAvailability: Optional[Availability] = None
+        patternExtendedContactDetail: Optional[ExtendedContactDetail] = None
+        patternDosage: Optional[Dosage] = None
+        patternMeta: Optional[Meta] = None
     example: Optional[List[ElementDefinitionExample]] = Field(
         description="Example value (as defined for type)",
         default=None,
     )
-    minValueDate: Optional[fhir.date_] = Field(
+    minValue: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                fhir.dateTime,
+                fhir.instant,
+                fhir.time_,
+                fhir.decimal,
+                fhir.integer,
+                fhir.integer64,
+                fhir.positiveInt,
+                fhir.unsignedInt,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Minimum Allowed Value (for some types)",
         default=None,
+        init=False,
     )
-    minValueDateTime: Optional[fhir.dateTime] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueInstant: Optional[fhir.instant] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueTime: Optional[fhir.time_] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueDecimal: Optional[fhir.decimal] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueInteger: Optional[fhir.integer] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueInteger64: Optional[fhir.integer64] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    minValueQuantity: Optional[Quantity] = Field(
-        description="Minimum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueDate: Optional[fhir.date_] = Field(
+    if TYPE_CHECKING:
+        minValueDate: Optional[fhir.date_] = None
+        minValueDateTime: Optional[fhir.dateTime] = None
+        minValueInstant: Optional[fhir.instant] = None
+        minValueTime: Optional[fhir.time_] = None
+        minValueDecimal: Optional[fhir.decimal] = None
+        minValueInteger: Optional[fhir.integer] = None
+        minValueInteger64: Optional[fhir.integer64] = None
+        minValuePositiveInt: Optional[fhir.positiveInt] = None
+        minValueUnsignedInt: Optional[fhir.unsignedInt] = None
+        minValueQuantity: Optional[Quantity] = None
+    maxValue: Annotated[
+        Optional[
+            Union[
+                fhir.date_,
+                fhir.dateTime,
+                fhir.instant,
+                fhir.time_,
+                fhir.decimal,
+                fhir.integer,
+                fhir.integer64,
+                fhir.positiveInt,
+                fhir.unsignedInt,
+                Quantity,
+            ]
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Maximum Allowed Value (for some types)",
         default=None,
+        init=False,
     )
-    maxValueDateTime: Optional[fhir.dateTime] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueInstant: Optional[fhir.instant] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueTime: Optional[fhir.time_] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueDecimal: Optional[fhir.decimal] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueInteger: Optional[fhir.integer] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueInteger64: Optional[fhir.integer64] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValuePositiveInt: Optional[fhir.positiveInt] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueUnsignedInt: Optional[fhir.unsignedInt] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
-    maxValueQuantity: Optional[Quantity] = Field(
-        description="Maximum Allowed Value (for some types)",
-        default=None,
-    )
+    if TYPE_CHECKING:
+        maxValueDate: Optional[fhir.date_] = None
+        maxValueDateTime: Optional[fhir.dateTime] = None
+        maxValueInstant: Optional[fhir.instant] = None
+        maxValueTime: Optional[fhir.time_] = None
+        maxValueDecimal: Optional[fhir.decimal] = None
+        maxValueInteger: Optional[fhir.integer] = None
+        maxValueInteger64: Optional[fhir.integer64] = None
+        maxValuePositiveInt: Optional[fhir.positiveInt] = None
+        maxValueUnsignedInt: Optional[fhir.unsignedInt] = None
+        maxValueQuantity: Optional[Quantity] = None
     maxLength: Optional[fhir.integer] = Field(
         description="Max length for string type data",
         default=None,
@@ -1404,41 +928,6 @@ class ElementDefinition(BackboneType):
         description="Map element to another set of definitions",
         default=None,
     )
-
-    @property
-    def defaultValue(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="defaultValue",
-        )
-
-    @property
-    def fixed(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="fixed",
-        )
-
-    @property
-    def pattern(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="pattern",
-        )
-
-    @property
-    def minValue(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="minValue",
-        )
-
-    @property
-    def maxValue(self):
-        return get_type_choice_value_by_base(
-            self,
-            base="maxValue",
-        )
 
     @model_validator(mode="after")
     def FHIR_eld_3_constraint_validator(self):
@@ -1515,243 +1004,6 @@ class ElementDefinition(BackboneType):
             human="binding SHALL have either description or valueSet",
             key="eld-23",
             severity="error",
-        )
-
-    @model_validator(mode="after")
-    def defaultValue_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                "base64Binary",
-                "boolean",
-                "canonical",
-                "code",
-                "date",
-                "dateTime",
-                "decimal",
-                "id_",
-                "instant",
-                "integer",
-                "integer64",
-                "markdown",
-                "oid",
-                "positiveInt",
-                "string",
-                "time",
-                "unsignedInt",
-                "uri",
-                "url",
-                "uuid",
-                "Address",
-                "Age",
-                "Annotation",
-                "Attachment",
-                "CodeableConcept",
-                "CodeableReference",
-                "Coding",
-                "ContactPoint",
-                "Count",
-                "Distance",
-                "Duration",
-                "HumanName",
-                "Identifier",
-                "Money",
-                "Period",
-                "Quantity",
-                "Range",
-                "Ratio",
-                "RatioRange",
-                "Reference",
-                "SampledData",
-                "Signature",
-                "Timing",
-                "ContactDetail",
-                "DataRequirement",
-                "Expression",
-                "ParameterDefinition",
-                "RelatedArtifact",
-                "TriggerDefinition",
-                "UsageContext",
-                "Availability",
-                "ExtendedContactDetail",
-                "Dosage",
-                "Meta",
-            ],
-            field_name_base="defaultValue",
-            required=False,
-            non_allowed_types=[],
-        )
-
-    @model_validator(mode="after")
-    def fixed_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                fhir.Base64Binary,
-                fhir.Boolean,
-                fhir.Canonical,
-                fhir.Code,
-                fhir.Date,
-                fhir.DateTime,
-                fhir.Decimal,
-                fhir.Id,
-                fhir.Instant,
-                fhir.Integer,
-                fhir.Integer64,
-                fhir.Markdown,
-                fhir.Oid,
-                fhir.PositiveInt,
-                fhir.String,
-                fhir.Time,
-                fhir.UnsignedInt,
-                fhir.Uri,
-                fhir.Url,
-                fhir.Uuid,
-                "Address",
-                "Age",
-                "Annotation",
-                "Attachment",
-                "CodeableConcept",
-                "CodeableReference",
-                "Coding",
-                "ContactPoint",
-                "Count",
-                "Distance",
-                "Duration",
-                "HumanName",
-                "Identifier",
-                "Money",
-                "Period",
-                "Quantity",
-                "Range",
-                "Ratio",
-                "RatioRange",
-                "Reference",
-                "SampledData",
-                "Signature",
-                "Timing",
-                "ContactDetail",
-                "DataRequirement",
-                "Expression",
-                "ParameterDefinition",
-                "RelatedArtifact",
-                "TriggerDefinition",
-                "UsageContext",
-                "Availability",
-                "ExtendedContactDetail",
-                "Dosage",
-                "Meta",
-            ],
-            field_name_base="fixed",
-            required=False,
-            non_allowed_types=[],
-        )
-
-    @model_validator(mode="after")
-    def pattern_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                "base64Binary",
-                "boolean",
-                "canonical",
-                "code",
-                "date",
-                "dateTime",
-                "decimal",
-                "id_",
-                "instant",
-                "integer",
-                "integer64",
-                "markdown",
-                "oid",
-                "positiveInt",
-                "string",
-                "time",
-                "unsignedInt",
-                "uri",
-                "url",
-                "uuid",
-                "Address",
-                "Age",
-                "Annotation",
-                "Attachment",
-                "CodeableConcept",
-                "CodeableReference",
-                "Coding",
-                "ContactPoint",
-                "Count",
-                "Distance",
-                "Duration",
-                "HumanName",
-                "Identifier",
-                "Money",
-                "Period",
-                "Quantity",
-                "Range",
-                "Ratio",
-                "RatioRange",
-                "Reference",
-                "SampledData",
-                "Signature",
-                "Timing",
-                "ContactDetail",
-                "DataRequirement",
-                "Expression",
-                "ParameterDefinition",
-                "RelatedArtifact",
-                "TriggerDefinition",
-                "UsageContext",
-                "Availability",
-                "ExtendedContactDetail",
-                "Dosage",
-                "Meta",
-            ],
-            field_name_base="pattern",
-            required=False,
-            non_allowed_types=[],
-        )
-
-    @model_validator(mode="after")
-    def minValue_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                "date",
-                "dateTime",
-                "instant",
-                "time",
-                "decimal",
-                "integer",
-                "integer64",
-                "positiveInt",
-                "unsignedInt",
-                "Quantity",
-            ],
-            field_name_base="minValue",
-            required=False,
-            non_allowed_types=[],
-        )
-
-    @model_validator(mode="after")
-    def maxValue_type_choice_validator(self):
-        return validate_type_choice_element(
-            self,
-            field_types=[
-                "date",
-                "dateTime",
-                "instant",
-                "time",
-                "decimal",
-                "integer",
-                "integer64",
-                "positiveInt",
-                "unsignedInt",
-                "Quantity",
-            ],
-            field_name_base="maxValue",
-            required=False,
-            non_allowed_types=[],
         )
 
     @model_validator(mode="after")

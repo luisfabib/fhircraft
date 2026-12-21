@@ -1,6 +1,6 @@
-import fhircraft.fhir.resources.validators as fhir_validators
-from pydantic import Field, model_validator
-from typing import Optional, List as ListType, Literal
+from pydantic import Field
+from typing import Optional, List as ListType, Literal, Annotated, Union, TYPE_CHECKING
+from fhircraft.fhir.resources.base import TypeChoice
 
 NoneType = type(None)
 
@@ -26,34 +26,21 @@ class CommunicationPayload(BackboneElement):
     Text, attachment(s), or resource(s) that was communicated to the recipient.
     """
 
-    contentString: Optional[fhir.string] = Field(
+    content: Annotated[
+        Union[
+            fhir.string,
+            Attachment,
+            Reference,
+        ],
+        TypeChoice(),
+    ] = Field(
         description="Message part content",
-        default=None,
+        init=False,
     )
-    contentAttachment: Optional[Attachment] = Field(
-        description="Message part content",
-        default=None,
-    )
-    contentReference: Optional[Reference] = Field(
-        description="Message part content",
-        default=None,
-    )
-
-    @property
-    def content(self):
-        return fhir_validators.get_type_choice_value_by_base(
-            self,
-            base="content",
-        )
-
-    @model_validator(mode="after")
-    def content_type_choice_validator(self):
-        return fhir_validators.validate_type_choice_element(
-            self,
-            field_types=[fhir.String, Attachment, Reference],
-            field_name_base="content",
-            required=True,
-        )
+    if TYPE_CHECKING:
+        contentString: Optional[fhir.string] = None
+        contentAttachment: Optional[Attachment] = None
+        contentReference: Optional[Reference] = None
 
 class Communication(DomainResource):
     """
