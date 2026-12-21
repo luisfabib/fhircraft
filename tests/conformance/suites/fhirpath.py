@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import xml.etree.ElementTree as ET
+from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from fhircraft import SUPPORTED_FHIR_RELEASES
+from fhircraft.config import override_config
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import parse_fhirpath
@@ -179,7 +181,24 @@ def load_case_input(case: FHIRPathCase) -> ResourceInput | None:
     return load_resource_input(case.release, case.input_file)
 
 
+#: Suite modes that relax a FHIRPath rule, mapped to the configuration enabling it.
+_MODE_CONFIG: dict[str, dict[str, Any]] = {
+    # Typed names of type-choice elements (Observation.valueQuantity).
+    "lenient/polymorphics": {"fhirpath_typed_choice_names": True},
+}
+
+
 def evaluate_case(
+    case: FHIRPathCase,
+    input_kind: str,
+    resource: ResourceInput | None,
+) -> list[Any]:
+    options = _MODE_CONFIG.get(case.mode or "")
+    with override_config(**options) if options else nullcontext():
+        return _evaluate_case(case, input_kind, resource)
+
+
+def _evaluate_case(
     case: FHIRPathCase,
     input_kind: str,
     resource: ResourceInput | None,
