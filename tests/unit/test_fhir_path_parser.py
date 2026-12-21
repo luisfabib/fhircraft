@@ -362,6 +362,8 @@ parser_test_cases = (
     ("parent.lowBoundary(3)", Invocation(Element("parent"), LowBoundary(Literal(3)))),
     ("parent.highBoundary(3)", Invocation(Element("parent"), HighBoundary(Literal(3)))),
     ("parent.precision()", Invocation(Element("parent"), Precision())),
+    ("parent.pathname()", Invocation(Element("parent"), Pathname())),
+    ("parent.pathname(true)", Invocation(Element("parent"), Pathname(Literal(True)))),
     ("parent.elementDefinition()", Invocation(Element("parent"), ElementDefinition())),
     (
         "parent.slice('url', 'name')",

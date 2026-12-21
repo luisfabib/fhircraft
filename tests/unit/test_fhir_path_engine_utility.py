@@ -1,16 +1,18 @@
 import pytest
 
 from fhircraft.fhir.path.collection import FHIRPathCollection
+from fhircraft.fhir.path.engine.additional import Resolve
 from fhircraft.fhir.path.engine.core import (
     Element,
     EmptyCollection,
     FHIRPathCollectionItem,
+    Invocation,
     Literal,
 )
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.exceptions import FHIRPathException
-from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, Time, DateTime
+from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, String, Time, DateTime
 from fhircraft.fhir.path.engine.utility import *
 import datetime
 import logging
@@ -411,3 +413,92 @@ def test_precision__matches_boundary_precision(boundary, value, expected):
 
 def test_precision__string_representation():
     assert str(Precision()) == "precision()"
+
+
+# -------------
+# Pathname
+# -------------
+
+
+@pytest.fixture
+def observation():
+    return {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"coding": [{"code": "a"}, {"code": "b"}]},
+        "contained": [
+            {"resourceType": "Patient", "id": "p1", "name": [{"given": ["A", "B"]}]}
+        ],
+        "subject": {"reference": "#p1"},
+    }
+
+
+@pytest.fixture
+def coding_codes():
+    return Invocation(Invocation(Element("code"), Element("coding")), Element("code"))
+
+
+def test_pathname__returns_empty_for_empty_collection():
+    result = Pathname().evaluate(FHIRPathCollection(), env)
+    assert result == []
+
+
+def test_pathname__indexes_every_element_by_default(observation, coding_codes):
+    result = Invocation(coding_codes, Pathname()).values(observation)
+    assert result == [
+        "Observation.code[0].coding[0].code[0]",
+        "Observation.code[0].coding[1].code[0]",
+    ]
+
+
+def test_pathname__short_indexes_only_list_elements(observation, coding_codes):
+    result = Invocation(coding_codes, Pathname(True)).values(observation)
+    assert result == [
+        "Observation.code.coding[0].code",
+        "Observation.code.coding[1].code",
+    ]
+
+
+def test_pathname__accepts_short_as_expression(observation, coding_codes):
+    result = Invocation(coding_codes, Pathname(Literal(True))).values(observation)
+    assert result[0] == "Observation.code.coding[0].code"
+
+
+def test_pathname__returns_strings(observation, coding_codes):
+    result = Invocation(coding_codes, Pathname()).values(observation)
+    assert all(isinstance(path, String) for path in result)
+
+
+def test_pathname__returns_resource_name_for_input_resource(observation):
+    result = Pathname().values(observation)
+    assert result == ["Observation"]
+
+
+def test_pathname__excludes_computed_items():
+    items = FHIRPathCollection([FHIRPathCollectionItem(value="computed")])
+    assert Pathname().evaluate(items, env) == []
+
+
+def test_pathname__excludes_items_outside_input_resource(observation):
+    other = {"resourceType": "Patient", "name": [{"family": "Doe"}]}
+    expression = Invocation(EnvironmentVariable("%other"), Element("name"))
+    result = Invocation(expression, Pathname()).values(
+        observation, FHIRPathEnvironment.from_environmental(other=other)
+    )
+    assert result == []
+
+
+def test_pathname__follows_resolve_into_contained_resources(observation):
+    expression = Invocation(
+        Invocation(Invocation(Element("subject"), Resolve()), Element("name")),
+        Element("given"),
+    )
+    result = Invocation(expression, Pathname()).values(observation)
+    assert result == [
+        "Observation.contained[0].name[0].given[0]",
+        "Observation.contained[0].name[0].given[1]",
+    ]
+
+
+def test_pathname__string_representation():
+    assert str(Pathname()) == "pathname()"

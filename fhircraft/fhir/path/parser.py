@@ -652,6 +652,8 @@ class FHIRPathParser:
             p[0] = utility.HighBoundary(*p[3])
         elif check(p, "precision", nargs=0):
             p[0] = utility.Precision()
+        elif check(p, "pathname", nargs=[0, 1]):
+            p[0] = utility.Pathname(*p[3])
         # -------------------------------------------------------------------------------
         # Aggregation functions
         # -------------------------------------------------------------------------------

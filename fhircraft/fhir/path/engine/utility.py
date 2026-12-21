@@ -11,6 +11,7 @@ import math
 from typing import NamedTuple, Optional, Callable
 
 from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
+from fhircraft.fhir.path.accessors import ElementAccessor, RootAccessor, _root_label
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
@@ -37,6 +38,7 @@ __all__ = [
     "LowBoundary",
     "HighBoundary",
     "Precision",
+    "Pathname",
 ]
 
 
@@ -564,3 +566,99 @@ class Precision(FHIRPathFunction):
             if getattr(value, "second", None) is not None:
                 precision += value.fraction_digits
         return FHIRPathCollection.wrap(System.Integer(precision))
+
+
+class Pathname(FHIRPathFunction):
+    """
+    A representation of the FHIRPath [`pathname()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#pathnameshort--boolean--collection) function.
+
+    Attributes:
+        short (bool | FHIRPathNode, optional): Whether to leave out the indexers of elements that are not lists.
+    """
+
+    #: Environment variables holding the resources whose paths can be reported.
+    _ROOT_VARIABLES = ("%rootResource", "%resource", "%context")
+
+    def __init__(self, short: bool | FHIRPathNode | None = None):
+        if isinstance(short, bool):
+            short = Literal(short)
+        elif short is not None and not isinstance(short, FHIRPathNode):
+            raise FHIRPathException(
+                "pathname() `short` argument must be a boolean, FHIRPath, or None."
+            )
+        self.short = short
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the direct path of each item of the input collection within the input resource,
+        using only element names and indexers, e.g. `'Observation.component[0].code[0].coding[0]'`.
+
+        Items that were computed rather than navigated to (literals, results of string or math
+        operations, ...) and items outside the input resource are left out of the result.
+        By default every element is indexed; with `short` set to `true`, only list elements are.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: One `String` per input item that has a path, in input order.
+        """
+        if not collection:
+            return FHIRPathCollection()
+        short = False
+        if self.short is not None:
+            value = self._evaluate_argument(self.short, collection, environment).single()
+            if value is not None:
+                short = self.validate_parameter(value, (System.Boolean,)).to_python()
+        roots = self._input_resources(environment)
+        paths = []
+        for item in collection._items:
+            path = self._path_of(item, roots, short)
+            if path is not None:
+                paths.append(System.String(path))
+        return FHIRPathCollection.wrap(paths)
+
+    @classmethod
+    def _input_resources(cls, environment: FHIRPathEnvironment) -> set[int]:
+        """Identities of the values that paths may start from."""
+        roots: set[int] = set()
+        for variable in cls._ROOT_VARIABLES:
+            for value in ensure_list(environment.get(variable, None)):
+                if isinstance(value, FHIRPathCollectionItem):
+                    value = value.value
+                if value is not None:
+                    roots.add(id(value))
+        return roots
+
+    @staticmethod
+    def _path_of(
+        item: FHIRPathCollectionItem, roots: set[int], short: bool
+    ) -> str | None:
+        """The path of *item* within one of the *roots*, or `None` if it has none."""
+        if item.accessor is None:
+            # Only an input resource itself has a path without having been navigated to
+            if id(item.value) in roots:
+                return _root_label(item.value) or None
+            return None
+        segments = []
+        accessor: ElementAccessor | None = item.accessor
+        while accessor is not None and not isinstance(accessor, RootAccessor):
+            if accessor.element:
+                index = accessor.index
+                if short and not accessor.is_list:
+                    index = None
+                elif not short and index is None:
+                    index = 0
+                segments.append(
+                    accessor.element if index is None else f"{accessor.element}[{index}]"
+                )
+            accessor = accessor.parent
+        if accessor is None or id(accessor.get()) not in roots:
+            return None  # outside the input resource
+        label = _root_label(accessor.get())
+        if label:
+            segments.append(label)
+        return ".".join(reversed(segments))

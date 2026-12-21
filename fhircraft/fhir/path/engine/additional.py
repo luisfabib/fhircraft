@@ -275,7 +275,8 @@ class Resolve(FHIRPathFunction):
         from fhircraft.fhir.resources.base import StringBase
 
         output_collection = FHIRPathCollection()
-        for value in collection:
+        for item in collection._items:
+            value = item.value
             if not (
                 (isinstance(value, dict) and (resource_url := value.get("reference")))
                 or (
@@ -309,17 +310,35 @@ class Resolve(FHIRPathFunction):
                     continue
 
                 # Search for the referenced resource in the contained resources
-                for contained in contained_resources:
+                for index, contained in enumerate(contained_resources):
                     if (
                         isinstance(contained, dict)
                         and contained.get("id") == resource_url[1:]
                     ) or (getattr(contained, "id", None) == resource_url[1:]):
-                        output_collection.append(FHIRPathCollectionItem.wrap(contained))
+                        output_collection.append(
+                            FHIRPathCollectionItem(
+                                contained,
+                                self._contained_accessor(item.accessor, resource, index),
+                            )
+                        )
                         break
             else:
                 # Invalid strings
                 continue
         return output_collection
+
+    @staticmethod
+    def _contained_accessor(
+        reference: ElementAccessor | None, resource: Any, index: int
+    ) -> ElementAccessor | None:
+        """Accessor of entry *index* of `resource.contained`, within the chain of *reference* if *resource* is part of it."""
+        accessor = reference
+        while accessor is not None and accessor.get() is not resource:
+            accessor = accessor.parent
+        if accessor is None:
+            return ElementAccessor.for_container(resource, "contained", index)
+        contained = accessor.child("contained")
+        return contained.at(index) if contained is not None else None
 
 
 class HtmlChecks(FHIRPathFunction):
