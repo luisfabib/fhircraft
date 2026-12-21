@@ -23,6 +23,9 @@ from pydantic.config import ExtraValues
 from pydantic import (
     BaseModel,
     ConfigDict,
+    GetJsonSchemaHandler,
+    ValidationError,
+    ValidatorFunctionWrapHandler,
     PrivateAttr,
     model_validator,
     field_validator,
@@ -35,12 +38,16 @@ from pydantic_core import PydanticUndefined
 from fhircraft.fhir.path.mixin import FHIRPathMixin
 from fhircraft.fhir.resources.base.choice import (
     _ChoiceValue,
+    _class_choices,
     assign_type_choice,
     check_type_choice_overrides,
+    clear_type_choice,
     construct_type_choices,
     dispatch_type_choices,
     get_type_choices,
+    rename_type_choice_errors,
     resolve_type_choice_name,
+    type_choice_json_schema,
 )
 from fhircraft.fhir.resources.base.mixins import (
     FHIRContextMixin,
@@ -159,6 +166,30 @@ class FHIRBaseModel(
         if not isinstance(data, dict):
             return data
         return dispatch_type_choices(cls, cls._merge_primitive_shadow_fields(data))
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _locate_type_choice_errors(
+        cls, data: Any, handler: ValidatorFunctionWrapHandler
+    ) -> Any:
+        """Locate errors in type-choice values at their typed names (`valueInteger`)."""
+        try:
+            return handler(data)
+        except ValidationError as error:
+            renamed = rename_type_choice_errors(cls, error)
+            if renamed is None:
+                raise
+            raise renamed from None
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: Any, handler: GetJsonSchemaHandler
+    ) -> dict[str, Any]:
+        """Describe type-choice elements by their typed names (`valueString`, ...)."""
+        json_schema = super().__get_pydantic_json_schema__(core_schema, handler)
+        if _class_choices(cls).specs:
+            type_choice_json_schema(handler.resolve_ref_schema(json_schema), cls)
+        return json_schema
 
     @classmethod
     def _merge_primitive_shadow_fields(cls, data: dict) -> dict:
@@ -406,20 +437,70 @@ class FHIRBaseModel(
         Assigning the element's base name directly is rejected.
         """
         if not name.startswith("_"):
-            hit = resolve_type_choice_name(type(self), name)
-            if hit is not None:
-                spec, type_name = hit
-                value = assign_type_choice(self, spec, type_name, value)
-                name = spec.field
-            elif name in get_type_choices(self):
-                spec = get_type_choices(self)[name]
-                raise TypeError(
-                    f"Type choice element {spec.base}[x] cannot be assigned through "
-                    f"'{name}'. Assign one of: {', '.join(spec.names)}."
-                )
+            choices = _class_choices(type(self))
+            if choices.specs:
+                hit = choices.names.get(name)
+                if hit is not None:
+                    spec, type_name = hit
+                    value = assign_type_choice(self, spec, type_name, value)
+                    name = spec.field
+                elif name in choices.specs:
+                    raise TypeError(self._base_name_message(name, "assigned"))
         super().__setattr__(name, value)
         if not name.startswith("_"):
             self._propagate_context_to_value(value)
+
+    def __delattr__(self, name: str) -> None:
+        """
+        Clear a type-choice element.
+
+        `del obs.valueQuantity` clears the element if it holds a Quantity;
+        `del obs.value` clears it whatever the type.
+        """
+        if not name.startswith("_"):
+            choices = _class_choices(type(self))
+            hit = choices.names.get(name)
+            if hit is not None:
+                spec, type_name = hit
+                if spec.type_name_of(getattr(self, spec.field, None)) != type_name:
+                    raise AttributeError(
+                        f"{type(self).__name__!r} object has no value set through {name!r}"
+                    )
+                clear_type_choice(self, spec)
+                return
+            if name in choices.specs:
+                clear_type_choice(self, choices.specs[name])
+                return
+        super().__delattr__(name)
+
+    def __dir__(self) -> Iterable[str]:
+        """Include the typed names of type-choice elements (for completion)."""
+        names = list(super().__dir__())
+        names.extend(_class_choices(type(self)).names)
+        return names
+
+    @classmethod
+    def _base_name_message(cls, name: str, action: str) -> str:
+        spec = get_type_choices(cls)[name]
+        return (
+            f"Type choice element {spec.base}[x] cannot be {action} through "
+            f"'{name}'. Use one of: {', '.join(spec.names)}."
+        )
+
+    @classmethod
+    def _translate_type_choice_filter(cls, value: Any) -> Any:
+        """Map typed names in a model_dump include/exclude filter to their field."""
+        names = _class_choices(cls).names
+        if not names:
+            return value
+        if isinstance(value, (set, frozenset)):
+            return {names[key][0].field if key in names else key for key in value}
+        if isinstance(value, Mapping):
+            return {
+                (names[key][0].field if key in names else key): item
+                for key, item in value.items()
+            }
+        return value
 
     if not TYPE_CHECKING:
 
@@ -442,13 +523,19 @@ class FHIRBaseModel(
         """Default keyword arguments applied by model_dump and model_dump_json."""
         return {"by_alias": True, "exclude_none": True}
 
-    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    def _dump_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        # Typed names (valueString) in include/exclude select the element's field.
+        for key in ("include", "exclude"):
+            if kwargs.get(key) is not None:
+                kwargs[key] = self._translate_type_choice_filter(kwargs[key])
         kwargs.update(self._fhir_dump_kwargs())
-        return super().model_dump(*args, **kwargs)
+        return kwargs
+
+    def model_dump(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        return super().model_dump(*args, **self._dump_kwargs(kwargs))
 
     def model_dump_json(self, *args: Any, **kwargs: Any) -> str:
-        kwargs.update(self._fhir_dump_kwargs())
-        return super().model_dump_json(*args, **kwargs)
+        return super().model_dump_json(*args, **self._dump_kwargs(kwargs))
 
     # ------------------------------------------------------------------
     # Public deserialization API
@@ -542,13 +629,37 @@ class FHIRBaseModel(
         Return a copy of this instance with parent context reset.
 
         Args:
-            update: Optional field updates to apply to the copy.
+            update: Optional field updates to apply to the copy. Unlike other
+                fields, type-choice elements are updated through their typed
+                names (`valueString`) and the values are validated, as in an
+                assignment; their base name (`value`) is rejected.
             deep: Whether to perform a deep copy.
 
         Returns:
             A copied instance with no parent context.
         """
+        choice_updates: dict[str, Any] = {}
+        choices = _class_choices(type(self))
+        if update and choices.specs:
+            update = dict(update)
+            seen: dict[str, str] = {}
+            for key in list(update):
+                if key in choices.specs:
+                    raise TypeError(self._base_name_message(key, "updated"))
+                hit = choices.names.get(key)
+                if hit is None:
+                    continue
+                field_name = hit[0].field
+                if field_name in seen:
+                    raise TypeError(
+                        f"Type choice element {hit[0].base}[x] can only be updated "
+                        f"through one typed name. Got: {seen[field_name]}, {key}."
+                    )
+                seen[field_name] = key
+                choice_updates[key] = update.pop(key)
         copied: Self = BaseModel.model_copy(self, update=update, deep=deep)  # type: ignore[arg-type]
+        for key, value in choice_updates.items():
+            setattr(copied, key, value)
         copied._set_resource_context()
         return copied
 
@@ -583,8 +694,15 @@ class FHIRBaseModel(
 
     def _get_repr_args(self) -> list[str]:
         repr_args = []
+        specs = _class_choices(type(self)).specs
         for fieldname in sorted(self.model_fields_set or type(self).model_fields):
             value = getattr(self, fieldname)
+            spec = specs.get(fieldname)
+            if spec is not None:
+                # Show the element under its typed name, which carries the type.
+                type_name = spec.type_name_of(value)
+                if type_name is not None:
+                    fieldname = spec.name_for(type_name)
             if isinstance(value, BaseModel):
                 value = repr(value)
             elif isinstance(value, str):
