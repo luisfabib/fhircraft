@@ -12,7 +12,7 @@ from fhircraft.fhir.path.engine.core import (
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.exceptions import FHIRPathException
-from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, String, Time, DateTime
+from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, Quantity, String, Time, DateTime
 from fhircraft.fhir.path.engine.utility import *
 import datetime
 from decimal import Decimal as PythonDecimal
@@ -158,6 +158,14 @@ def test_lowboundary__returns_empty_for_empty_collection():
         (-1.587, 6, -1.587500),
         (-1.587, 2, -1.59),
         (-1.587, 0, -2),
+        (Decimal("0.0034"), 1, Decimal("0.0")),
+        (Decimal("-0.0034"), 1, Decimal("-0.0")),
+        (Decimal("-9.96"), 1, Decimal("-10.0")),
+        (Integer(10), 0, Decimal("9")),
+        (Integer(100), 2, Decimal("99.50")),
+        (Decimal("12.500"), 4, Decimal("12.4995")),
+        (Decimal("9.5E+2"), 0, Decimal("945")),
+        (Decimal("0.0"), None, Decimal("-0.50000000")),
     ],
 )
 def test_lowboundary__returns_correct_decimal_boundary(value, precision, expected):
@@ -178,12 +186,12 @@ def test_lowboundary__returns_empty_collection_for_excessive_decimal_precision()
 @pytest.mark.parametrize(
     "value,precision,expected",
     [
-        ("@2014", None, "@2014-01-01T00:00:00.000"),
+        ("@2014", None, "@2014-01-01T00:00:00.000+14:00"),
         ("@2014", 6, "@2014-01"),
-        ("@2014-03", None, "@2014-03-01T00:00:00.000"),
-        ("@2014-03-15", None, "@2014-03-15T00:00:00.000"),
-        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.000"),
-        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789"),
+        ("@2014-03", None, "@2014-03-01T00:00:00.000+14:00"),
+        ("@2014-03-15", None, "@2014-03-15T00:00:00.000+14:00"),
+        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.000+14:00"),
+        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789+14:00"),
     ],
 )
 def test_lowboundary__returns_correct_datetime_boundary(value, precision, expected):
@@ -253,6 +261,13 @@ def test_highboundary__returns_empty_for_empty_collection():
         (-1.587, 6, -1.586500),
         (-1.587, 2, -1.58),
         (-1.587, 0, -1),
+        (Decimal("0.0034"), 1, Decimal("0.0")),
+        (Decimal("9.95"), 1, Decimal("10.0")),
+        (Decimal("0.996"), 1, Decimal("1.0")),
+        (Integer(9), 0, Decimal("10")),
+        (Decimal("12.500"), 4, Decimal("12.5005")),
+        (Decimal("-9.5E+2"), 0, Decimal("-945")),
+        (Decimal("0"), 0, Decimal("1")),
     ],
 )
 def test_highboundary__returns_correct_decimal_boundary(value, precision, expected):
@@ -273,12 +288,12 @@ def test_highboundary__returns_empty_collection_for_excessive_decimal_precision(
 @pytest.mark.parametrize(
     "value,precision,expected",
     [
-        ("@2014", None, "@2014-12-31T23:59:59.999"),
+        ("@2014", None, "@2014-12-31T23:59:59.999-12:00"),
         ("@2014", 6, "@2014-12"),
-        ("@2014-03", None, "@2014-03-31T23:59:59.999"),
-        ("@2014-03-15", None, "@2014-03-15T23:59:59.999"),
-        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.999"),
-        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789"),
+        ("@2014-03", None, "@2014-03-31T23:59:59.999-12:00"),
+        ("@2014-03-15", None, "@2014-03-15T23:59:59.999-12:00"),
+        ("@2014-03-15T12:34:56", None, "@2014-03-15T12:34:56.999-12:00"),
+        ("@2014-03-15T12:34:56.789", None, "@2014-03-15T12:34:56.789-12:00"),
     ],
 )
 def test_highboundary__returns_correct_datetime_boundary(value, precision, expected):
@@ -635,3 +650,72 @@ def test_time_of__returns_time_without_timezone():
 )
 def test_component_of__string_representation(function, expected):
     assert str(function) == expected
+
+
+# -------------
+# LowBoundary / HighBoundary
+# -------------
+
+
+@pytest.mark.parametrize(
+    "boundary,value,expected",
+    [
+        (LowBoundary(), Decimal("1.587"), "1.58650000"),
+        (HighBoundary(), Decimal("1.587"), "1.58750000"),
+        (LowBoundary(2), Integer(120), "119.50"),
+        (HighBoundary(0), Decimal("9.5E+2"), "955"),
+    ],
+)
+def test_boundary__returns_decimal_with_requested_digits(boundary, value, expected):
+    result = boundary.evaluate(FHIRPathCollection.wrap(value), env)
+    assert isinstance(result[0], Decimal)
+    assert str(result[0]) == expected
+
+
+@pytest.mark.parametrize(
+    "boundary,expected",
+    [(LowBoundary(2), Decimal("2.05")), (HighBoundary(2), Decimal("2.15"))],
+)
+def test_boundary__bounds_quantity_value_and_keeps_unit(boundary, expected):
+    result = boundary.evaluate(FHIRPathCollection.wrap(Quantity(Decimal("2.1"), "cm")), env)
+    assert (result[0].value, result[0].unit) == (expected, "cm")
+
+
+@pytest.mark.parametrize("boundary", [LowBoundary, HighBoundary])
+@pytest.mark.parametrize("precision", [-1, 29, 999999999])
+def test_boundary__returns_empty_for_unsupported_decimal_precision(boundary, precision):
+    for value in (Decimal("1.5"), Quantity(Decimal("1.5"), "kg")):
+        assert boundary(precision).evaluate(FHIRPathCollection.wrap(value), env) == []
+
+
+@pytest.mark.parametrize("boundary", [LowBoundary, HighBoundary])
+@pytest.mark.parametrize("value", [float("inf"), float("-inf")])
+def test_boundary__returns_empty_for_huge_decimals(boundary, value):
+    assert boundary().evaluate(FHIRPathCollection.wrap(value), env) == []
+
+
+@pytest.mark.parametrize(
+    "boundary,value,expected",
+    [
+        (LowBoundary(17), "@2014-01-01T08", "@2014-01-01T08:00:00.000+14:00"),
+        (HighBoundary(17), "@2014-01-01T08:05", "@2014-01-01T08:05:59.999-12:00"),
+        (LowBoundary(17), "@2014-01-01T08:05+08:00", "@2014-01-01T08:05:00.000+08:00"),
+        (HighBoundary(17), "@2014-01-01T08:05-05:00", "@2014-01-01T08:05:59.999-05:00"),
+    ],
+)
+def test_boundary__assigns_extreme_timezone_to_datetime_without_one(
+    boundary, value, expected
+):
+    result = boundary.evaluate(FHIRPathCollection.wrap(DateTime(value)), env)
+    assert result == [DateTime(expected)]
+    assert (result[0].hour_shift, result[0].minute_shift) == (
+        DateTime(expected).hour_shift,
+        DateTime(expected).minute_shift,
+    )
+
+
+@pytest.mark.parametrize("boundary", [LowBoundary(8), HighBoundary(8)])
+def test_boundary__drops_timezone_at_date_precision(boundary):
+    value = DateTime("@2014-01-01T08:05+08:00")
+    result = boundary.evaluate(FHIRPathCollection.wrap(value), env)
+    assert (result[0].hour, result[0].hour_shift, result[0].minute_shift) == (None, None, None)
