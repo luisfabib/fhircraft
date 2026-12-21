@@ -30,8 +30,8 @@ from __future__ import annotations
 import keyword
 import types
 import warnings
-import weakref
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import (
@@ -39,13 +39,15 @@ from typing import (
     Annotated,
     Any,
     Mapping,
+    Sequence,
     Union,
     get_args,
     get_origin,
 )
 
-from pydantic import GetCoreSchemaHandler, TypeAdapter
+from pydantic import GetCoreSchemaHandler, TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError, core_schema
+from pydantic_core.core_schema import ErrorType
 
 from fhircraft.utils import capitalize
 
@@ -55,6 +57,7 @@ if TYPE_CHECKING:
 __all__ = [
     "TypeChoice",
     "TypeChoiceSpec",
+    "get_type_choice_name",
     "get_type_choices",
     "resolve_type_choice_name",
 ]
@@ -195,8 +198,8 @@ class TypeChoiceSpec:
     base: str
     required: bool
     types: Mapping[str, Any]
-    _classes: Mapping[str, type | None] = field(repr=False, compare=False)
-    _adapters: dict[str, TypeAdapter] = field(
+    _classes: Mapping[str, type | None] = dataclass_field(repr=False, compare=False)
+    _adapters: dict[str, TypeAdapter] = dataclass_field(
         default_factory=dict, repr=False, compare=False
     )
 
@@ -327,7 +330,9 @@ class _ClassChoices:
     narrowed: dict[str, TypeChoiceSpec]
 
 
-_cache: "weakref.WeakKeyDictionary[type, _ClassChoices]" = weakref.WeakKeyDictionary()
+#: Class attribute holding a class's resolved type choices. It is read from the
+#: class's own ``__dict__``, so subclasses never see their base's entry.
+_CACHE_ATTR = "__fhircraft_type_choices__"
 
 
 def _type_choice_marker(field_info: Any) -> TypeChoice | None:
@@ -357,7 +362,7 @@ def _own_specs(cls: type) -> dict[str, TypeChoiceSpec]:
 
 
 def _class_choices(cls: type) -> _ClassChoices:
-    cached = _cache.get(cls)
+    cached = cls.__dict__.get(_CACHE_ATTR)
     if cached is not None:
         return cached
     check_type_choice_overrides(cls)
@@ -383,7 +388,7 @@ def _class_choices(cls: type) -> _ClassChoices:
                     narrowed[name] = base_spec
     result = _ClassChoices(specs=specs, names=names, narrowed=narrowed)
     if getattr(cls, "__pydantic_complete__", False):
-        _cache[cls] = result
+        type.__setattr__(cls, _CACHE_ATTR, result)
     return result
 
 
@@ -415,6 +420,38 @@ def resolve_type_choice_name(
     """
     cls = model if isinstance(model, type) else type(model)
     return _class_choices(cls).names.get(name)
+
+
+def get_type_choice_name(instance: Any, element: str) -> str | None:
+    """
+    Return the typed name the current value of a type-choice element is set through.
+
+    Args:
+        instance: A model instance.
+        element: The element's field name (``value``, ``class_``) or FHIR base
+            name (``class``).
+
+    Returns:
+        The typed name, e.g. ``valueQuantity``, or `None` when the element is empty.
+
+    Raises:
+        KeyError: If the model has no type-choice element *element*.
+
+    Example:
+        ```python
+        get_type_choice_name(observation, "value")  # "valueQuantity"
+        ```
+    """
+    specs = get_type_choices(instance)
+    spec = specs.get(element) or next(
+        (spec for spec in specs.values() if spec.base == element), None
+    )
+    if spec is None:
+        raise KeyError(
+            f"{type(instance).__name__} has no type choice element {element!r}."
+        )
+    type_name = spec.type_name_of(getattr(instance, spec.field, None))
+    return spec.name_for(type_name) if type_name is not None else None
 
 
 def check_type_choice_overrides(cls: type) -> None:
@@ -549,10 +586,150 @@ def assign_type_choice(
         if member is not None and isinstance(value, member):
             if spec.type_name_of(value) == type_name:
                 return value
-        return spec.validate(type_name, value)
-    _report(_non_allowed_message(spec, name))
-    narrowed = _class_choices(type(instance)).narrowed[name]
-    return narrowed.validate(type_name, value)
+        target = spec
+    else:
+        _report(_non_allowed_message(spec, name))
+        target = _class_choices(type(instance)).narrowed[name]
+    try:
+        return target.validate(type_name, value)
+    except ValidationError as error:
+        # Report it like a Pydantic assignment error: titled with the model and
+        # located at the typed name, instead of the internal adapter schema.
+        raise _rebuild_validation_error(
+            type(instance).__name__,
+            [
+                {**detail, "loc": (name, *detail["loc"])}
+                for detail in error.errors(include_url=False)
+            ],
+        ) from None
+
+
+# ---------------------------------------------------------------------------
+# Error locations
+# ---------------------------------------------------------------------------
+
+_KNOWN_ERROR_TYPES = frozenset(get_args(ErrorType))
+
+
+def _rebuild_validation_error(
+    title: str, errors: Sequence[Mapping[str, Any]]
+) -> ValidationError:
+    """Build a `ValidationError` from error details (`ValidationError.errors()`)."""
+    line_errors: list[Any] = []
+    for detail in errors:
+        error_type = detail["type"]
+        line: dict[str, Any] = {"loc": tuple(detail["loc"]), "input": detail["input"]}
+        if error_type in _KNOWN_ERROR_TYPES:
+            line["type"] = error_type
+            if "ctx" in detail:
+                line["ctx"] = detail["ctx"]
+        else:
+            # Custom error types (fhir_type_choice_violation, FHIR constraints)
+            # keep their type and already formatted message.
+            line["type"] = PydanticCustomError(error_type, detail["msg"])
+        line_errors.append(line)
+    return ValidationError.from_exception_data(title, line_errors)
+
+
+def rename_type_choice_errors(
+    cls: type, error: ValidationError
+) -> ValidationError | None:
+    """
+    Locate errors in type-choice values at their typed names.
+
+    Pydantic locates an error in ``valueInteger`` at ``('value', 'Integer', ...)``,
+    the field followed by the type's tag. This returns the error with such
+    locations rewritten to ``('valueInteger', ...)``, or `None` when no location
+    needs rewriting. Each model rewrites the locations of its own fields; errors
+    of nested models are already rewritten when they reach their parent.
+    """
+    specs = _class_choices(cls).specs
+    if not specs:
+        return None
+    errors = error.errors(include_url=False)
+    changed = False
+    for detail in errors:
+        loc = detail["loc"]
+        if len(loc) < 2:
+            continue
+        spec = specs.get(loc[0]) if isinstance(loc[0], str) else None
+        if spec is not None and isinstance(loc[1], str) and loc[1] in spec.types:
+            detail["loc"] = (spec.name_for(loc[1]), *loc[2:])
+            changed = True
+    if not changed:
+        return None
+    return _rebuild_validation_error(error.title, errors)
+
+
+# ---------------------------------------------------------------------------
+# JSON schema
+# ---------------------------------------------------------------------------
+
+_FIELD_ONLY_KEYWORDS = ("title", "description", "default")
+
+
+def _choice_options(prop: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the per-type schemas of a type-choice property, in declaration order."""
+    schema = {k: v for k, v in prop.items() if k not in _FIELD_ONLY_KEYWORDS}
+    any_of = schema.get("anyOf")
+    if isinstance(any_of, list) and len(schema) == 1:
+        non_null = [option for option in any_of if option != {"type": "null"}]
+        if len(non_null) == 1:
+            schema = non_null[0]
+    one_of = schema.get("oneOf")
+    if isinstance(one_of, list) and len(schema) == 1:
+        return list(one_of)
+    return [schema]
+
+
+def type_choice_json_schema(schema: dict[str, Any], cls: type) -> None:
+    """
+    Describe the type-choice elements of *cls* by their typed names in *schema*.
+
+    The property of the field (``value``) is replaced, at its position, by one
+    property per typed name (``valueString``, ...). A required element adds an
+    ``allOf`` entry requiring exactly one of its typed names.
+    """
+    specs = _class_choices(cls).specs
+    properties = schema.get("properties")
+    if not specs or not isinstance(properties, dict):
+        return
+    new_properties: dict[str, Any] = {}
+    required: list[str] = list(schema.get("required", []))
+    for key, prop in properties.items():
+        spec = specs.get(key)
+        if spec is None:
+            new_properties[key] = prop
+            continue
+        options = _choice_options(prop)
+        if len(options) != len(spec.types):
+            # Pydantic merged identical member schemas: keep the whole union.
+            union: dict[str, Any] = (
+                options[0] if len(options) == 1 else {"oneOf": options}
+            )
+            options = [union] * len(spec.types)
+        names = spec.names
+        note = (
+            f"{spec.base}[x]: exactly one of the {spec.base}* properties must be set"
+            if spec.required
+            else f"{spec.base}[x]: at most one of the {spec.base}* properties can be set"
+        )
+        description = prop.get("description")
+        for name, option in zip(names, options):
+            entry = dict(option)
+            entry["description"] = f"{description} ({note})" if description else note
+            new_properties[name] = entry
+        if key in required:
+            required.remove(key)
+        if spec.required:
+            schema.setdefault("allOf", []).append(
+                {"oneOf": [{"required": [name]} for name in names]}
+            )
+    schema["properties"] = new_properties
+    if required:
+        schema["required"] = required
+    else:
+        schema.pop("required", None)
 
 
 def construct_type_choices(cls: type, values: dict[str, Any]) -> dict[str, Any]:
