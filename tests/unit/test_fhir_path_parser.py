@@ -361,6 +361,7 @@ parser_test_cases = (
     ("parent.htmlChecks()", Invocation(Element("parent"), HtmlChecks())),
     ("parent.lowBoundary()", Invocation(Element("parent"), LowBoundary())),
     ("parent.highBoundary()", Invocation(Element("parent"), HighBoundary())),
+    ("parent.precision()", Invocation(Element("parent"), Precision())),
     ("parent.elementDefinition()", Invocation(Element("parent"), ElementDefinition())),
     (
         "parent.slice('url', 'name')",

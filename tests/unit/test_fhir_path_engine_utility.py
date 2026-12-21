@@ -9,7 +9,8 @@ from fhircraft.fhir.path.engine.core import (
 )
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
-from fhircraft.fhir.path.engine.literals import Date, Time, DateTime
+from fhircraft.exceptions import FHIRPathException
+from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, Time, DateTime
 from fhircraft.fhir.path.engine.utility import *
 import datetime
 import logging
@@ -320,3 +321,93 @@ def test_highboundary__string_representation():
     assert str(expression) == "highBoundary()"
     expression_with_precision = HighBoundary(2)
     assert str(expression_with_precision) == "highBoundary(2)"
+
+
+# -------------
+# Precision
+# -------------
+
+
+def test_precision__returns_empty_for_empty_collection():
+    result = Precision().evaluate(FHIRPathCollection(), env)
+    assert result == []
+
+
+def test_precision__raises_for_multiple_items():
+    collection = FHIRPathCollection.wrap([Decimal("1.5"), Decimal("2.5")])
+    with pytest.raises(FHIRPathException):
+        Precision().evaluate(collection, env)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (Decimal("1.58700"), 5),
+        (Decimal("1.587"), 3),
+        (Decimal("-0.10"), 2),
+        (Decimal("12"), 0),
+        (Integer(5), 0),
+    ],
+)
+def test_precision__returns_decimal_digits_after_decimal_point(value, expected):
+    result = Precision().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (Date("@2014"), 4),
+        (Date("@2014-01"), 6),
+        (Date("@2014-01-05"), 8),
+        (DateTime("@2014T"), 4),
+        (DateTime("@2014-01-05T"), 8),
+        (DateTime("@2014-01-05T10"), 10),
+        (DateTime("@2014-01-05T10:30"), 12),
+        (DateTime("@2014-01-05T10:30:00"), 14),
+        (DateTime("@2014-01-05T10:30:00.0"), 15),
+        (DateTime("@2014-01-05T10:30:00.000"), 17),
+        (DateTime("@2014-01-05T10:30:00.000Z"), 17),
+        (DateTime("@2014-01-05T10:30:00.123456"), 17),
+        (Time("@T10"), 2),
+        (Time("@T10:30"), 4),
+        (Time("@T10:30:00"), 6),
+        (Time("@T10:30:00.000"), 9),
+    ],
+)
+def test_precision__returns_temporal_digits_of_precision(value, expected):
+    result = Precision().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (DateTime(value_datetime=datetime.datetime(2014, 1, 5, 10, 30)), 14),
+        (DateTime(value_datetime=datetime.datetime(2014, 1, 5, 10, 30, 0, 5000)), 17),
+        (Time(value_time=datetime.time(10, 30)), 6),
+        (Time(value_time=datetime.time(10, 30, 0, 5000)), 9),
+    ],
+)
+def test_precision__counts_python_microseconds_as_milliseconds(value, expected):
+    result = Precision().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "boundary,value,expected",
+    [
+        (LowBoundary(), DateTime("@2014-01-05T10:30"), 17),
+        (HighBoundary(), Time("@T10:30"), 9),
+        (LowBoundary(14), DateTime("@2014-01-05T10:30:00.123"), 14),
+        (HighBoundary(10), DateTime("@2014-01-05T10:30:00.123"), 10),
+    ],
+)
+def test_precision__matches_boundary_precision(boundary, value, expected):
+    bound = boundary.evaluate(FHIRPathCollection.wrap(value), env)
+    result = Precision().evaluate(bound, env)
+    assert result == [expected]
+
+
+def test_precision__string_representation():
+    assert str(Precision()) == "precision()"

@@ -36,6 +36,7 @@ __all__ = [
     "DefineVariable",
     "LowBoundary",
     "HighBoundary",
+    "Precision",
 ]
 
 
@@ -343,6 +344,10 @@ class BoundaryFunction(FHIRPathFunction, ABC):
             result["second"] = self._get_second_boundary(
                 value.second, precision, direction, spec.seconds
             )
+            frac_digits = max(0, precision - spec.seconds.int_digits)
+            result["fraction_digits"] = (
+                frac_digits if result["second"] is not None else 0
+            )
 
         return type(value)(**result)
 
@@ -499,3 +504,63 @@ class HighBoundary(BoundaryFunction):
             boundary = self._get_datetime_boundary(value, precision, direction="high")
 
         return FHIRPathCollection.wrap(boundary)
+
+
+class Precision(FHIRPathFunction):
+    """
+    A representation of the FHIRPath [`precision()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#precision--integer) function.
+    """
+
+    # Cumulative digits of precision contributed by each temporal component
+    _TEMPORAL_DIGITS: dict[type, tuple[tuple[str, int], ...]] = {
+        System.Date: (("year", 4), ("month", 6), ("day", 8)),
+        System.DateTime: (
+            ("year", 4),
+            ("month", 6),
+            ("day", 8),
+            ("hour", 10),
+            ("minute", 12),
+            ("second", 14),
+        ),
+        System.Time: (("hour", 2), ("minute", 4), ("second", 6)),
+    }
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the number of digits of precision of the input value.
+
+        For decimals, this is the number of digits after the decimal point
+        (including trailing zeros). For dates, datetimes and times, this is the
+        number of digits in the most precise component given, e.g. `4` for a year,
+        `17` for a datetime with milliseconds, or `9` for a time with milliseconds.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: A collection with a single `Integer`, or empty if the input is empty.
+
+        Raises:
+            FHIRPathException: If the input collection contains more than one item.
+        """
+        if not collection:
+            return FHIRPathCollection()
+        value = self._validate_as_singleton(collection)
+        value = self.validate_parameter(
+            value, (System.Decimal, System.Date, System.DateTime, System.Time)
+        )
+        if isinstance(value, System.Decimal):
+            exponent = value.as_tuple().exponent
+            precision = max(0, -exponent) if isinstance(exponent, int) else 0
+        else:
+            precision = 0
+            for attr, digits in self._TEMPORAL_DIGITS[type(value)]:
+                if getattr(value, attr) is None:
+                    break
+                precision = digits
+            if getattr(value, "second", None) is not None:
+                precision += value.fraction_digits
+        return FHIRPathCollection.wrap(System.Integer(precision))
