@@ -15,6 +15,9 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 * Added the `TypeChoice` field marker and the `TypeChoiceSpec`, `get_type_choices()` and `resolve_type_choice_name()` helpers in `fhircraft.fhir.resources.base`
 * Added typing-only declarations of the typed names (`if TYPE_CHECKING:`) to generated models, so editors and type checkers accept `Observation(valueString=...)` and `observation.valueQuantity`
+* Added `get_type_choice_name()` in `fhircraft.fhir.resources.base`, which returns the typed name a type-choice element's value is set through (e.g. `valueQuantity`)
+* Added support for typed names in `model_copy(update=...)` (validated like an assignment), in `model_dump(include=..., exclude=...)`, in `del observation.valueQuantity`, and in `repr()` and `dir()`
+* Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 
 ### Changed
 
@@ -23,6 +26,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed typed-name attributes to read as `None` unless the value has exactly that type, and typed-name assignment to validate the value and replace any value of another type
 * Changed the base name of a type-choice element to be read-only: `Observation(value=...)`, `observation.value = ...` and FHIRPatch writes to `Observation.value` raise an error that lists the typed names
 * Changed FHIRPath navigation through typed names (`Observation.valueQuantity`) to return only values of that type and to construct and coerce values of that type on write
+* Changed validation errors in type-choice values to be located at the typed name (`('component', 0, 'valueInteger', 'value')`), including errors raised by typed-name assignment, which are titled with the model name
 * Changed required type-choice elements (minimum cardinality 1) to be required Pydantic fields like other required elements: the union has no `None`, there is no default, and a missing value is reported as `missing` in every validation mode, with a message that lists the typed names
 
 ### Removed
