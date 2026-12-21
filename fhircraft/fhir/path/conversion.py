@@ -7,6 +7,7 @@ supports it when a temporal type is required by validation or comparison.
 import re
 from datetime import date, datetime, time
 from decimal import Decimal as PythonDecimal
+from collections.abc import Mapping
 from typing import Any, Callable
 
 from fhircraft.exceptions import FHIRPathTypeError
@@ -193,9 +194,25 @@ def _literal_from_python(value: Any) -> FHIRPathLiteral:
         return Date(value_date=value)
     if isinstance(value, time):
         return Time(value_time=value)
+    if isinstance(value, Mapping) and _is_fhir_quantity(
+        value.get("value"), value.get("code"), value.get("system")
+    ):
+        # A raw FHIR Quantity (JSON), under the same rules as a Quantity model.
+        return Quantity(value["value"], value["code"])
     raise FHIRPathTypeError(
         f"Cannot implicitly convert Python value of type {type(value).__name__} "
         "to a FHIRPath literal."
+    )
+
+
+def _is_fhir_quantity(amount: Any, code: Any, system: Any) -> bool:
+    """Whether FHIR Quantity parts convert to a FHIRPath Quantity."""
+    return (
+        bool(code)
+        and system in FHIR_QUANTITY_SYSTEMS
+        and amount is not None
+        and not isinstance(amount, bool)
+        and isinstance(amount, (int, float, PythonDecimal))
     )
 
 
@@ -212,13 +229,7 @@ def _literal_from_fhir_model(value: Any) -> FHIRPathLiteral:
         code = _primitive_value(getattr(value, "code", None))
         system = _primitive_value(getattr(value, "system", None))
         amount = _primitive_value(getattr(value, "value", None))
-        if (
-            not code
-            or system not in FHIR_QUANTITY_SYSTEMS
-            or amount is None
-            or isinstance(amount, bool)
-            or not isinstance(amount, (int, float, PythonDecimal))
-        ):
+        if not _is_fhir_quantity(amount, code, system):
             raise FHIRPathTypeError(
                 "FHIR Quantity conversion requires a value, a code, and a "
                 "UCUM or FHIRPath calendar-units system."
