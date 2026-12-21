@@ -18,6 +18,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added `get_type_choice_name()` in `fhircraft.fhir.resources.base`, which returns the typed name a type-choice element's value is set through (e.g. `valueQuantity`)
 * Added support for typed names in `model_copy(update=...)` (validated like an assignment), in `model_dump(include=..., exclude=...)`, in `del observation.valueQuantity`, and in `repr()` and `dir()`
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
+* Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
 
 ### Changed
 
@@ -28,6 +29,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed FHIRPath navigation through typed names (`Observation.valueQuantity`) to return only values of that type and to construct and coerce values of that type on write
 * Changed validation errors in type-choice values to be located at the typed name (`('component', 0, 'valueInteger', 'value')`), including errors raised by typed-name assignment, which are titled with the model name
 * Changed required type-choice elements (minimum cardinality 1) to be required Pydantic fields like other required elements: the union has no `None`, there is no default, and a missing value is reported as `missing` in every validation mode, with a message that lists the typed names
+* Changed FHIRPath queries to address type-choice elements by their base name only, as FHIRPath for FHIR requires: `Observation.valueQuantity` now raises a `FHIRPathEvaluationError` suggesting `Observation.value.ofType(Quantity)`. FHIRPatch, the mapper and constraint validation keep accepting typed names
 
 ### Removed
 
@@ -42,6 +44,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed profiled types in a type-choice element producing typed names such as `valueSimpleQuantity` instead of `valueQuantity`
 * Fixed `[x]` stripping in factory element names removing trailing `x` characters from the base name
 * Fixed FHIRPatch rollback of a failed write to a type-choice element masking the original error
+* Fixed FHIRPath navigation of type-choice elements by their base name on raw dictionaries (`Observation.value` on a dictionary with `valueQuantity`), when the dictionary has a `resourceType` and `%fhirRelease` is set
+* Fixed FHIRPath arithmetic and comparisons on raw FHIR Quantity dictionaries (with a value, a code and a UCUM or calendar-units system), which now convert to FHIRPath quantities like Quantity models do
 
 ## v0.10.0 - 2026-11-28
 

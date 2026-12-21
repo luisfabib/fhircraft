@@ -515,6 +515,47 @@ print(patient.query("Patient.id is FHIR.integer")[0])
 #> False
 ```
 
+### Type Choice Elements
+
+FHIRPath addresses a type choice element (`Observation.value[x]`) by its base name, `value`, whatever type the value has. Use `ofType()`, `is` or `as` to select a type:
+
+```python
+observation = fhir.Observation(
+    status="final", code={"text": "Weight"}, valueQuantity={"value": 70, "unit": "kg"}
+)
+
+print(observation.query("Observation.value.ofType(Quantity).value")[0])
+#> 70.0
+print(observation.query("Observation.value is Quantity")[0])
+#> True
+```
+
+The typed names used in JSON (`Observation.valueQuantity`) are not part of FHIRPath, and Fhircraft raises a `FHIRPathEvaluationError` for them:
+
+```python
+from fhircraft.exceptions import FHIRPathEvaluationError
+
+try:
+    observation.query("Observation.valueQuantity")
+except FHIRPathEvaluationError as error:
+    print("rejected")
+#> rejected
+```
+
+To accept typed names anyway, set the `fhirpath_typed_choice_names` configuration option (or the `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES=true` environment variable). A typed name then returns the value only if it has that type:
+
+```python
+from fhircraft.config import override_config
+
+with override_config(fhirpath_typed_choice_names=True):
+    print(observation.query("Observation.valueQuantity.value")[0])
+#> 70.0
+```
+
+This applies to queries only. [Patch operations](#patching-fhir-models), the mapper and constraint validation keep accepting typed names, because a patch location such as `Observation.valueString` tells Fhircraft which type to write.
+
+For raw dictionaries, `Observation.value` finds the typed key (`valueQuantity`) when the dictionary has a `resourceType` and the FHIR release is known from the `%fhirRelease` environment variable. Without them, keys are looked up literally, as for any other data.
+
 ## Terminology Functions
 
 Fhircraft implements the [:lucide-flame: FHIR-specific FHIRPath terminology functions](https://www.hl7.org/fhir/fhirpath.html#functions) — `memberOf()`, `subsumes()`, and `subsumedBy()`. These functions perform code-system lookups and value-set validation at query time, and they require a terminology service to be configured before they produce results.
