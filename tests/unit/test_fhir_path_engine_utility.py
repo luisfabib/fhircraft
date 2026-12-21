@@ -15,6 +15,7 @@ from fhircraft.exceptions import FHIRPathException
 from fhircraft.fhir.path.engine.literals import Date, Decimal, Integer, String, Time, DateTime
 from fhircraft.fhir.path.engine.utility import *
 import datetime
+from decimal import Decimal as PythonDecimal
 import logging
 
 env = FHIRPathEnvironment.empty()
@@ -502,3 +503,135 @@ def test_pathname__follows_resolve_into_contained_resources(observation):
 
 def test_pathname__string_representation():
     assert str(Pathname()) == "pathname()"
+
+
+# -------------
+# Date/DateTime/Time component extraction
+# -------------
+
+
+@pytest.mark.parametrize(
+    "function,value,expected",
+    [
+        (YearOf(), DateTime("@2014-01-05T10:30:00.000"), 2014),
+        (YearOf(), Date("@2014"), 2014),
+        (MonthOf(), DateTime("@2014-01-05T10:30:00.000"), 1),
+        (MonthOf(), Date("@2014-03"), 3),
+        (DayOf(), DateTime("@2014-01-05T10:30:00.000"), 5),
+        (DayOf(), Date("@2014-03-07"), 7),
+        (HourOf(), DateTime("@2012-01-01T03:30:40.002-07:00"), 3),
+        (HourOf(), DateTime("@2012-01-01T16:30:40.002-07:00"), 16),
+        (HourOf(), Time("@T10:30"), 10),
+        (MinuteOf(), DateTime("@2012-01-01T12:30:40.002-07:00"), 30),
+        (MinuteOf(), Time("@T10:45"), 45),
+        (SecondOf(), DateTime("@2012-01-01T12:30:40.002-07:00"), 40),
+        (SecondOf(), Time("@T10:45:12.9"), 12),
+        (MillisecondOf(), DateTime("@2012-01-01T12:30:00.002-07:00"), 2),
+        (MillisecondOf(), Time("@T10:30:05.5"), 500),
+    ],
+)
+def test_component_of__returns_integer_component(function, value, expected):
+    result = function.evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+    assert isinstance(result[0], Integer)
+
+
+@pytest.mark.parametrize(
+    "function,value",
+    [
+        (MonthOf(), Date("@2012")),
+        (DayOf(), DateTime("@2012-01T")),
+        (HourOf(), DateTime("@2012-01-01T")),
+        (MinuteOf(), Time("@T10")),
+        (SecondOf(), DateTime("@2012-01-01T10:30")),
+        (MillisecondOf(), Time("@T10:30:05")),
+        (TimezoneOffsetOf(), DateTime("@2012-01-01T12:30")),
+        (TimeOf(), DateTime("@2012-01-01T")),
+    ],
+)
+def test_component_of__returns_empty_for_missing_component(function, value):
+    assert function.evaluate(FHIRPathCollection.wrap(value), env) == []
+
+
+@pytest.mark.parametrize(
+    "function,value",
+    [
+        (YearOf(), Time("@T10:30")),
+        (DateOf(), Time("@T10:30")),
+        (HourOf(), Integer(1)),
+        (TimeOf(), Time("@T10:30")),
+        (TimezoneOffsetOf(), Time("@T10:30")),
+        (MonthOf(), "not-a-date"),
+    ],
+)
+def test_component_of__returns_empty_for_unsupported_type(function, value):
+    assert function.evaluate(FHIRPathCollection.wrap(value), env) == []
+
+
+@pytest.mark.parametrize(
+    "function",
+    [YearOf(), HourOf(), MillisecondOf(), TimezoneOffsetOf(), DateOf(), TimeOf()],
+)
+def test_component_of__returns_empty_for_empty_collection(function):
+    assert function.evaluate(FHIRPathCollection(), env) == []
+
+
+def test_component_of__raises_for_multiple_items():
+    collection = FHIRPathCollection.wrap([Date("@2014"), Date("@2015")])
+    with pytest.raises(FHIRPathException):
+        YearOf().evaluate(collection, env)
+
+
+def test_component_of__converts_strings_implicitly():
+    result = MonthOf().evaluate(FHIRPathCollection.wrap("2014-03-07"), env)
+    assert result == [3]
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (DateTime("@2012-01-01T12:30:00.000-07:00"), PythonDecimal("-7.0")),
+        (DateTime("@2012-01-01T12:30:00.000+08:45"), PythonDecimal("8.75")),
+        (DateTime("@2012-01-01T12:30:00.000-07:30"), PythonDecimal("-7.5")),
+        (DateTime("@2012-01-01T12:30:00Z"), PythonDecimal("0.0")),
+    ],
+)
+def test_timezone_offset_of__returns_offset_in_hours(value, expected):
+    result = TimezoneOffsetOf().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+    assert isinstance(result[0], Decimal)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (DateTime("@2012-01-01T12:30:00.000-07:00"), Date("@2012-01-01")),
+        (DateTime("@2012-01T"), Date("@2012-01")),
+        (Date("@2012"), Date("@2012")),
+    ],
+)
+def test_date_of__returns_date_to_input_precision(value, expected):
+    result = DateOf().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [expected]
+    assert (result[0].month, result[0].day) == (expected.month, expected.day)
+
+
+def test_time_of__returns_time_without_timezone():
+    value = DateTime("@2012-01-01T12:30:00.000-07:00")
+    result = TimeOf().evaluate(FHIRPathCollection.wrap(value), env)
+    assert result == [Time("@T12:30:00.000")]
+    assert (result[0].hour_shift, result[0].fraction_digits) == (None, 3)
+
+
+@pytest.mark.parametrize(
+    "function,expected",
+    [
+        (YearOf(), "yearOf()"),
+        (MillisecondOf(), "millisecondOf()"),
+        (TimezoneOffsetOf(), "timezoneOffsetOf()"),
+        (DateOf(), "dateOf()"),
+        (TimeOf(), "timeOf()"),
+    ],
+)
+def test_component_of__string_representation(function, expected):
+    assert str(function) == expected

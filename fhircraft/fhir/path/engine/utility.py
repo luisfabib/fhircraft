@@ -10,7 +10,11 @@ import logging
 import math
 from typing import NamedTuple, Optional, Callable
 
-from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
+from fhircraft.exceptions import (
+    FHIRPathEvaluationError,
+    FHIRPathException,
+    FHIRPathTypeError,
+)
 from fhircraft.fhir.path.accessors import ElementAccessor, RootAccessor, _root_label
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
@@ -39,6 +43,16 @@ __all__ = [
     "HighBoundary",
     "Precision",
     "Pathname",
+    "YearOf",
+    "MonthOf",
+    "DayOf",
+    "HourOf",
+    "MinuteOf",
+    "SecondOf",
+    "MillisecondOf",
+    "TimezoneOffsetOf",
+    "DateOf",
+    "TimeOf",
 ]
 
 
@@ -662,3 +676,194 @@ class Pathname(FHIRPathFunction):
         if label:
             segments.append(label)
         return ".".join(reversed(segments))
+
+
+class TemporalComponentFunction(FHIRPathFunction, ABC):
+    """
+    Abstract base class of the FHIRPath functions that [extract a component](https://build.fhir.org/ig/HL7/FHIRPath/en/#extract-datedatetimetime-components)
+    of a `Date`, `DateTime` or `Time` value.
+
+    Subclasses declare the types they accept in `_TYPES` and implement `_extract`.
+    """
+
+    #: The accepted types, in the order an input is converted to them.
+    _TYPES: tuple[type, ...]
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the component of the single input value.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The component, or an empty collection if the input is empty,
+                is not of an accepted type, or does not contain the component.
+
+        Raises:
+            FHIRPathException: If the input collection contains more than one item.
+        """
+        if not collection:
+            return FHIRPathCollection()
+        value = self._validate_as_singleton(collection)
+        try:
+            value = self.validate_parameter(value, self._TYPES)
+        except FHIRPathTypeError:
+            return FHIRPathCollection()
+        component = self._extract(value)
+        if component is None:
+            return FHIRPathCollection()
+        return FHIRPathCollection.wrap(component)
+
+    def _extract(self, value):
+        """The component of *value*, or `None` if it is not present."""
+        raise NotImplementedError
+
+
+class _AttributeOf(TemporalComponentFunction, ABC):
+    """Extracts a component stored as an attribute of the temporal literal."""
+
+    _ATTRIBUTE: str
+
+    def _extract(self, value):
+        component = getattr(value, self._ATTRIBUTE)
+        return System.Integer(int(component)) if component is not None else None
+
+
+class YearOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`yearOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#yearof-integer) function.
+
+    Returns the year component of a `Date` or `DateTime`.
+    """
+
+    _TYPES = (System.DateTime, System.Date)
+    _ATTRIBUTE = "year"
+
+
+class MonthOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`monthOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#monthof-integer) function.
+
+    Returns the month component of a `Date` or `DateTime`.
+    """
+
+    _TYPES = (System.DateTime, System.Date)
+    _ATTRIBUTE = "month"
+
+
+class DayOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`dayOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#dayof-integer) function.
+
+    Returns the day component of a `Date` or `DateTime`.
+    """
+
+    _TYPES = (System.DateTime, System.Date)
+    _ATTRIBUTE = "day"
+
+
+class HourOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`hourOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#hourof-integer) function.
+
+    Returns the hour component of a `DateTime` or `Time`.
+    """
+
+    _TYPES = (System.DateTime, System.Time)
+    _ATTRIBUTE = "hour"
+
+
+class MinuteOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`minuteOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#minuteof-integer) function.
+
+    Returns the minute component of a `DateTime` or `Time`.
+    """
+
+    _TYPES = (System.DateTime, System.Time)
+    _ATTRIBUTE = "minute"
+
+
+class SecondOf(_AttributeOf):
+    """
+    A representation of the FHIRPath [`secondOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#secondof-integer) function.
+
+    Returns the whole seconds of a `DateTime` or `Time`, without the milliseconds.
+    """
+
+    _TYPES = (System.DateTime, System.Time)
+    _ATTRIBUTE = "second"
+
+
+class MillisecondOf(TemporalComponentFunction):
+    """
+    A representation of the FHIRPath [`millisecondOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#millisecondof-integer) function.
+
+    Returns the millisecond component of a `DateTime` or `Time`, which is present only
+    if the value gives fractional seconds (`@T10:30:00.5` has 500 milliseconds).
+    """
+
+    _TYPES = (System.DateTime, System.Time)
+
+    def _extract(self, value):
+        if value.second is None or not value.fraction_digits:
+            return None
+        seconds = PythonDecimal(str(value.second))
+        return System.Integer(int((seconds - int(seconds)) * 1000))
+
+
+class TimezoneOffsetOf(TemporalComponentFunction):
+    """
+    A representation of the FHIRPath [`timezoneOffsetOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#timezoneoffsetof-decimal) function.
+
+    Returns the timezone offset of a `DateTime` in hours, with fractional hours as decimals
+    (`-7.5` for `-07:30`).
+    """
+
+    _TYPES = (System.DateTime,)
+
+    def _extract(self, value):
+        if value.hour_shift is None or value.minute_shift is None:
+            return None
+        minutes = value.hour_shift * 60 + value.minute_shift
+        return System.Decimal(str(minutes / 60))
+
+
+class DateOf(TemporalComponentFunction):
+    """
+    A representation of the FHIRPath [`dateOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#dateof-date) function.
+
+    Returns the date component of a `Date` or `DateTime`, to the precision of the input.
+    """
+
+    _TYPES = (System.DateTime, System.Date)
+
+    def _extract(self, value):
+        return System.Date(year=value.year, month=value.month, day=value.day)
+
+
+class TimeOf(TemporalComponentFunction):
+    """
+    A representation of the FHIRPath [`timeOf()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#timeof-time) function.
+
+    Returns the time component of a `DateTime`, without its timezone offset
+    (FHIRPath `Time` values have none).
+    """
+
+    _TYPES = (System.DateTime,)
+
+    def _extract(self, value):
+        if value.hour is None:
+            return None
+        return System.Time(
+            hour=value.hour,
+            minute=value.minute,
+            second=value.second,
+            hour_shift=None,
+            minute_shift=None,
+            fraction_digits=value.fraction_digits,
+        )

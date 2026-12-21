@@ -654,6 +654,26 @@ class FHIRPathParser:
             p[0] = utility.Precision()
         elif check(p, "pathname", nargs=[0, 1]):
             p[0] = utility.Pathname(*p[3])
+        elif check(p, "yearOf", nargs=0):
+            p[0] = utility.YearOf()
+        elif check(p, "monthOf", nargs=0):
+            p[0] = utility.MonthOf()
+        elif check(p, "dayOf", nargs=0):
+            p[0] = utility.DayOf()
+        elif check(p, "hourOf", nargs=0):
+            p[0] = utility.HourOf()
+        elif check(p, "minuteOf", nargs=0):
+            p[0] = utility.MinuteOf()
+        elif check(p, "secondOf", nargs=0):
+            p[0] = utility.SecondOf()
+        elif check(p, "millisecondOf", nargs=0):
+            p[0] = utility.MillisecondOf()
+        elif check(p, "timezoneOffsetOf", nargs=0):
+            p[0] = utility.TimezoneOffsetOf()
+        elif check(p, "dateOf", nargs=0):
+            p[0] = utility.DateOf()
+        elif check(p, "timeOf", nargs=0):
+            p[0] = utility.TimeOf()
         # -------------------------------------------------------------------------------
         # Aggregation functions
         # -------------------------------------------------------------------------------
