@@ -427,9 +427,40 @@ def _expected_quantity(value: str) -> tuple[Decimal, str] | None:
     return _decimal(match.group(1)), match.group(2) or ""
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
+
+
+def _implicitly_converted(value: Any, value_type: str) -> Any:
+    """*value* converted to the expected *value_type*, if FHIRPath converts it implicitly.
+
+    Only the implicit conversions of the FHIRPath specification apply: Integer to
+    Decimal, Integer or Decimal to Quantity (unit `'1'`), and Date to DateTime.
+    Values without such a conversion are returned unchanged.
+    """
+    if value_type == "decimal" and isinstance(value, int) and not isinstance(value, bool):
+        return Decimal(value)
+    if value_type == "Quantity" and _is_number(value):
+        return Quantity(value=value, unit="1")
+    if value_type == "dateTime" and isinstance(value, (Date, date)) and not isinstance(
+        value, datetime
+    ):
+        return DateTime(
+            year=value.year,
+            month=value.month,
+            day=value.day,
+            hour=None,
+            minute=None,
+            second=None,
+            hour_shift=None,
+            minute_shift=None,
+        )
+    return value
+
+
 def _output_mismatch(actual: Any, expected: ExpectedOutput) -> str | None:
     value_type = expected.type
-    value = _unwrap_primitive(actual)
+    value = _implicitly_converted(_unwrap_primitive(actual), value_type)
 
     if value_type == "boolean":
         type_matches = type(value) is bool
