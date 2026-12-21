@@ -9,6 +9,7 @@ from fhircraft.config import override_config
 from fhircraft.exceptions import FHIRPathEvaluationError, FhirValidationWarning
 from fhircraft.fhir.resources.base import (
     TypeChoice,
+    get_type_choice_name,
     get_type_choices,
     resolve_type_choice_name,
 )
@@ -136,8 +137,40 @@ def test_validate__typed_name_decides_the_type():
 
 
 def test_validate__value_is_validated_against_its_type_only():
-    with pytest.raises(ValidationError, match="value.Code.value"):
+    with pytest.raises(ValidationError) as excinfo:
         Extension(url="u", valueCode="has  double space")
+    assert excinfo.value.errors()[0]["type"] == "string_pattern_mismatch"
+
+
+def test_validate__error_is_located_at_typed_name():
+    with pytest.raises(ValidationError) as excinfo:
+        Extension(url="u", valueInteger="abc")
+    assert excinfo.value.title == "Extension"
+    assert [e["loc"] for e in excinfo.value.errors()] == [("valueInteger", "value")]
+
+
+def test_validate__nested_error_is_located_at_typed_name(observation_data):
+    observation_data |= {
+        "valueQuantity": {"value": "not a number"},
+        "component": [{"code": {"text": "c"}, "valueInteger": "abc"}],
+    }
+    with pytest.raises(ValidationError) as excinfo:
+        Observation.model_validate(observation_data)
+    assert {e["loc"] for e in excinfo.value.errors()} == {
+        ("valueQuantity", "value", "value"),
+        ("component", 0, "valueInteger", "value"),
+    }
+
+
+def test_validate__relocated_custom_error_keeps_type_and_message(observation_data):
+    # qty-3: a unit code requires a system.
+    observation_data |= {"valueQuantity": {"value": 1, "code": "mg"}}
+    with pytest.raises(ValidationError) as excinfo:
+        Observation.model_validate(observation_data)
+    (error,) = excinfo.value.errors()
+    assert error["loc"] == ("valueQuantity",)
+    assert error["type"] == "fhir_invariant_violation"
+    assert "qty-3" in error["msg"]
 
 
 def test_validate__complex_value_is_validated_against_its_type():
@@ -371,10 +404,152 @@ def test_xml_round_trip__primitive_choice():
     assert again.deceasedBoolean == True
 
 
-def test_model_json_schema__describes_member_types():
-    schema = Extension.model_json_schema()
-    value = schema["$defs"]["Extension"]["properties"]["value"]
-    assert "anyOf" in value
+def test_model_json_schema__lists_typed_names_instead_of_field():
+    properties = Extension.model_json_schema()["$defs"]["Extension"]["properties"]
+    assert "value" not in properties
+    assert list(properties)[3:6] == [
+        "valueBase64Binary",
+        "valueBoolean",
+        "valueCanonical",
+    ]
+
+
+def test_model_json_schema__typed_name_has_its_type_schema():
+    properties = Extension.model_json_schema()["$defs"]["Extension"]["properties"]
+    assert properties["valueQuantity"]["$ref"] == "#/$defs/Quantity"
+    assert "at most one of the value* properties" in properties["valueQuantity"][
+        "description"
+    ]
+
+
+def test_model_json_schema__required_element_requires_exactly_one_typed_name():
+    schema = RequiredChoice.model_json_schema()
+    assert schema["required"] == ["status"]
+    assert schema["allOf"] == [
+        {"oneOf": [{"required": ["valueString"]}, {"required": ["valueQuantity"]}]}
+    ]
+
+
+def test_model_json_schema__narrowed_profile_lists_allowed_names_only():
+    schema = IntegerExtension.model_json_schema()
+    properties = schema["$defs"].get("IntegerExtension", schema)["properties"]
+    assert [name for name in properties if name.startswith("value")] == [
+        "valueInteger"
+    ]
+
+
+def test_model_json_schema__nested_definitions_use_typed_names():
+    defs = Observation.model_json_schema()["$defs"]
+    assert "valueQuantity" in defs["ObservationComponent"]["properties"]
+    assert "value" not in defs["ObservationComponent"]["properties"]
+
+
+# ---------------------------------------------------------------------------
+# Copying, dumping and inspecting
+# ---------------------------------------------------------------------------
+
+
+def test_model_copy__updates_through_typed_name(extension):
+    copied = extension.model_copy(update={"valueInteger": 5})
+    assert copied.model_dump() == {"url": "http://example.org/ext", "valueInteger": 5}
+    assert extension.valueString == "text"
+
+
+def test_model_copy__validates_typed_name_update(extension):
+    with pytest.raises(ValidationError) as excinfo:
+        extension.model_copy(update={"valueInteger": "abc"})
+    assert excinfo.value.errors()[0]["loc"] == ("valueInteger", "value")
+
+
+def test_model_copy__typed_name_none_clears_matching_type(extension):
+    assert extension.model_copy(update={"valueString": None}).value is None
+    assert extension.model_copy(update={"valueInteger": None}).value == "text"
+
+
+def test_model_copy__rejects_base_name_update(extension):
+    with pytest.raises(TypeError, match="cannot be updated through 'value'"):
+        extension.model_copy(update={"value": 5})
+
+
+def test_model_copy__rejects_two_typed_names_for_one_element(extension):
+    with pytest.raises(TypeError, match="only be updated through one typed name"):
+        extension.model_copy(update={"valueInteger": 5, "valueBoolean": True})
+
+
+def test_model_copy__keeps_other_updates(extension):
+    copied = extension.model_copy(update={"url": "http://other", "valueInteger": 1})
+    assert copied.url == "http://other"
+    assert copied.valueInteger == 1
+
+
+def test_model_dump__exclude_accepts_typed_name(extension):
+    assert extension.model_dump(exclude={"valueString"}) == {
+        "url": "http://example.org/ext"
+    }
+
+
+def test_model_dump__include_accepts_typed_name(extension):
+    assert extension.model_dump(include={"valueBoolean"}) == {"valueString": "text"}
+
+
+def test_model_dump_json__exclude_accepts_typed_name(extension):
+    assert "valueString" not in extension.model_dump_json(exclude={"valueString"})
+
+
+def test_dir__includes_typed_names(extension):
+    names = dir(extension)
+    assert "valueString" in names
+    assert "valueQuantity" in names
+    assert "url" in names
+
+
+def test_repr__shows_typed_name(extension):
+    assert "valueString='text'" in repr(extension)
+    assert "value=" not in repr(extension)
+
+
+def test_repr__shows_code_as_code():
+    assert "valueCode=" in repr(Extension(url="u", valueCode="c"))
+
+
+def test_delattr__typed_name_clears_matching_type(extension):
+    del extension.valueString
+    assert extension.value is None
+
+
+def test_delattr__typed_name_of_other_type_raises(extension):
+    with pytest.raises(AttributeError, match="valueInteger"):
+        del extension.valueInteger
+    assert extension.value == "text"
+
+
+def test_delattr__base_name_clears_any_type(extension):
+    del extension.value
+    assert extension.value is None
+
+
+def test_get_type_choice_name__returns_typed_name_of_current_value(extension):
+    assert get_type_choice_name(extension, "value") == "valueString"
+
+
+def test_get_type_choice_name__returns_none_when_empty():
+    assert get_type_choice_name(Extension.model_construct(url="u"), "value") is None
+
+
+def test_get_type_choice_name__accepts_fhir_base_name():
+    assert get_type_choice_name(KeywordChoice(classBoolean=True), "class") == "classBoolean"
+
+
+def test_get_type_choice_name__unknown_element_raises(extension):
+    with pytest.raises(KeyError, match="url"):
+        get_type_choice_name(extension, "url")
+
+
+def test_setattr__error_is_titled_with_model_and_located_at_typed_name(extension):
+    with pytest.raises(ValidationError) as excinfo:
+        extension.valueInteger = "abc"
+    assert excinfo.value.title == "Extension"
+    assert excinfo.value.errors()[0]["loc"] == ("valueInteger", "value")
 
 
 # ---------------------------------------------------------------------------
