@@ -1782,32 +1782,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fhircraft.fhir.resources.validators.validate_type_choice_element" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        validate_type_choice_element
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#fhircraft.fhir.resources.validators.validate_slicing_cardinalities" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         validate_slicing_cardinalities
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#fhircraft.fhir.resources.validators.get_type_choice_value_by_base" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        get_type_choice_value_by_base
       </span>
     </span>
   </a>
@@ -3333,32 +3311,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fhircraft.fhir.resources.validators.validate_type_choice_element" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        validate_type_choice_element
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#fhircraft.fhir.resources.validators.validate_slicing_cardinalities" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         validate_slicing_cardinalities
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#fhircraft.fhir.resources.validators.get_type_choice_value_by_base" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        get_type_choice_value_by_base
       </span>
     </span>
   </a>
@@ -5200,26 +5156,10 @@ all models are written to a single <code>models.py</code> module.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;validate_type_choice_element&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.resources.validators.validate_type_choice_element&lt;/code&gt;)" href="./#fhircraft.fhir.resources.validators.validate_type_choice_element">validate_type_choice_element</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>Validate the type choice element for a given instance.</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;validate_slicing_cardinalities&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.resources.validators.validate_slicing_cardinalities&lt;/code&gt;)" href="./#fhircraft.fhir.resources.validators.validate_slicing_cardinalities">validate_slicing_cardinalities</a></code></td>
               <td>
                 <div class="doc-md-description">
                   <p>Validates the cardinalities of FHIR slices for a specific field within a FHIR resource.</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;get_type_choice_value_by_base&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.resources.validators.get_type_choice_value_by_base&lt;/code&gt;)" href="./#fhircraft.fhir.resources.validators.get_type_choice_value_by_base">get_type_choice_value_by_base</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>Retrieve the value of a type-choice field in an instance based on the field</p>
                 </div>
               </td>
             </tr>
@@ -6182,167 +6122,6 @@ all models are written to a single <code>models.py</code> module.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="fhircraft.fhir.resources.validators.validate_type_choice_element" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">validate_type_choice_element</span>
-
-
-<a href="#fhircraft.fhir.resources.validators.validate_type_choice_element" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate_type_choice_element</span><span class="p">(</span><span class="n">instance</span><span class="p">:</span> <span class="n"><span title="fhircraft.fhir.resources.validators.T">T</span></span><span class="p">,</span> <span class="n">field_types</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.List&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.List">List</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">],</span> <span class="n">field_name_base</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">required</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">non_allowed_types</span><span class="o">=</span><span class="p">[])</span> <span class="o">-&gt;</span> <span class="n"><span title="fhircraft.fhir.resources.validators.T">T</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Validate the type choice element for a given instance.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>instance</code>
-            </td>
-            <td>
-                  <code><span title="fhircraft.fhir.resources.validators.T">T</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The instance to validate.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>field_types</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.List&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.List">List</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>List of field types to check.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>field_name_base</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Base name of the field.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>required</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Whether the type choice element is required.</p>
-              </div>
-            </td>
-            <td>
-                  <code>False</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>non_allowed_types</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.List&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.List">List</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a>] | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>List of types that are not allowed for this element (for negative checks).</p>
-              </div>
-            </td>
-            <td>
-                  <code>[]</code>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>T</code></td>            <td>
-                  <code><span title="fhircraft.fhir.resources.validators.T">T</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The validated instance.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic_core.PydanticCustomError&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic-core/pydantic_core/#pydantic_core.PydanticCustomError">PydanticCustomError</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>If more than one value is set for the type choice element or if a non-allowed type is set.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
 <h3 id="fhircraft.fhir.resources.validators.validate_slicing_cardinalities" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">validate_slicing_cardinalities</span>
 
@@ -6464,98 +6243,6 @@ all models are written to a single <code>models.py</code> module.</p>
             <td>
               <div class="doc-md-description">
                 <p>If cardinality constraints are violated for any slice.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="fhircraft.fhir.resources.validators.get_type_choice_value_by_base" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">get_type_choice_value_by_base</span>
-
-
-<a href="#fhircraft.fhir.resources.validators.get_type_choice_value_by_base" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_type_choice_value_by_base</span><span class="p">(</span><span class="n">instance</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;pydantic.BaseModel&lt;/code&gt;" href="https://docs.pydantic.dev/latest/api/pydantic/base_model/#pydantic.BaseModel">BaseModel</a></span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Retrieve the value of a type-choice field in an instance based on the field
-name starting with a specific base string.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>instance</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#object">object</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The instance object to retrieve the value from.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>base</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The base string that the field name should start with.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>value</code></td>            <td>
-                  <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The value of the first field found in the instance that starts with the specified base string,
-        or <code>None</code> if no such field exists or the value is <code>None</code>.</p>
               </div>
             </td>
           </tr>
