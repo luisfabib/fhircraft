@@ -19,6 +19,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added support for typed names in `model_copy(update=...)` (validated like an assignment), in `model_dump(include=..., exclude=...)`, in `del observation.valueQuantity`, and in `repr()` and `dir()`
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 * Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
+* Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
 
 ### Changed
 
@@ -46,6 +47,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed FHIRPatch rollback of a failed write to a type-choice element masking the original error
 * Fixed FHIRPath navigation of type-choice elements by their base name on raw dictionaries (`Observation.value` on a dictionary with `valueQuantity`), when the dictionary has a `resourceType` and `%fhirRelease` is set
 * Fixed FHIRPath arithmetic and comparisons on raw FHIR Quantity dictionaries (with a value, a code and a UCUM or calendar-units system), which now convert to FHIRPath quantities like Quantity models do
+* Fixed FHIRPath polarity applying to signed number and quantity literals only, so expressions such as `-A`, `-A.B` and `-(2 + 3)` failed to parse
 
 ## v0.10.0 - 2026-11-28
 

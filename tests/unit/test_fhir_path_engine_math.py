@@ -7,6 +7,7 @@ import pytest
 from fhircraft.exceptions import (
     FHIRPathIncompatibleUnitsError,
     FHIRPathRuntimeError,
+    FHIRPathTypeError,
     FHIRPathWarning,
 )
 from fhircraft.fhir.path.engine.additional import GetValue
@@ -1078,3 +1079,48 @@ def test_multiplication_evaluate__decimal_overflow_is_rejected(empty_collection)
         Multiplication(
             Literal(System.Decimal("9000000000000000000000000000")), Literal(10)
         ).evaluate(empty_collection, env)
+
+
+# -------------
+# Polarity
+# -------------
+
+
+@pytest.mark.parametrize(
+    "operator,value,expected",
+    [
+        ("-", System.Integer(5), System.Integer(-5)),
+        ("-", System.Long(5), System.Long(-5)),
+        ("-", System.Decimal("1.50"), System.Decimal("-1.50")),
+        ("-", Quantity(2, "mg"), Quantity(-2, "mg")),
+        ("+", System.Integer(5), System.Integer(5)),
+    ],
+)
+def test_polarity__applies_sign_and_keeps_type(operator, value, expected):
+    result = Polarity(operator, Literal(value)).evaluate(FHIRPathCollection(), env)
+    assert result == [expected]
+    assert type(result[0]) is type(expected)
+
+
+def test_polarity__returns_empty_for_empty_operand():
+    assert Polarity("-", EmptyCollection()).evaluate(FHIRPathCollection(), env) == []
+
+
+def test_polarity__raises_for_multiple_items():
+    operand = EnvironmentVariable("%values")
+    environment = FHIRPathEnvironment.from_environmental(values=[1, 2])
+    with pytest.raises(FHIRPathRuntimeError):
+        Polarity("-", operand).evaluate(FHIRPathCollection(), environment)
+
+
+def test_polarity__raises_for_non_numeric_operand():
+    with pytest.raises(FHIRPathTypeError):
+        Polarity("-", Literal(System.String("a"))).evaluate(FHIRPathCollection(), env)
+
+
+@pytest.mark.parametrize(
+    "operand,expected",
+    [(Element("a"), "-a"), (Addition(Literal(1), Literal(2)), "-(1 + 2)")],
+)
+def test_polarity__string_representation(operand, expected):
+    assert str(Polarity("-", operand)) == expected
