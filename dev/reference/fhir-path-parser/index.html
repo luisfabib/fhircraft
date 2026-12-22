@@ -2737,10 +2737,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number" class="md-nav__link">
+  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        p_fhirpath_polar_number
+        p_fhirpath_polarity_expression
       </span>
     </span>
   </a>
@@ -2807,17 +2807,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         p_fhirpath_date
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        p_fhirpath_polar_quantity
       </span>
     </span>
   </a>
@@ -4093,10 +4082,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number" class="md-nav__link">
+  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        p_fhirpath_polar_number
+        p_fhirpath_polarity_expression
       </span>
     </span>
   </a>
@@ -4163,17 +4152,6 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         p_fhirpath_date
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        p_fhirpath_polar_quantity
       </span>
     </span>
   </a>
@@ -5146,10 +5124,10 @@ When the cache exceeds this limit, the least recently used expression is evicted
               </td>
             </tr>
             <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;p_fhirpath_polar_number&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number&lt;/code&gt;)" href="./#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number">p_fhirpath_polar_number</a></code></td>
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;p_fhirpath_polarity_expression&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression&lt;/code&gt;)" href="./#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression">p_fhirpath_polarity_expression</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>literal : '+' number</p>
+                  <p>expression : '+' expression %prec POLARITY</p>
                 </div>
               </td>
             </tr>
@@ -5198,14 +5176,6 @@ When the cache exceeds this limit, the least recently used expression is evicted
               <td>
                 <div class="doc-md-description">
                   <p>date : DATE</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;p_fhirpath_polar_quantity&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity&lt;/code&gt;)" href="./#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity">p_fhirpath_polar_quantity</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>quantity : '+' number unit</p>
                 </div>
               </td>
             </tr>
@@ -6553,21 +6523,21 @@ queue to mark it as recently used.
 <div class="doc doc-object doc-function">
 
 
-<h4 id="fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">p_fhirpath_polar_number</span>
+<h4 id="fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">p_fhirpath_polarity_expression</span>
 
 
-<a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_number" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">p_fhirpath_polar_number</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+<a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polarity_expression" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">p_fhirpath_polarity_expression</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
 
 
-<details class="literal-" open>
-  <summary>'+' number</summary>
-  <p>| '-' number</p>
+<details class="expression-" open>
+  <summary>'+' expression %prec POLARITY</summary>
+  <p>| '-' expression %prec POLARITY</p>
 </details>
 
     </div>
@@ -6695,30 +6665,6 @@ queue to mark it as recently used.
 
         <p>date : DATE</p>
 
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">p_fhirpath_polar_quantity</span>
-
-
-<a href="#fhircraft.fhir.path.parser.FHIRPathParser.p_fhirpath_polar_quantity" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">p_fhirpath_polar_quantity</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-
-<details class="quantity-" open>
-  <summary>'+' number unit</summary>
-  <p>| '-' number unit</p>
-</details>
 
     </div>
 
