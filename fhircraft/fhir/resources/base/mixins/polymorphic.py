@@ -129,24 +129,29 @@ class FHIRPolymorphicMixin:
 
         return value
 
-    def _serialize_fhir_field_polymorphically(self, value: Any) -> Any:
+    def _serialize_fhir_field_polymorphically(
+        self, value: Any, mode: str = "python"
+    ) -> Any:
         """
         Serialize a FHIR field value using its runtime type.
 
         Ensures that specialised subclass fields (e.g. profile-constrained
         resources) are serialized with all their fields, not just those of the
-        declared base type.
+        declared base type. *mode* is the serialization mode of the enclosing
+        dump (`python` or `json`).
         """
         from fhircraft.fhir.resources.base.models import FHIRBaseModel
 
         if isinstance(value, (list, tuple)):
-            return [self._serialize_fhir_field_polymorphically(item) for item in value]
+            return [
+                self._serialize_fhir_field_polymorphically(item, mode) for item in value
+            ]
         if isinstance(value, FHIRBaseModel):
-            return value.model_dump()
+            return value.model_dump(mode=mode)
         return value
 
     @staticmethod
-    def _get_primitive_shadow_data(value: Any) -> "Any | None":
+    def _get_primitive_shadow_data(value: Any, mode: str = "python") -> "Any | None":
         """
         Return the FHIR _fieldname shadow dict/list for a primitive that carries
         an id or extension, or None when no shadow data is present.
@@ -159,7 +164,7 @@ class FHIRPolymorphicMixin:
                 shadow["id"] = value.id
             ext = getattr(value, "extension", None)
             if ext:
-                shadow["extension"] = [e.model_dump() for e in ext]
+                shadow["extension"] = [e.model_dump(mode=mode) for e in ext]
             return shadow if shadow else None
 
         if isinstance(value, list):
@@ -172,7 +177,7 @@ class FHIRPolymorphicMixin:
                         item_shadow["id"] = item.id
                     ext = getattr(item, "extension", None)
                     if ext:
-                        item_shadow["extension"] = [e.model_dump() for e in ext]
+                        item_shadow["extension"] = [e.model_dump(mode=mode) for e in ext]
                     if item_shadow:
                         has_shadow = True
                     shadow_list.append(item_shadow if item_shadow else None)

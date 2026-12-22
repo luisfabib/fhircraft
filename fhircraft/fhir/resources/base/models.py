@@ -367,7 +367,7 @@ class FHIRBaseModel(
                     field_name = spec.name_for(spec.type_name_of(value) or "")
                     if field_name in data and not self._is_primitive_value(value):
                         data[field_name] = self._serialize_fhir_field_polymorphically(
-                            value
+                            value, info.mode
                         )
                 elif field_name in data:
                     base_type = self._get_field_base_type(field_info)
@@ -377,10 +377,10 @@ class FHIRBaseModel(
                         and issubclass(base_type, FHIRBaseModel)
                     ):
                         data[field_name] = self._serialize_fhir_field_polymorphically(
-                            value
+                            value, info.mode
                         )
 
-                shadow = self._get_primitive_shadow_data(value)
+                shadow = self._get_primitive_shadow_data(value, info.mode)
                 if shadow is not None:
                     data[f"_{field_name}"] = shadow
                     serialized = data.get(field_name)

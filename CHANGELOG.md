@@ -48,6 +48,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed FHIRPath navigation of type-choice elements by their base name on raw dictionaries (`Observation.value` on a dictionary with `valueQuantity`), when the dictionary has a `resourceType` and `%fhirRelease` is set
 * Fixed FHIRPath arithmetic and comparisons on raw FHIR Quantity dictionaries (with a value, a code and a UCUM or calendar-units system), which now convert to FHIRPath quantities like Quantity models do
 * Fixed FHIRPath polarity applying to signed number and quantity literals only, so expressions such as `-A`, `-A.B` and `-(2 + 3)` failed to parse
+* Fixed nested complex values and primitive extensions being dumped in Python mode during `model_dump(mode="json")` and `model_dump_json()`, which left non-JSON values to Pydantic's fallback serialization
 
 ## v0.10.0 - 2026-11-28
 
