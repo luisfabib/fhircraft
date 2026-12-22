@@ -38,7 +38,20 @@ __all__ = [
     "Truncate",
     "Power",
     "Round",
+    "Polarity",
+    "negate",
 ]
+
+
+def negate(value):
+    """The negation of a numeric or quantity *value*, keeping its FHIRPath type."""
+    if isinstance(value, Quantity):
+        return Quantity(-value.value, value.unit)
+    if isinstance(value, (System.Long, System.Integer)):
+        return type(value)(-int(value))
+    if isinstance(value, FHIRPathDecimal):
+        return FHIRPathDecimal(-value)
+    return -value
 
 
 def _to_decimal(value) -> FHIRPathDecimal:
@@ -698,3 +711,67 @@ class Truncate(FHIRPathMathFunction):
     """
 
     math_operation = int
+
+
+class Polarity(FHIRPathNode):
+    """
+    A representation of the FHIRPath [polarity](https://build.fhir.org/ig/HL7/FHIRPath/en/#math) operators
+    `+` and `-` applied to a single operand, e.g. `-Observation.value`.
+
+    Attributes:
+        operator (str): `+` or `-`.
+        operand (FHIRPathNode): The operand.
+    """
+
+    def __init__(self, operator: str, operand: FHIRPathNode):
+        if operator not in ("+", "-"):
+            raise ValueError(f"Polarity operator must be '+' or '-', got {operator!r}")
+        self.operator = operator
+        self.operand = operand
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the operand (`+`) or its negation (`-`).
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection, empty if the operand is empty.
+
+        Raises:
+            FHIRPathRuntimeError: If the operand has more than one item.
+            FHIRPathTypeError: If the operand is not an Integer, Long, Decimal or Quantity.
+        """
+        operand = self.operand.evaluate(collection, environment.copy())
+        if not operand:
+            return FHIRPathCollection()
+        if len(operand) > 1:
+            raise FHIRPathRuntimeError(
+                f"Operand of the polarity operator {self.operator} must be an empty or singleton collection."
+            )
+        value = self.validate_parameter(
+            operand[0], (System.Long, System.Integer, System.Decimal, System.Quantity)
+        )
+        return FHIRPathCollection.wrap(negate(value) if self.operator == "-" else value)
+
+    def __str__(self):
+        if isinstance(self.operand, FHIRPathOperator):
+            return f"{self.operator}({self.operand})"
+        return f"{self.operator}{self.operand}"
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self.operator!r}, {self.operand!r})"
+
+    def __eq__(self, other):
+        return (
+            isinstance(other, Polarity)
+            and other.operator == self.operator
+            and other.operand == self.operand
+        )
+
+    def __hash__(self):
+        return hash((self.operator, self.operand))

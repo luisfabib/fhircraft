@@ -53,6 +53,13 @@ def _validated_long(value: int) -> literals.Long:
     return literals.Long(value)
 
 
+def _is_signable(value: object) -> bool:
+    """Whether a literal *value* can carry a sign: a number or a quantity."""
+    return isinstance(
+        value, (literals.Integer, literals.Long, literals.Decimal, literals.Quantity)
+    )
+
+
 class FHIRPathParser:
     """
     An LALR-parser for FHIRPath with LRU cache for parsed expressions.
@@ -211,7 +218,11 @@ class FHIRPathParser:
         """
         if not self.lr_parser:
             raise FHIRPathParsingError(f'FHIRPath parser is not initialized"!')
-        return self.lr_parser.parse(lexer=IteratorToTokenStream(token_iterator))
+        self._unsigned_long_literals: list[Literal] = []
+        result = self.lr_parser.parse(lexer=IteratorToTokenStream(token_iterator))
+        if self._unsigned_long_literals:
+            _validated_long(self._unsigned_long_literals[0].value)
+        return result
 
     # ===================== PLY Parser specification =====================
     precedence = [
@@ -225,6 +236,7 @@ class FHIRPathParser:
         ("left", "|"),
         ("left", "*", "/", "DIV", "MOD"),
         ("left", "+", "-", "&"),
+        ("right", "POLARITY"),
         ("left", "[", "]"),
         ("left", "."),
     ]
@@ -702,32 +714,24 @@ class FHIRPathParser:
         """identifier : IDENTIFIER"""
         p[0] = p[1]
 
-    def p_fhirpath_polar_number(self, p):
+    def p_fhirpath_polarity_expression(self, p):
         """
-        literal : '+' number
-                | '-' number
+        expression : '+' expression %prec POLARITY
+                   | '-' expression %prec POLARITY
         """
-        if p[1] == "+":
-            value = (
-                _validated_long(int(p[2])) if isinstance(p[2], literals.Long) else p[2]
-            )
-            p[0] = Literal(value)
-        elif p[1] == "-":
-            literal_type = (
-                literals.Long
-                if isinstance(p[2], literals.Long)
-                else (
-                    literals.Integer
-                    if isinstance(p[2], literals.Integer)
-                    else literals.Decimal
-                )
-            )
-            value = -p[2]
-            p[0] = Literal(
-                _validated_long(value)
-                if literal_type is literals.Long
-                else literal_type(value)
-            )
+        operator, operand = p[1], p[2]
+        if not (isinstance(operand, Literal) and _is_signable(operand.value)):
+            p[0] = math.Polarity(operator, operand)
+            return
+        # Signed number and quantity literals are folded into a single literal
+        if operand in self._unsigned_long_literals:
+            self._unsigned_long_literals.remove(operand)
+        value = operand.value
+        if operator == "-":
+            value = math.negate(value)
+        if isinstance(value, literals.Long):
+            value = _validated_long(value)
+        p[0] = Literal(value)
 
     def p_fhirpath_literal(self, p):
         """literal : number
@@ -739,6 +743,11 @@ class FHIRPathParser:
         | quantity
         """
         value = literals.String(p[1]) if isinstance(p[1], str) else p[1]
+        if isinstance(value, literals.Long) and value == _LONG_MAX + 1:
+            # Only valid as the magnitude of the smallest Long, checked once parsing is done
+            p[0] = Literal(value)
+            self._unsigned_long_literals.append(p[0])
+            return
         if isinstance(value, literals.Long):
             value = _validated_long(value)
         p[0] = Literal(value)
@@ -762,22 +771,6 @@ class FHIRPathParser:
     def p_fhirpath_date(self, p):
         "date : DATE"
         p[0] = literals.Date(p[1])
-
-    def p_fhirpath_polar_quantity(self, p):
-        """
-        quantity : '+' number unit
-                | '-' number unit
-        """
-        number = p[2].to_python()
-        if p[1] == "+":
-            if isinstance(p[2], literals.Long):
-                number = _validated_long(number)
-            p[0] = literals.Quantity(number, p[3])
-        elif p[1] == "-":
-            signed_number = -number
-            if isinstance(p[2], literals.Long):
-                signed_number = _validated_long(signed_number)
-            p[0] = literals.Quantity(signed_number, p[3])
 
     def p_fhirpath_quantity(self, p):
         """quantity : number unit"""
