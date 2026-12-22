@@ -31,6 +31,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed validation errors in type-choice values to be located at the typed name (`('component', 0, 'valueInteger', 'value')`), including errors raised by typed-name assignment, which are titled with the model name
 * Changed required type-choice elements (minimum cardinality 1) to be required Pydantic fields like other required elements: the union has no `None`, there is no default, and a missing value is reported as `missing` in every validation mode, with a message that lists the typed names
 * Changed FHIRPath queries to address type-choice elements by their base name only, as FHIRPath for FHIR requires: `Observation.valueQuantity` now raises a `FHIRPathEvaluationError` suggesting `Observation.value.ofType(Quantity)`. FHIRPatch, the mapper and constraint validation keep accepting typed names
+* Changed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` to return a `decimal.Decimal`
 
 ### Removed
 
@@ -49,6 +50,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed FHIRPath arithmetic and comparisons on raw FHIR Quantity dictionaries (with a value, a code and a UCUM or calendar-units system), which now convert to FHIRPath quantities like Quantity models do
 * Fixed FHIRPath polarity applying to signed number and quantity literals only, so expressions such as `-A`, `-A.B` and `-(2 + 3)` failed to parse
 * Fixed nested complex values and primitive extensions being dumped in Python mode during `model_dump(mode="json")` and `model_dump_json()`, which left non-JSON values to Pydantic's fallback serialization
+* Fixed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` returning `None` for FHIR primitive models
+* Fixed FHIRPath `div`, `mod` and math functions (`round()`, `abs()`, ...) on FHIR decimal values mixed with Python floats, and their results not being FHIRPath Decimals
 
 ## v0.10.0 - 2026-11-28
 

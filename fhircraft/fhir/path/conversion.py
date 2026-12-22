@@ -175,6 +175,11 @@ def _primitive_value(value: Any) -> Any:
     return value.value if isinstance(value, FHIRPrimitiveModel) else value
 
 
+def _quantity_amount(amount: Any) -> Any:
+    """The amount of a FHIRPath Quantity, which holds an int or a float."""
+    return float(amount) if isinstance(amount, PythonDecimal) else amount
+
+
 def _literal_from_python(value: Any) -> FHIRPathLiteral:
     if isinstance(value, FHIRPathLiteral):
         return value
@@ -198,7 +203,7 @@ def _literal_from_python(value: Any) -> FHIRPathLiteral:
         value.get("value"), value.get("code"), value.get("system")
     ):
         # A raw FHIR Quantity (JSON), under the same rules as a Quantity model.
-        return Quantity(value["value"], value["code"])
+        return Quantity(_quantity_amount(value["value"]), value["code"])
     raise FHIRPathTypeError(
         f"Cannot implicitly convert Python value of type {type(value).__name__} "
         "to a FHIRPath literal."
@@ -234,7 +239,7 @@ def _literal_from_fhir_model(value: Any) -> FHIRPathLiteral:
                 "FHIR Quantity conversion requires a value, a code, and a "
                 "UCUM or FHIRPath calendar-units system."
             )
-        return Quantity(amount, code)
+        return Quantity(_quantity_amount(amount), code)
 
     if not isinstance(value, FHIRPrimitiveModel):
         raise FHIRPathTypeError(

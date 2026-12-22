@@ -6,8 +6,10 @@ and to convert between different types. The core conversion logic is implemented
 and FHIRPath conversion functions use these utilities.
 """
 
+import math
 import re
 from datetime import date, datetime, time
+from decimal import Decimal as PythonDecimal, InvalidOperation
 from typing import TYPE_CHECKING, Any, Union
 from typing_extensions import TypeAliasType
 
@@ -153,7 +155,9 @@ def is_fhir_primitive(value: Any) -> bool:
 
     if isinstance(value, FHIRPrimitiveModel) and value.value is not None:
         return True
-    if isinstance(value, (str | int | float | bool | date | datetime | time)):
+    if isinstance(
+        value, (str | int | float | PythonDecimal | bool | date | datetime | time)
+    ):
         return True
     else:
         return False
@@ -192,7 +196,7 @@ def to_boolean(value: Any) -> Union[bool, None]:
             return False
         else:
             return None
-    elif isinstance(value, (int, float)):
+    elif isinstance(value, (int, float, PythonDecimal)):
         return bool(value)
     else:
         return None
@@ -228,7 +232,7 @@ def to_integer(value: Any) -> Union[int, None]:
         return None
 
 
-def to_decimal(value: Any) -> Union[float, None]:
+def to_decimal(value: Any) -> Union[PythonDecimal, None]:
     """
     Convert value to FHIR Decimal.
 
@@ -236,25 +240,29 @@ def to_decimal(value: Any) -> Union[float, None]:
         value: Value to convert
 
     Returns:
-        float or None: Converted decimal value or None if conversion fails
+        decimal.Decimal or None: Converted decimal value or None if conversion fails
     """
     from fhircraft.fhir.resources.base import FHIRPrimitiveModel
 
     if isinstance(value, FHIRPrimitiveModel):
         value = value.value
-    elif isinstance(value, (int, float)):
-        return float(value)
-    elif isinstance(value, bool):
-        return float(value)
+    if isinstance(value, bool):
+        return PythonDecimal(int(value))
+    elif isinstance(value, PythonDecimal):
+        return value if value.is_finite() else None
+    elif isinstance(value, int):
+        return PythonDecimal(value)
+    elif isinstance(value, float):
+        # The shortest representation (0.1, not 0.1000000000000000055511151231257827)
+        return PythonDecimal(repr(value)) if math.isfinite(value) else None
     elif isinstance(value, str):
-        try:
-            # Check if it matches decimal pattern
-            if re.match(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$", value.strip()):
-                return float(value)
-            else:
+        # Check if it matches decimal pattern
+        if re.match(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$", value.strip()):
+            try:
+                return PythonDecimal(value.strip())
+            except InvalidOperation:
                 return None
-        except ValueError:
-            return None
+        return None
     else:
         return None
 
@@ -367,7 +375,7 @@ def to_string(value: Any) -> Union[str, None]:
         value = value.value
     if isinstance(value, str):
         return value
-    elif isinstance(value, (int, float, bool)):
+    elif isinstance(value, (int, float, PythonDecimal, bool)):
         return str(value)
     elif hasattr(value, "__str__"):
         try:

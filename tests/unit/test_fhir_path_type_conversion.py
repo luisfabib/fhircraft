@@ -109,6 +109,20 @@ def test_to_fhirpath_literal__converts_raw_fhir_quantity():
     assert to_fhirpath_literal(raw) == Quantity(2.5, "mg")
 
 
+def test_to_fhirpath_literal__fhir_quantity_decimal_amount_becomes_float():
+    quantity = FHIRQuantity(value="1e999999999", system="http://unitsofmeasure.org", code="kg")
+    literal = to_fhirpath_literal(quantity)
+    assert isinstance(literal.value, float)
+    assert literal == Quantity(float("inf"), "kg")
+
+
+def test_to_fhirpath_literal__raw_quantity_decimal_amount_becomes_float():
+    raw = {"value": PythonDecimal("2.50"), "system": "http://unitsofmeasure.org", "code": "mg"}
+    literal = to_fhirpath_literal(raw)
+    assert isinstance(literal.value, float)
+    assert literal == Quantity(2.5, "mg")
+
+
 @pytest.mark.parametrize(
     "value, allowed_types, expected",
     [
