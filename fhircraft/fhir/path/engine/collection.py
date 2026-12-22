@@ -5,6 +5,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
     FHIRPathCollectionItem,
+    FHIRPathOperator,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
@@ -17,37 +18,7 @@ __all__ = [
 ]
 
 
-class FHIRCollectionOperator(FHIRPathNode):
-    """
-    Abstract class definition for the category of collection FHIRPath operators.
-    """
-
-    def __init__(
-        self,
-        left: FHIRPathNode | FHIRPathCollection,
-        right: FHIRPathNode | FHIRPathCollection,
-    ):
-        self.left = left
-        self.right = right
-
-    def __str__(self):
-        raise NotImplementedError("Subclasses must implement __str__ method.")
-
-    def __repr__(self):
-        return f"{self.__class__.__name__}({self.left!s}, {self.right!s})"
-
-    def __eq__(self, other):
-        return (
-            isinstance(other, self.__class__)
-            and other.left == self.left
-            and other.right == self.right
-        )
-
-    def __hash__(self):
-        return hash((self.left, self.right))
-
-
-class Union(FHIRCollectionOperator):
+class Union(FHIRPathOperator):
     """
     A representation of the FHIRPath [`|`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -70,16 +41,23 @@ class Union(FHIRCollectionOperator):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        left_collection, right_collection = _evaluate_left_right_expressions(
-            self.left, self.right, collection, environment
+        # Evaluate both operands as whole collections: an empty operand stays empty
+        # (not a `None` item), and the union still removes duplicates from the other.
+        left, right = (
+            (
+                operand.evaluate(collection, environment.copy())
+                if isinstance(operand, FHIRPathNode)
+                else FHIRPathCollection.wrap(operand)
+            )
+            for operand in (self.left, self.right)
         )
-        return UnionFunction(right_collection).evaluate(left_collection, environment)
+        return UnionFunction(right).evaluate(left, environment)
 
     def __str__(self):
         return f"{self.left} | {self.right}"
 
 
-class In(FHIRCollectionOperator):
+class In(FHIRPathOperator):
     """
     A representation of the FHIRPath [`in`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -106,31 +84,28 @@ class In(FHIRCollectionOperator):
         Raises:
             FHIRPathRuntimeError: If the left expression evaluates to a non-singleton collection.
         """
-        left_collection, right_collection = _evaluate_left_right_expressions(
-            self.left, self.right, collection, environment
+        # Evaluate the left and right operands without enforcing singleton constraint
+        left, right = self._evaluate_left_and_right(
+            collection, environment, singleton=False
         )
-        if len(left_collection) == 0:
-            return FHIRPathCollection([])
-        if len(right_collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
-        if len(left_collection) != 1:
+        # If left evaluates to empty, return empty collection
+        if left is None:
+            return FHIRPathCollection()
+        # If right evaluates to empty, return false
+        if right is None:
+            return FHIRPathCollection.wrap(False)
+        # If left evaluates to a collection with multiple items, raise an error
+        if isinstance(left, FHIRPathCollection):
             raise FHIRPathRuntimeError(
                 "Left expression evaluates to a non-singleton collection."
             )
-        value = left_collection[0]
-        check_collection = [
-            item.value if isinstance(item, FHIRPathCollectionItem) else item
-            for item in right_collection
-        ]
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(value in check_collection)]
-        )
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(left in right)])
 
     def __str__(self):
         return f"{self.left} in {self.right}"
 
 
-class Contains(FHIRCollectionOperator):
+class Contains(FHIRPathOperator):
     """
     A representation of the FHIRPath [`contains`](https://hl7.org/fhirpath/N1/#and) operator.
 
@@ -157,25 +132,22 @@ class Contains(FHIRCollectionOperator):
         Raises:
             FHIRPathException: If the left expression evaluates to a non-singleton collection.
         """
-        left_collection, right_collection = _evaluate_left_right_expressions(
-            self.left, self.right, collection, environment
+        # Evaluate the left and right operands without enforcing singleton constraint
+        left, right = self._evaluate_left_and_right(
+            collection, environment, singleton=False
         )
-        if len(right_collection) == 0:
-            return FHIRPathCollection([])
-        if len(left_collection) == 0:
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
-        if len(right_collection) != 1:
+        # If right evaluates to empty, return empty collection
+        if right is None:
+            return FHIRPathCollection()
+        # If left evaluates to empty, return false
+        if left is None:
+            return FHIRPathCollection.wrap(False)
+        # If right evaluates to a collection with multiple items, raise an error
+        if isinstance(right, FHIRPathCollection):
             raise FHIRPathRuntimeError(
                 "Right expression evaluates to a non-singleton collection."
             )
-        value = right_collection[0]
-        check_collection = [
-            item.value if isinstance(item, FHIRPathCollectionItem) else item
-            for item in left_collection
-        ]
-        return FHIRPathCollection(
-            [FHIRPathCollectionItem.wrap(value in check_collection)]
-        )
+        return FHIRPathCollection([FHIRPathCollectionItem.wrap(right in left)])
 
     def __str__(self):
         return f"{self.left} contains {self.right}"

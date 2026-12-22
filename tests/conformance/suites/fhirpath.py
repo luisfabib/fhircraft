@@ -7,7 +7,7 @@ import re
 import xml.etree.ElementTree as ET
 from contextlib import nullcontext
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
@@ -58,6 +58,8 @@ class FHIRPathCase:
     invalid: str | None
     mode: str | None
     ordered: bool
+    #: Why the outputs differ from the corpus, if an erratum corrected them.
+    erratum: str | None = None
 
     @property
     def case_id(self) -> str:
@@ -68,6 +70,51 @@ class FHIRPathCase:
 class ResourceInput:
     model: FHIRBaseModel
     raw: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Erratum:
+    """A correction to a corpus case whose expected outputs contradict the specification."""
+
+    outputs: tuple[ExpectedOutput, ...]
+    reason: str
+
+
+_HOUR_ONLY_HIGH_BOUNDARY = Erratum(
+    outputs=(ExpectedOutput("dateTime", "@2014-01-01T08:59:59.999-12:00"),),
+    reason=(
+        "The corpus treats `@2014-01-01T08` as `08:00`, so its minutes stay 00. "
+        "FHIRPath allows hour-precision DateTimes, and the specification's own "
+        "example gives `@2014-01-01T08.highBoundary(17) // @2014-01-01T08:59:59.999`."
+    ),
+)
+
+#: Corrections to corpus cases, keyed by (group, name) and applied in every release.
+ERRATA: dict[tuple[str, str], Erratum] = {
+    ("HighBoundary", "HighBoundaryDateTimeMillisecond1"): _HOUR_ONLY_HIGH_BOUNDARY,
+    ("HighBoundary", "HighBoundaryDateTimeMillisecond3"): _HOUR_ONLY_HIGH_BOUNDARY,
+}
+
+
+def _apply_erratum(case: FHIRPathCase) -> FHIRPathCase:
+    erratum = ERRATA.get((case.group, case.name))
+    if erratum is None:
+        return case
+    return replace(case, outputs=erratum.outputs, erratum=erratum.reason)
+
+
+def _untyped_output_type(value: str) -> str:
+    """The type of an output literal that R4 and R4B list without a `type`."""
+    if value in ("true", "false"):
+        return "boolean"
+    if value.startswith("@T"):
+        return "time"
+    if value.startswith("@"):
+        # A Date result matches through its implicit conversion to DateTime.
+        return "dateTime"
+    if _QUANTITY.fullmatch(value) and "'" in value:
+        return "Quantity"
+    return "decimal"
 
 
 def _local_name(element: ET.Element) -> str:
@@ -99,22 +146,24 @@ def _walk_tests(
                     f"FHIRPath case {child.get('name')!r} has no expression"
                 )
 
-            outputs = tuple(
-                ExpectedOutput(
-                    # R4 and R4B omit the type for decimal literal outputs.
-                    type=output.get("type", "decimal"),
-                    value="".join(output.itertext()).strip(),
+            outputs = []
+            for output in child:
+                if _local_name(output) != "output":
+                    continue
+                value = "".join(output.itertext()).strip()
+                outputs.append(
+                    ExpectedOutput(
+                        type=output.get("type") or _untyped_output_type(value),
+                        value=value,
+                    )
                 )
-                for output in child
-                if _local_name(output) == "output"
-            )
             yield FHIRPathCase(
                 release=release,
                 group="/".join(groups),
                 name=child.get("name", "unnamed"),
                 expression="".join(expression.itertext()).strip(),
                 input_file=child.get("inputfile"),
-                outputs=outputs,
+                outputs=tuple(outputs),
                 invalid=expression.get("invalid"),
                 mode=child.get("mode", inherited_mode),
                 ordered=child.get("ordered", "true").lower() != "false",
@@ -133,7 +182,7 @@ def load_fhirpath_cases() -> tuple[FHIRPathCase, ...]:
             / (f"tests-fhir-{release.lower()}.xml")
         )
         root = ET.parse(suite).getroot()
-        cases.extend(_walk_tests(root, release))
+        cases.extend(_apply_erratum(case) for case in _walk_tests(root, release))
     return tuple(cases)
 
 
@@ -157,16 +206,23 @@ def load_resource_input(release: str, input_file: str) -> ResourceInput:
     text = source.read_text(encoding="utf-8")
 
     if source.suffix.lower() == ".json":
-        raw = json.loads(text)
+        # Read decimals as `Decimal` so they keep the precision they are written with
+        # (`9.5e2` has two significant digits, the float 950.0 has four).
+        raw = json.loads(text, parse_float=Decimal)
         if not isinstance(raw, dict) or not isinstance(raw.get("resourceType"), str):
             raise ValueError(f"FHIRPath JSON input is not a resource: {source}")
         model_type = get_fhir_type(raw["resourceType"], release)
-        model = model_type.model_validate(raw)
+        model = model_type.model_validate_json(text)
     elif source.suffix.lower() == ".xml":
         root = ET.fromstring(text)
         model_type = get_fhir_type(_local_name(root), release)
         model = model_type.model_validate_xml(text)
-        raw = model.model_dump(mode="json", by_alias=True, exclude_none=True)
+        # `model_dump(mode="json")` returns decimals as floats, which drops their
+        # precision; the JSON text keeps it.
+        raw = json.loads(
+            model.model_dump_json(by_alias=True, exclude_none=True),
+            parse_float=Decimal,
+        )
         if not isinstance(raw, dict):
             raise TypeError(f"FHIR model did not serialize to an object: {source}")
     else:
@@ -241,6 +297,8 @@ def assert_case_outputs(case: FHIRPathCase, actual: list[Any]) -> None:
         f"Expected: {case.outputs!r}\n"
         f"Actual: {actual}"
     )
+    if case.erratum:
+        context += f"\nErratum: {case.erratum}"
     if len(actual) != len(case.outputs):
         raise AssertionError(
             f"{context}\nExpected {len(case.outputs)} result(s), got {len(actual)}."
@@ -427,9 +485,40 @@ def _expected_quantity(value: str) -> tuple[Decimal, str] | None:
     return _decimal(match.group(1)), match.group(2) or ""
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
+
+
+def _implicitly_converted(value: Any, value_type: str) -> Any:
+    """*value* converted to the expected *value_type*, if FHIRPath converts it implicitly.
+
+    Only the implicit conversions of the FHIRPath specification apply: Integer to
+    Decimal, Integer or Decimal to Quantity (unit `'1'`), and Date to DateTime.
+    Values without such a conversion are returned unchanged.
+    """
+    if value_type == "decimal" and isinstance(value, int) and not isinstance(value, bool):
+        return Decimal(value)
+    if value_type == "Quantity" and _is_number(value):
+        return Quantity(value=value, unit="1")
+    if value_type == "dateTime" and isinstance(value, (Date, date)) and not isinstance(
+        value, datetime
+    ):
+        return DateTime(
+            year=value.year,
+            month=value.month,
+            day=value.day,
+            hour=None,
+            minute=None,
+            second=None,
+            hour_shift=None,
+            minute_shift=None,
+        )
+    return value
+
+
 def _output_mismatch(actual: Any, expected: ExpectedOutput) -> str | None:
     value_type = expected.type
-    value = _unwrap_primitive(actual)
+    value = _implicitly_converted(_unwrap_primitive(actual), value_type)
 
     if value_type == "boolean":
         type_matches = type(value) is bool

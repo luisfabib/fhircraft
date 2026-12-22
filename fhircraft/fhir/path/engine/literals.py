@@ -61,6 +61,11 @@ def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[
     return total_minutes // 60, total_minutes % 60
 
 
+def _fraction_digits(fractional_second: str | None) -> int:
+    """Number of fractional-second digits given, capped at millisecond precision."""
+    return min(len(fractional_second), 3) if fractional_second else 0
+
+
 class TypePrecisionError(TypeError):
     pass
 
@@ -716,7 +721,7 @@ class Date(FHIRPathLiteral):
     month: Optional[int]
     day: Optional[int]
 
-    def __init__(self, valuestring=None, value_date=None):
+    def __init__(self, valuestring=None, value_date=None, **kwargs):
         if valuestring:
             match = re.match(r"\@(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?", valuestring)
             if match:
@@ -733,6 +738,9 @@ class Date(FHIRPathLiteral):
             self.year = value_date.year
             self.month = value_date.month
             self.day = value_date.day
+        if kwargs:
+            for key, value in kwargs.items():
+                setattr(self, key, value)
 
     def to_date(self):
         return date(self.year, self.month or 1, self.day or 1)
@@ -795,8 +803,11 @@ class Time(FHIRPathLiteral):
     second: Optional[float]
     hour_shift: Optional[int]
     minute_shift: Optional[int]
+    fraction_digits: int = 0  # fractional-second digits given (milliseconds at most)
 
-    def __init__(self, valuestring: str | None = None, value_time: time | None = None):
+    def __init__(
+        self, valuestring: str | None = None, value_time: time | None = None, **kwargs
+    ):
         if valuestring:
             match = re.match(
                 r"\@T(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?",
@@ -820,6 +831,9 @@ class Time(FHIRPathLiteral):
                     if second_int is not None
                     else None
                 )
+                self.fraction_digits = _fraction_digits(
+                    fractional_second if second_int is not None else None
+                )
                 self.hour_shift, self.minute_shift = _parse_timezone_offset(groups[4])
             else:
                 raise FHIRPathRuntimeError(
@@ -829,6 +843,7 @@ class Time(FHIRPathLiteral):
             self.hour = value_time.hour
             self.minute = value_time.minute
             self.second = value_time.second + value_time.microsecond / 1_000_000
+            self.fraction_digits = 3 if value_time.microsecond else 0
             self.hour_shift = None
             self.minute_shift = None
             if value_time.tzinfo:
@@ -837,6 +852,9 @@ class Time(FHIRPathLiteral):
                     total_minutes = int(offset.total_seconds() // 60)
                     self.hour_shift = total_minutes // 60
                     self.minute_shift = total_minutes % 60
+        if kwargs:
+            for key, value in kwargs.items():
+                setattr(self, key, value)
 
     def to_time(self):
         second_int = int(self.second) if self.second is not None else 0
@@ -926,9 +944,13 @@ class DateTime(FHIRPathLiteral):
     second: Optional[float]
     hour_shift: Optional[int]
     minute_shift: Optional[int]
+    fraction_digits: int = 0  # fractional-second digits given (milliseconds at most)
 
     def __init__(
-        self, valuestring: str | None = None, value_datetime: datetime | None = None
+        self,
+        valuestring: str | None = None,
+        value_datetime: datetime | None = None,
+        **kwargs,
     ):
         if valuestring:
             match = re.match(
@@ -957,6 +979,9 @@ class DateTime(FHIRPathLiteral):
                     if second_int is not None
                     else None
                 )
+                self.fraction_digits = _fraction_digits(
+                    fractional_second if second_int is not None else None
+                )
                 self.hour_shift, self.minute_shift = _parse_timezone_offset(padded[7])
             else:
                 raise FHIRPathRuntimeError(
@@ -969,6 +994,7 @@ class DateTime(FHIRPathLiteral):
             self.hour = value_datetime.hour
             self.minute = value_datetime.minute
             self.second = value_datetime.second + value_datetime.microsecond / 1_000_000
+            self.fraction_digits = 3 if value_datetime.microsecond else 0
             self.hour_shift = None
             self.minute_shift = None
             if value_datetime.tzinfo:
@@ -977,6 +1003,10 @@ class DateTime(FHIRPathLiteral):
                     total_minutes = int(offset.total_seconds() // 60)
                     self.hour_shift = total_minutes // 60
                     self.minute_shift = total_minutes % 60
+        else:
+            if kwargs:
+                for key, value in kwargs.items():
+                    setattr(self, key, value)
 
     def to_datetime(self):
         second_int = int(self.second) if self.second is not None else 0

@@ -14,8 +14,6 @@ __all__ = [
     "Subsumes",
     "SubsumedBy",
     "Slice",
-    "LowBoundary",
-    "HighBoundary",
     "ConformsTo",
     "Comparable",
     "ElementDefinition",
@@ -277,7 +275,8 @@ class Resolve(FHIRPathFunction):
         from fhircraft.fhir.resources.base import StringBase
 
         output_collection = FHIRPathCollection()
-        for value in collection:
+        for item in collection._items:
+            value = item.value
             if not (
                 (isinstance(value, dict) and (resource_url := value.get("reference")))
                 or (
@@ -311,17 +310,35 @@ class Resolve(FHIRPathFunction):
                     continue
 
                 # Search for the referenced resource in the contained resources
-                for contained in contained_resources:
+                for index, contained in enumerate(contained_resources):
                     if (
                         isinstance(contained, dict)
                         and contained.get("id") == resource_url[1:]
                     ) or (getattr(contained, "id", None) == resource_url[1:]):
-                        output_collection.append(FHIRPathCollectionItem.wrap(contained))
+                        output_collection.append(
+                            FHIRPathCollectionItem(
+                                contained,
+                                self._contained_accessor(item.accessor, resource, index),
+                            )
+                        )
                         break
             else:
                 # Invalid strings
                 continue
         return output_collection
+
+    @staticmethod
+    def _contained_accessor(
+        reference: ElementAccessor | None, resource: Any, index: int
+    ) -> ElementAccessor | None:
+        """Accessor of entry *index* of `resource.contained`, within the chain of *reference* if *resource* is part of it."""
+        accessor = reference
+        while accessor is not None and accessor.get() is not resource:
+            accessor = accessor.parent
+        if accessor is None:
+            return ElementAccessor.for_container(resource, "contained", index)
+        contained = accessor.child("contained")
+        return contained.at(index) if contained is not None else None
 
 
 class HtmlChecks(FHIRPathFunction):
@@ -579,198 +596,6 @@ class HtmlChecks(FHIRPathFunction):
 
         except Exception:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
-
-
-class LowBoundary(FHIRPathFunction):
-    """
-    A representation of the FHIRPath [`lowBoundary()`](https://www.hl7.org/fhir/fhirpath.html) function.
-    """
-
-    def evaluate(
-        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
-    ) -> FHIRPathCollection:
-        """
-        Returns the low boundary of a quantity or range based on precision.
-        For date/time values, returns the earliest possible moment.
-        For decimal values, returns the lowest value within precision range.
-
-        Args:
-            collection (FHIRPathCollection): The input collection.
-            environment (FHIRPathEnvironment): The environment context for the evaluation.
-
-        Returns:
-            FHIRPathCollection: The output collection.
-        """
-        if not collection:
-            return FHIRPathCollection()
-
-        result = FHIRPathCollection()
-        for item in collection._items:
-            value = item.value
-
-            if isinstance(value, str):
-                # Handle date/time strings
-                if self._is_datetime_string(value):
-                    low_boundary = self._get_datetime_low_boundary(value)
-                    result.append(FHIRPathCollectionItem.wrap(low_boundary))
-                else:
-                    result.append(item)  # Return as-is for non-datetime strings
-            elif isinstance(value, (int, float, PythonDecimal)):
-                # Handle numeric values - determine precision and calculate boundary
-                low_boundary = self._get_numeric_low_boundary(value)
-                result.append(FHIRPathCollectionItem.wrap(low_boundary))
-            elif Quantity.is_quantity(value):
-                value = Quantity.parse_quantity(value)
-                # Handle Quantity type
-                new_quantity = Quantity(
-                    value=self._get_numeric_low_boundary(value.value),
-                    unit=value.unit or "",
-                )
-                result.append(FHIRPathCollectionItem.wrap(new_quantity))
-            else:
-                result.append(item)  # Return as-is for other types
-
-        return result
-
-    def _is_datetime_string(self, value: str) -> bool:
-        """Check if string represents a date/time value"""
-        # Match FHIR date/datetime patterns
-        datetime_pattern = r"^\d{4}(-\d{2}(-\d{2}(T\d{2}(:\d{2}(:\d{2}(\.\d+)?)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$"
-        return bool(re.match(datetime_pattern, value))
-
-    def _get_datetime_low_boundary(self, value: str) -> str:
-        """Get the earliest possible moment for a date/time string"""
-        if len(value) == 4:  # Year only: @2018
-            return f"{value}-01-01T00:00:00.000"
-        elif len(value) == 7:  # Year-month: @2018-03
-            return f"{value}-01T00:00:00.000"
-        elif len(value) == 10:  # Date: @2018-03-15
-            return f"{value}T00:00:00.000"
-        elif (
-            "T" in value
-            and not value.endswith("Z")
-            and "+" not in value
-            and "-" not in value[-6:]
-        ):
-            # Incomplete time, fill with zeros
-            if value.count(":") == 0:  # Only hour
-                return f"{value}:00:00.000"
-            elif value.count(":") == 1:  # Hour and minute
-                return f"{value}:00.000"
-            else:
-                return f"{value}.000" if "." not in value else value
-        else:
-            return value  # Already complete or has timezone
-
-    def _get_numeric_low_boundary(self, value) -> float:
-        """Get the low boundary for a numeric value based on precision"""
-        if isinstance(value, int):
-            # Integer precision: boundary is value - 0.5
-            return value
-        elif isinstance(value, PythonDecimal):
-            # The boundary lies half a unit of the least significant digit away
-            return value - PythonDecimal(5).scaleb(value.as_tuple().exponent - 1)
-        elif isinstance(value, float):
-            # Determine decimal places for precision
-            return value - sys.float_info.epsilon
-        return value
-
-
-class HighBoundary(FHIRPathFunction):
-    """
-    A representation of the FHIRPath [`highBoundary()`](https://www.hl7.org/fhir/fhirpath.html) function.
-    """
-
-    def evaluate(
-        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
-    ) -> FHIRPathCollection:
-        """
-        Returns the high boundary of a quantity or range based on precision.
-        For date/time values, returns the latest possible moment.
-        For decimal values, returns the highest value within precision range.
-
-        Args:
-            collection (FHIRPathCollection): The input collection.
-            environment (FHIRPathEnvironment): The environment context for the evaluation.
-
-        Returns:
-            FHIRPathCollection: The output collection.
-        """
-        if not collection:
-            return FHIRPathCollection()
-
-        result = FHIRPathCollection()
-        for item in collection._items:
-            value = item.value
-
-            if isinstance(value, str):
-                # Handle date/time strings
-                if self._is_datetime_string(value):
-                    high_boundary = self._get_datetime_high_boundary(value)
-                    result.append(FHIRPathCollectionItem.wrap(high_boundary))
-                else:
-                    result.append(item)  # Return as-is for non-datetime strings
-            elif isinstance(value, (int, float, PythonDecimal)):
-                # Handle numeric values - determine precision and calculate boundary
-                high_boundary = self._get_numeric_high_boundary(value)
-                result.append(FHIRPathCollectionItem.wrap(high_boundary))
-            elif Quantity.is_quantity(value):
-                value = Quantity.parse_quantity(value)
-                # Handle Quantity type
-                new_quantity = Quantity(
-                    value=self._get_numeric_high_boundary(value.value),
-                    unit=value.unit or "",
-                )
-                result.append(FHIRPathCollectionItem.wrap(new_quantity))
-            else:
-                result.append(item)  # Return as-is for other types
-
-        return result
-
-    def _is_datetime_string(self, value: str) -> bool:
-        """Check if string represents a date/time value"""
-        datetime_pattern = r"^\d{4}(-\d{2}(-\d{2}(T\d{2}(:\d{2}(:\d{2}(\.\d+)?)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$"
-        return bool(re.match(datetime_pattern, value))
-
-    def _get_datetime_high_boundary(self, value: str) -> str:
-        """Get the latest possible moment for a date/time string"""
-        import calendar
-
-        if len(value) == 4:  # Year only: @2018
-            return f"{value}-12-31T23:59:59.999"
-        elif len(value) == 7:  # Year-month: @2018-03
-            year, month = map(int, value.split("-"))
-            last_day = calendar.monthrange(year, month)[1]
-            return f"{value}-{last_day:02d}T23:59:59.999"
-        elif len(value) == 10:  # Date: @2018-03-15
-            return f"{value}T23:59:59.999"
-        elif (
-            "T" in value
-            and not value.endswith("Z")
-            and "+" not in value
-            and "-" not in value[-6:]
-        ):
-            # Incomplete time, fill with maximum values
-            if value.count(":") == 0:  # Only hour
-                return f"{value}:59:59.999"
-            elif value.count(":") == 1:  # Hour and minute
-                return f"{value}:59.999"
-            else:
-                return f"{value}.999" if "." not in value else value
-        else:
-            return value  # Already complete or has timezone
-
-    def _get_numeric_high_boundary(self, value) -> float:
-        """Get the high boundary for a numeric value based on precision"""
-        if isinstance(value, int):
-            # Integer precision: boundary is value + 0.5 (exclusive)
-            return value
-        elif isinstance(value, PythonDecimal):
-            return value + PythonDecimal(5).scaleb(value.as_tuple().exponent - 1)
-        elif isinstance(value, float):
-            # Determine decimal places for precision
-            return value + sys.float_info.epsilon
-        return value
 
 
 class ElementDefinition(FHIRPathFunction):
@@ -1193,7 +1018,9 @@ class Comparable(FHIRPathFunction):
             return FHIRPathCollection()
         elif len(collection) != 1:
             raise FHIRPathException("comparable() requires a singleton collection.")
-        query_quantity = self._evaluate_argument(self.quantity, collection, environment).single()
+        query_quantity = self._evaluate_argument(
+            self.quantity, collection, environment
+        ).single()
         collection_value = collection[0]
         if (collection_value is None) or (query_quantity is None):
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])

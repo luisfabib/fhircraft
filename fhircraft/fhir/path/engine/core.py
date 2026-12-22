@@ -368,6 +368,26 @@ class FHIRPathFunction(FHIRPathNode, ABC):
     `environment.with_context(...)`.
     """
 
+    def _validate_as_singleton(self, collection: FHIRPathCollection) -> str:
+        """
+        Validates the input collection of a FHIRPath string manipulation function.
+
+        Args:
+            collection (FHIRPathCollection): Collection to be validated.
+
+        Returns:
+            str: The validated string from the collection.
+
+        Raises:
+            FHIRPathException: If input collection has more than one item.
+            FHIRPathException: If the item in the input collection is not a string.
+        """
+        if len(collection) > 1:
+            raise FHIRPathException(
+                f"FHIRPath function {self.__str__()} expected a single-item collection, instead got a {len(collection)}-items collection."
+            )
+        return collection[0]
+
     @staticmethod
     def _evaluate_argument(
         argument: "FHIRPathNode | FHIRPathCollection",
@@ -382,13 +402,15 @@ class FHIRPathFunction(FHIRPathNode, ABC):
             return argument
         if not isinstance(argument, FHIRPathNode):
             return FHIRPathCollection.wrap(argument)
+        # Important, we create a local copy of the environment to avoid mutating the original one during evaluation.
+        local_environment = environment.copy()
         # If argument is within a scope context and $this is defined, use it as the context for evaluation.
         # otherwise, fall back to the context collection from the environment
         context = (
-            environment.scoped_context_collection()
-            or environment.context_collection(collection)
+            local_environment.scoped_context_collection()
+            or local_environment.context_collection(collection)
         )
-        return argument.evaluate(context, environment)
+        return argument.evaluate(context, local_environment)
 
     def __arguments__(self):
         return [
@@ -454,7 +476,7 @@ class FHIRPathOperator(FHIRPathNode, ABC):
         if len(operand_collection) > 1:
             if singleton:
                 raise FHIRPathRuntimeError(
-                    "Boolean operand must be an empty or singleton collection."
+                    "Operand must be an empty or singleton collection."
                 )
             return operand_collection
         return operand_collection[0]
@@ -478,8 +500,13 @@ class FHIRPathOperator(FHIRPathNode, ABC):
             tuple[Any | None, Any | None]: A tuple containing the values of the left and right operands.
                 Each value is of type Any or None if the operand cannot be evaluated.
         """
-        left = self._evaluate_operand(self.left, collection, environment, singleton)
-        right = self._evaluate_operand(self.right, collection, environment, singleton)
+        # Important, we create local copies of the environment to avoid mutating the original one during evaluation.
+        left = self._evaluate_operand(
+            self.left, collection, environment.copy(), singleton
+        )
+        right = self._evaluate_operand(
+            self.right, collection, environment.copy(), singleton
+        )
         return left, right
 
     def __str__(self):

@@ -488,10 +488,6 @@ class FHIRPathParser:
             p[0] = additional.GetValue()
         elif check(p, "htmlChecks", nargs=0):
             p[0] = additional.HtmlChecks()
-        elif check(p, "lowBoundary", nargs=0):
-            p[0] = additional.LowBoundary()
-        elif check(p, "highBoundary", nargs=0):
-            p[0] = additional.HighBoundary()
         elif check(p, "elementDefinition", nargs=0):
             p[0] = additional.ElementDefinition()
         elif check(p, "slice", nargs=2):
@@ -660,6 +656,36 @@ class FHIRPathParser:
             p[0] = utility.TimeOfDay()
         elif check(p, "today", nargs=0):
             p[0] = utility.Today()
+        elif check(p, "defineVariable", nargs=[1, 2]):
+            p[0] = utility.DefineVariable(*p[3])
+        elif check(p, "lowBoundary", nargs=[0,1]):
+            p[0] = utility.LowBoundary(*p[3])
+        elif check(p, "highBoundary", nargs=[0,1]):
+            p[0] = utility.HighBoundary(*p[3])
+        elif check(p, "precision", nargs=0):
+            p[0] = utility.Precision()
+        elif check(p, "pathname", nargs=[0, 1]):
+            p[0] = utility.Pathname(*p[3])
+        elif check(p, "yearOf", nargs=0):
+            p[0] = utility.YearOf()
+        elif check(p, "monthOf", nargs=0):
+            p[0] = utility.MonthOf()
+        elif check(p, "dayOf", nargs=0):
+            p[0] = utility.DayOf()
+        elif check(p, "hourOf", nargs=0):
+            p[0] = utility.HourOf()
+        elif check(p, "minuteOf", nargs=0):
+            p[0] = utility.MinuteOf()
+        elif check(p, "secondOf", nargs=0):
+            p[0] = utility.SecondOf()
+        elif check(p, "millisecondOf", nargs=0):
+            p[0] = utility.MillisecondOf()
+        elif check(p, "timezoneOffsetOf", nargs=0):
+            p[0] = utility.TimezoneOffsetOf()
+        elif check(p, "dateOf", nargs=0):
+            p[0] = utility.DateOf()
+        elif check(p, "timeOf", nargs=0):
+            p[0] = utility.TimeOf()
         # -------------------------------------------------------------------------------
         # Aggregation functions
         # -------------------------------------------------------------------------------
