@@ -44,6 +44,28 @@ def test_union_operator__handles_right_empty_collections():
     assert result == ["B"]
 
 
+def test_union_operator__returns_empty_collection_when_both_operands_empty():
+    result = Union(EmptyCollection(), EmptyCollection()).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == []
+
+
+def test_union_operator__removes_duplicates_when_other_operand_empty():
+    result = Union(FHIRPathCollection(["a", "a"]), EmptyCollection()).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == ["a"]
+
+
+def test_union_operator__terminates_repeat_on_missing_elements():
+    resource = {"item": [{"answer": [{"value": 1}]}, {"item": [{"answer": []}]}]}
+    result = parse_fhirpath("repeat(answer | item)").evaluate(
+        FHIRPathCollection([resource]), env
+    )
+    assert len(result) == 4
+
+
 def test_union_string_representation():
     expression = Union(Element("left"), Element("right"))
     assert str(expression) == "left | right"

@@ -41,17 +41,17 @@ class Union(FHIRPathOperator):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        # Evaluate the left and right operands without enforcing singleton constraint
-        left, right = self._evaluate_left_and_right(
-            collection, environment, singleton=False
+        # Evaluate both operands as whole collections: an empty operand stays empty
+        # (not a `None` item), and the union still removes duplicates from the other.
+        left, right = (
+            (
+                operand.evaluate(collection, environment.copy())
+                if isinstance(operand, FHIRPathNode)
+                else FHIRPathCollection.wrap(operand)
+            )
+            for operand in (self.left, self.right)
         )
-        if left is None:
-            return FHIRPathCollection.wrap(right)
-        if right is None:
-            return FHIRPathCollection.wrap(left)
-        return UnionFunction(FHIRPathCollection.wrap(right)).evaluate(
-            FHIRPathCollection.wrap(left), environment
-        )
+        return UnionFunction(right).evaluate(left, environment)
 
     def __str__(self):
         return f"{self.left} | {self.right}"
