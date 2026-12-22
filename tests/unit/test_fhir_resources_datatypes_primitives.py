@@ -1,10 +1,11 @@
-from pydantic import BaseModel, TypeAdapter, create_model, Field
+from pydantic import BaseModel, TypeAdapter, ValidationError, create_model, Field
 from fhircraft.fhir.resources.base import FHIRBaseModel
 import fhircraft.fhir.resources.datatypes.R4.primitive as R4_primitives
 import fhircraft.fhir.resources.datatypes.R4B.primitive as R4B_primitives
 import fhircraft.fhir.resources.datatypes.R5.primitive as R5_primitives
 
 from datetime import date, time, datetime
+from decimal import Decimal as PythonDecimal
 import pytest
 
 modules = {
@@ -196,11 +197,14 @@ def test_primitives__integer64_serialization(value, expected):
 DECIMAL_TEST_CASES = [
     "value, expected",
     [
-        (12, 12),
-        (12.0, 12.0),
-        (12.52, 12.52),
-        ("12.52", 12.52),
-        ("12", 12.0),
+        (12, PythonDecimal("12")),
+        (12.0, PythonDecimal("12.0")),
+        (12.52, PythonDecimal("12.52")),
+        ("12.52", PythonDecimal("12.52")),
+        ("12", PythonDecimal("12")),
+        ("1.50", PythonDecimal("1.50")),
+        ("1e3", PythonDecimal("1E+3")),
+        (PythonDecimal("0.1000000000000000000001"), PythonDecimal("0.1000000000000000000001")),
     ],
 ]
 
@@ -925,6 +929,41 @@ def test_primitives__decimal_addition(release):
 def test_primitives__decimal_addition_with_native_float(release):
     a = modules[release].Decimal(3.0)
     assert a + 1.5 == pytest.approx(4.5)
+
+
+@pytest.mark.parametrize(*FHIR_RELEASES)
+def test_primitives__decimal_arithmetic_with_native_float_is_exact(release):
+    a = modules[release].Decimal(0.1)
+    assert a + 0.2 == PythonDecimal("0.3")
+    assert 0.2 + a == PythonDecimal("0.3")
+    assert a * 3.0 == PythonDecimal("0.30")
+
+
+@pytest.mark.parametrize(*FHIR_RELEASES)
+def test_primitives__decimal_compares_with_native_float(release):
+    a = modules[release].Decimal("0.1")
+    assert a == 0.1
+    assert a < 0.2
+    assert a >= 0.1
+
+
+@pytest.mark.parametrize(*FHIR_RELEASES)
+@pytest.mark.parametrize(
+    "value",
+    [True, float("nan"), float("inf"), PythonDecimal("NaN"), PythonDecimal("-Infinity"), "1.", "abc"],
+)
+def test_primitives__decimal_rejects_invalid_values(release, value):
+    with pytest.raises(ValidationError):
+        modules[release].Decimal(value)
+
+
+@pytest.mark.parametrize(*FHIR_RELEASES)
+@pytest.mark.parametrize(
+    "value, expected",
+    [("1.50", "1.50"), ("1e3", "1E+3"), ("0.00000001", "0.00000001"), ("-0.0", "-0.0"), (12, "12")],
+)
+def test_primitives__decimal_lexical_value_keeps_precision(release, value, expected):
+    assert modules[release].Decimal(value)._lexical_value() == expected
 
 
 @pytest.mark.parametrize(*FHIR_RELEASES)

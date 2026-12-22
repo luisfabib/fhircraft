@@ -3,9 +3,14 @@ Core FHIRBaseModel — the abstract Pydantic base class for all FHIR types.
 """
 
 import enum
+import json
+import re
+import secrets
 import warnings
 from abc import ABC
+from contextvars import ContextVar
 from copy import copy
+from decimal import Decimal as PythonDecimal
 from itertools import zip_longest
 from typing import (
     TYPE_CHECKING,
@@ -71,6 +76,42 @@ class FHIRModelKind(str, enum.Enum):
     PRIMITIVE_TYPE = "primitive-type"
     COMPLEX_TYPE = "complex-type"
     RESOURCE = "resource"
+
+
+# ---------------------------------------------------------------------------
+# Lossless JSON numbers
+# ---------------------------------------------------------------------------
+
+#: Set while `FHIRBaseModel.model_dump_json` runs: the token that marks the
+#: placeholders of numbers to be written verbatim into the JSON text.
+_JSON_NUMBER_TOKEN: ContextVar[str | None] = ContextVar(
+    "fhircraft_json_number_token", default=None
+)
+
+
+def json_number(text: str, value: PythonDecimal) -> Any:
+    """
+    Serialize a decimal for JSON output.
+
+    Pydantic can only write a `decimal.Decimal` to JSON as a string, while FHIR
+    JSON requires a number that keeps its precision (`1.50`). Inside
+    `FHIRBaseModel.model_dump_json` this returns a placeholder string that is
+    replaced by *text* in the final JSON; elsewhere (`model_dump(mode="json")`)
+    it returns an `int` for a value written without fraction or exponent, and
+    the nearest `float` otherwise.
+    """
+    token = _JSON_NUMBER_TOKEN.get()
+    if token is not None:
+        return f"\x00{token}{text}\x00"
+    # Only a zero exponent gives an int: `int(Decimal("1E+999999999"))` would build
+    # a billion-digit integer.
+    return int(value) if value.as_tuple().exponent == 0 else float(value)
+
+
+def _write_json_numbers(text: str, token: str) -> str:
+    if token not in text:
+        return text
+    return re.sub(rf'"\\u0000{token}([^"\\]*)\\u0000"', r"\1", text)
 
 
 # ---------------------------------------------------------------------------
@@ -535,7 +576,14 @@ class FHIRBaseModel(
         return super().model_dump(*args, **self._dump_kwargs(kwargs))
 
     def model_dump_json(self, *args: Any, **kwargs: Any) -> str:
-        return super().model_dump_json(*args, **self._dump_kwargs(kwargs))
+        """Serialize to FHIR JSON; decimals are written as numbers with their precision."""
+        token = secrets.token_hex(8)
+        reset = _JSON_NUMBER_TOKEN.set(token)
+        try:
+            text = super().model_dump_json(*args, **self._dump_kwargs(kwargs))
+        finally:
+            _JSON_NUMBER_TOKEN.reset(reset)
+        return _write_json_numbers(text, token)
 
     # ------------------------------------------------------------------
     # Public deserialization API
@@ -575,14 +623,24 @@ class FHIRBaseModel(
         by_alias: bool | None = None,
         by_name: bool | None = None,
     ) -> Self:
-        """Deserialize *json_data* and return a validated model instance."""
+        """
+        Deserialize *json_data* and return a validated model instance.
+
+        JSON numbers with a fraction or exponent are read as `decimal.Decimal`, so
+        decimal elements keep the precision they were written with.
+        """
         if by_alias is not None:
             raise TypeError("FHIRBaseModel.model_validate_json does not support user-provided `by_alias`.")
         if extra is not None:
             raise TypeError("FHIRBaseModel.model_validate_json does not support user-provided `extra`.")
         if by_name is not None:
             raise TypeError("FHIRBaseModel.model_validate_json does not support user-provided `by_name`.")
-        return super().model_validate_json(json_data, strict=strict, context=context)
+        try:
+            data = json.loads(json_data, parse_float=PythonDecimal)
+        except ValueError:
+            # Let Pydantic report the malformed JSON as a ValidationError.
+            return super().model_validate_json(json_data, strict=strict, context=context)
+        return cls.model_validate(data, strict=strict, context=context)
 
     # ------------------------------------------------------------------
     # Public construction API

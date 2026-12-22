@@ -1,9 +1,17 @@
+import math
+from decimal import Decimal as PythonDecimal
 from typing import Any
 import xml.etree.ElementTree as xml
 
-from pydantic import BaseModel, Field, model_serializer, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializationInfo,
+    model_serializer,
+    model_validator,
+)
 
-from fhircraft.fhir.resources.base.models import FHIRBaseModel
+from fhircraft.fhir.resources.base.models import FHIRBaseModel, json_number
 from fhircraft.fhir.resources.base.mixins.xml import XML_NAMESPACE
 from fhircraft.utils import get_all_models_from_field
 
@@ -43,11 +51,7 @@ class FHIRPrimitiveModel(FHIRBaseModel):
     def _serialize_as_xml(self, name: str, **kwargs) -> xml.Element:
         attributes = {}
         if self.value is not None:
-            attributes["value"] = (
-                str(self.value).lower()
-                if isinstance(self.value, bool)
-                else str(self.value)
-            )
+            attributes["value"] = self._lexical_value()
         if getattr(self, "id", None) is not None:
             attributes["id"] = self.id
         primitive = xml.Element(f"{{{XML_NAMESPACE}}}{name}", attrib=attributes)
@@ -117,150 +121,78 @@ class FHIRPrimitiveModel(FHIRBaseModel):
             raise TypeError("Cannot index into None value")
         return v[key]
 
+    def _operand(self, other: Any) -> Any:
+        """The plain value to use for `other` in a comparison or arithmetic operation."""
+        return other.value if isinstance(other, FHIRPrimitiveModel) else other
+
+    def _lexical_value(self) -> str:
+        """The value as written in FHIR XML (and, for numbers, in FHIR JSON)."""
+        if isinstance(self.value, bool):
+            return str(self.value).lower()
+        return str(self.value)
+
     def __eq__(self, other: Any) -> bool:
-        if isinstance(other, FHIRPrimitiveModel):
-            return self.value == other.value
-        return self.value == other
+        return self.value == self._operand(other)
 
     def __gt__(self, other):
-        return (
-            self.value > other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value > other
-        )
+        return self.value > self._operand(other)  # type: ignore
 
     def __rgt__(self, other):
-        return (
-            self.value < other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value < other
-        )
+        return self.value < self._operand(other)  # type: ignore
 
     def __lt__(self, other):
-        return (
-            self.value < other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value < other
-        )
+        return self.value < self._operand(other)  # type: ignore
 
     def __rlt__(self, other):
-        return (
-            self.value > other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value > other
-        )
+        return self.value > self._operand(other)  # type: ignore
 
     def __ge__(self, other):
-        return (
-            self.value >= other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value >= other
-        )
+        return self.value >= self._operand(other)  # type: ignore
 
     def __rge__(self, other):
-        return (
-            self.value <= other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value <= other
-        )
+        return self.value <= self._operand(other)  # type: ignore
 
     def __le__(self, other):
-        return (
-            self.value <= other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value <= other
-        )
+        return self.value <= self._operand(other)  # type: ignore
 
     def __rle__(self, other):
-        return (
-            self.value >= other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value >= other
-        )
+        return self.value >= self._operand(other)  # type: ignore
 
     def __add__(self, other):
-        return (
-            self.value + other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value + other
-        )
+        return self.value + self._operand(other)  # type: ignore
 
     def __radd__(self, other):
-        return (
-            other.value + self.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else other + self.value
-        )
+        return self._operand(other) + self.value  # type: ignore
 
     def __sub__(self, other):
-        return (
-            self.value - other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value - other
-        )
+        return self.value - self._operand(other)  # type: ignore
 
     def __rsub__(self, other):
-        return (
-            other.value - self.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else other - self.value
-        )
+        return self._operand(other) - self.value  # type: ignore
 
     def __mul__(self, other):
-        return (
-            self.value * other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value * other
-        )
+        return self.value * self._operand(other)  # type: ignore
 
     def __rmul__(self, other):
-        return (
-            self.value * other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value * other
-        )
+        return self.value * self._operand(other)  # type: ignore
 
     def __truediv__(self, other):
-        return (
-            self.value / other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value / other
-        )
+        return self.value / self._operand(other)  # type: ignore
 
     def __rtruediv__(self, other):
-        return (
-            other.value / self.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else other / self.value
-        )
+        return self._operand(other) / self.value  # type: ignore
 
     def __mod__(self, other):
-        return (
-            self.value % other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value % other
-        )
+        return self.value % self._operand(other)  # type: ignore
 
     def __rmod__(self, other):
-        return (
-            other.value % self.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else other % self.value
-        )
+        return self._operand(other) % self.value  # type: ignore
 
     def __floordiv__(self, other):
-        return (
-            self.value // other.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else self.value // other
-        )
+        return self.value // self._operand(other)  # type: ignore
 
     def __rfloordiv__(self, other):
-        return (
-            other.value // self.value  # type: ignore
-            if isinstance(other, FHIRPrimitiveModel)
-            else other // self.value
-        )
+        return self._operand(other) // self.value  # type: ignore
 
     def __neg__(self):
         return -self.value  # type: ignore
@@ -302,10 +234,33 @@ class BooleanBase(FHIRPrimitiveModel):
 class DecimalBase(FHIRPrimitiveModel):
     """
     A release-independent base metaclass for FHIR decimal types
+
+    The value is a `decimal.Decimal`, so the precision of the value as written
+    (`1.50` has three significant digits) is kept through parsing and serialization.
     """
 
     _kind = "decimal"
-    value: float | None = None
+    value: PythonDecimal | None = None
+
+    @model_serializer
+    def _serialize_root_value(self, info: SerializationInfo) -> Any:
+        if self.value is None or not info.mode_is_json():
+            return self.value
+        return json_number(self._lexical_value(), self.value)
+
+    def _lexical_value(self) -> str:
+        value = self.value
+        assert isinstance(value, PythonDecimal)
+        # A non-positive exponent is written in fixed-point notation without losing
+        # digits; a positive one (1E+3) only keeps its precision in scientific notation.
+        exponent = value.as_tuple().exponent
+        return format(value, "f") if isinstance(exponent, int) and exponent <= 0 else str(value)
+
+    def _operand(self, other: Any) -> Any:
+        other = super()._operand(other)
+        if isinstance(other, float) and math.isfinite(other):
+            return PythonDecimal(repr(other))
+        return other
 
 
 class DateBase(FHIRPrimitiveModel):

@@ -66,7 +66,7 @@ from fhircraft.fhir.resources.datatypes.R5.primitive import (
 | `integer`      | `integer`     | `Integer`      | `int`, `str`           |
 | `integer64`    | `integer64`   | `Integer64`    | `int`, `str`           |
 | `string`       | `string`      | `String`       | `str`                  |
-| `decimal`      | `decimal`     | `Decimal`      | `float`, `str`         |
+| `decimal`      | `decimal`     | `Decimal`      | `decimal.Decimal`, `int`, `float`, `str` |
 | `uri`          | `uri`         | `Uri`          | `str`                  |
 | `url`          | `url`         | `Url`          | `str`                  |
 | `canonical`    | `canonical`   | `Canonical`    | `str`                  |
@@ -86,6 +86,9 @@ from fhircraft.fhir.resources.datatypes.R5.primitive import (
 
 !!! note "Why the trailing underscore?"
     A handful of alias names (`date_`, `time_`, `id_`) use a trailing underscore to avoid shadowing Python built-ins (`date`, `time`) or commonly-used names (`id`).
+
+!!! note "Decimal precision"
+    FHIR decimals keep the precision they are written with (`1.50` has three significant digits), so the `decimal` primitive stores a Python `decimal.Decimal`. `model_validate_json()` and `model_validate_xml()` read `1.50` as `Decimal('1.50')`, and `model_dump_json()` and `model_dump_xml()` write it back as `1.50`. A `float` is converted through its shortest representation (`0.1` becomes `Decimal('0.1')`). `model_dump()` returns `decimal.Decimal` values, and `model_dump(mode="json")` returns an `int` (for a value written without fraction or exponent) or the nearest `float` (which drops trailing zeros); use `model_dump_json()` when the precision matters. A JSON document parsed with `json.loads()` has already lost its precision before it reaches `model_validate()`, so pass the JSON text to `model_validate_json()` instead.
 
 #### Transparent value access
 
@@ -357,7 +360,7 @@ Fhircraft generates dedicated Pydantic models for each backbone element. They in
     #> <class 'fhircraft.fhir.resources.datatypes.R5.core.observation.ObservationComponent'>
 
     print(component.valueQuantity.value)  # (4)!
-    #> 120.0
+    #> 120
     ```
 
     1. Backbone elements can be provided as dictionaries during construction.

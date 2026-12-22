@@ -31,7 +31,10 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed validation errors in type-choice values to be located at the typed name (`('component', 0, 'valueInteger', 'value')`), including errors raised by typed-name assignment, which are titled with the model name
 * Changed required type-choice elements (minimum cardinality 1) to be required Pydantic fields like other required elements: the union has no `None`, there is no default, and a missing value is reported as `missing` in every validation mode, with a message that lists the typed names
 * Changed FHIRPath queries to address type-choice elements by their base name only, as FHIRPath for FHIR requires: `Observation.valueQuantity` now raises a `FHIRPathEvaluationError` suggesting `Observation.value.ofType(Quantity)`. FHIRPatch, the mapper and constraint validation keep accepting typed names
+* Changed the FHIR `decimal` primitive (`DecimalBase` and the R4, R4B and R5 `Decimal` models) to store a `decimal.Decimal` instead of a `float`, so a value keeps the precision it is written with (`1.50`). Floats are converted through their shortest representation (`0.1`), and booleans and non-finite values are rejected
+* Changed `model_validate_json()` to read JSON numbers with a fraction or exponent as `decimal.Decimal`, and `model_dump_json()` to write decimals as JSON numbers with their precision (`1.50`, not `1.5` or `"1.50"`). `model_dump(mode="json")` returns decimals as an `int` (when written without fraction or exponent) or the nearest `float`
 * Changed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` to return a `decimal.Decimal`
+* Changed the mapper `qty` transform to build quantity values as `decimal.Decimal`
 
 ### Removed
 
