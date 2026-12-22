@@ -1563,6 +1563,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        model_dump_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.resources.base.FHIRBaseModel.model_validate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3390,6 +3401,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        model_dump_json
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.resources.base.FHIRBaseModel.model_validate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4867,6 +4889,14 @@ All concrete FHIR types are generated subclasses that define _type.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;model_dump_json&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json&lt;/code&gt;)" href="./#fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json">model_dump_json</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Serialize to FHIR JSON; decimals are written as numbers with their precision.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;model_validate&lt;/span&gt;
 
 
@@ -4955,6 +4985,26 @@ All concrete FHIR types are generated subclasses that define _type.</p>
 <div class="doc doc-object doc-function">
 
 
+<h4 id="fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">model_dump_json</span>
+
+
+<a href="#fhircraft.fhir.resources.base.FHIRBaseModel.model_dump_json" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">model_dump_json</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Serialize to FHIR JSON; decimals are written as numbers with their precision.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="fhircraft.fhir.resources.base.FHIRBaseModel.model_validate" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">model_validate</span>
 
@@ -4994,6 +5044,8 @@ All concrete FHIR types are generated subclasses that define _type.</p>
     <div class="doc doc-contents ">
 
         <p>Deserialize <em>json_data</em> and return a validated model instance.</p>
+<p>JSON numbers with a fraction or exponent are read as <code>decimal.Decimal</code>, so
+decimal elements keep the precision they were written with.</p>
 
 
     </div>
@@ -5899,6 +5951,8 @@ This design allows us to attach extensions to primitive values while still treat
 
 
         <p>A release-independent base metaclass for FHIR decimal types</p>
+<p>The value is a <code>decimal.Decimal</code>, so the precision of the value as written
+(<code>1.50</code> has three significant digits) is kept through parsing and serialization.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5917,7 +5971,7 @@ This design allows us to attach extensions to primitive values while still treat
                 <code>value</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a> | None</code>
+                  <code>Decimal | None</code>
             </td>
             <td>
               <div class="doc-md-description">

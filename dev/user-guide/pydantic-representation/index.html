@@ -3315,7 +3315,7 @@
 <td><code>decimal</code></td>
 <td><code>decimal</code></td>
 <td><code>Decimal</code></td>
-<td><code>float</code>, <code>str</code></td>
+<td><code>decimal.Decimal</code>, <code>int</code>, <code>float</code>, <code>str</code></td>
 </tr>
 <tr>
 <td><code>uri</code></td>
@@ -3418,6 +3418,10 @@
 <div class="admonition note">
 <p class="admonition-title">Why the trailing underscore?</p>
 <p>A handful of alias names (<code>date_</code>, <code>time_</code>, <code>id_</code>) use a trailing underscore to avoid shadowing Python built-ins (<code>date</code>, <code>time</code>) or commonly-used names (<code>id</code>).</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Decimal precision</p>
+<p>FHIR decimals keep the precision they are written with (<code>1.50</code> has three significant digits), so the <code>decimal</code> primitive stores a Python <code>decimal.Decimal</code>. <code>model_validate_json()</code> and <code>model_validate_xml()</code> read <code>1.50</code> as <code>Decimal('1.50')</code>, and <code>model_dump_json()</code> and <code>model_dump_xml()</code> write it back as <code>1.50</code>. A <code>float</code> is converted through its shortest representation (<code>0.1</code> becomes <code>Decimal('0.1')</code>). <code>model_dump()</code> returns <code>decimal.Decimal</code> values, and <code>model_dump(mode="json")</code> returns an <code>int</code> (for a value written without fraction or exponent) or the nearest <code>float</code> (which drops trailing zeros); use <code>model_dump_json()</code> when the precision matters. A JSON document parsed with <code>json.loads()</code> has already lost its precision before it reaches <code>model_validate()</code>, so pass the JSON text to <code>model_validate_json()</code> instead.</p>
 </div>
 <h4 id="transparent-value-access">Transparent value access<a class="headerlink" href="#transparent-value-access" title="Permanent link">&para;</a></h4>
 <p>Fields annotated with a type alias store their values as the corresponding model class instance, not as a plain Python value. The model classes are designed to be <strong>transparent</strong>: they delegate all comparison, arithmetic, and string operations to the underlying <code>.value</code>, so they behave like the native type in most contexts.</p>
@@ -3688,7 +3692,7 @@
 </span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a><span class="c1">#&gt; &lt;class 'fhircraft.fhir.resources.datatypes.R5.core.observation.ObservationComponent'&gt;</span>
 </span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>
 </span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a><span class="nb">print</span><span class="p">(</span><span class="n">component</span><span class="o">.</span><span class="n">valueQuantity</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>  <span class="c1"># (4)!</span>
-</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="c1">#&gt; 120.0</span>
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a><span class="c1">#&gt; 120</span>
 </span></code></pre></div>
 <ol>
 <li>Backbone elements can be provided as dictionaries during construction.</li>
