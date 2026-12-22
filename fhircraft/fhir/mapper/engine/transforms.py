@@ -1,5 +1,6 @@
 from abc import ABC
 import re
+from decimal import Decimal as PythonDecimal
 from sys import path
 from typing import TYPE_CHECKING, Any, Sequence, Tuple, Type
 from fhircraft.fhir.mapper.engine.abstract import FHIRMappingEngineComponent
@@ -683,7 +684,7 @@ class Quantity(MappingTransform):
 
             return dict(
                 comparator=matches.group(1) if matches.group(1) else None,
-                value=float(matches.group(2).replace(",", ".")),
+                value=PythonDecimal(matches.group(2).replace(",", ".")),
                 unit=str(matches.group(5)) if matches.group(5) else None,
                 system=None,
                 code=None,
@@ -722,7 +723,7 @@ class Quantity(MappingTransform):
                 else None
             )
             return dict(
-                value=float(str(value)) if value is not None else None,
+                value=PythonDecimal(str(value)) if value is not None else None,
                 unit=str(unit) if unit else None,
                 system=str(system) if system else None,
                 code=str(code) if code else None,

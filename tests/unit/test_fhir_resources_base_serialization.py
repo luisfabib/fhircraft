@@ -15,6 +15,10 @@ from fhircraft.fhir.resources.base.mixins.xml import XML_NAMESPACE
 
 import xml.etree.ElementTree as xml
 import json
+from decimal import Decimal as PythonDecimal
+
+import pytest
+from pydantic import ValidationError
 
 from fhircraft.fhir.resources.datatypes.R4.core.observation import Observation
 
@@ -759,3 +763,108 @@ def test_extension__resource_level_extension_list():
     assert restored.extension is not None
     assert len(restored.extension) == 2
     assert restored.extension[0].url == "http://example.org/ext1"
+
+
+# ===================================================
+# Decimals - precision
+# ===================================================
+
+
+@pytest.fixture
+def decimal_observation_json():
+    return (
+        '{"resourceType": "Observation", "status": "final", "code": {"text": "x"},'
+        ' "extension": [{"url": "http://example.org/ext", "valueDecimal": 2.000}],'
+        ' "valueQuantity": {"value": 1.50, "unit": "mg"},'
+        ' "referenceRange": [{"low": {"value": 1e3},'
+        ' "high": {"value": 0.1000000000000000000001}}]}'
+    )
+
+
+def test_model_validate_json__decimal__keeps_precision(decimal_observation_json):
+    obs = Observation.model_validate_json(decimal_observation_json)
+    assert repr(obs.valueQuantity.value.value) == "Decimal('1.50')"
+    assert repr(obs.extension[0].valueDecimal.value) == "Decimal('2.000')"
+    assert obs.referenceRange[0].low.value.value == PythonDecimal("1E+3")
+    assert obs.referenceRange[0].high.value.value == PythonDecimal(
+        "0.1000000000000000000001"
+    )
+
+
+def test_model_validate_json__decimal__invalid_json_raises_validation_error():
+    with pytest.raises(ValidationError):
+        Observation.model_validate_json('{"status": ')
+
+
+def test_model_dump_json__decimal__writes_numbers_with_precision(
+    decimal_observation_json,
+):
+    text = Observation.model_validate_json(decimal_observation_json).model_dump_json()
+    assert '"valueDecimal":2.000' in text
+    assert '"value":1.50' in text
+    assert '"value":1E+3' in text
+    assert '"value":0.1000000000000000000001' in text
+
+
+def test_model_dump_json__decimal__round_trips(decimal_observation_json):
+    text = Observation.model_validate_json(decimal_observation_json).model_dump_json(
+        indent=2
+    )
+    assert json.loads(text, parse_float=PythonDecimal) == json.loads(
+        decimal_observation_json, parse_float=PythonDecimal
+    )
+
+
+def test_model_dump_json__decimal__numeric_strings_stay_strings():
+    obs = Observation(status="final", code={"text": "x"}, valueString="1.50")
+    assert '"valueString":"1.50"' in obs.model_dump_json()
+
+
+def test_model_dump__decimal__python_mode_returns_decimal(decimal_observation_json):
+    data = Observation.model_validate_json(decimal_observation_json).model_dump()
+    assert data["valueQuantity"]["value"] == PythonDecimal("1.50")
+    assert isinstance(data["valueQuantity"]["value"], PythonDecimal)
+
+
+def test_model_dump__decimal__json_mode_returns_numbers(decimal_observation_json):
+    data = Observation.model_validate_json(decimal_observation_json).model_dump(
+        mode="json"
+    )
+    assert data["valueQuantity"]["value"] == 1.5
+    assert isinstance(data["valueQuantity"]["value"], float)
+    assert data["referenceRange"][0]["low"]["value"] == 1000.0
+    assert data["extension"][0]["valueDecimal"] == 2.0
+
+
+def test_model_dump__decimal__json_mode_returns_int_without_fraction():
+    obs = Observation.model_validate_json(
+        '{"resourceType": "Observation", "status": "final", "code": {"text": "x"},'
+        ' "valueQuantity": {"value": 70}}'
+    )
+    value = obs.model_dump(mode="json")["valueQuantity"]["value"]
+    assert value == 70
+    assert isinstance(value, int)
+
+
+def test_model_dump__decimal__json_mode_handles_large_exponents():
+    obs = Observation(
+        status="final", code={"text": "x"}, valueQuantity={"value": "1e999999999"}
+    )
+    # Beyond the float range: Pydantic writes the infinite float as null
+    assert obs.model_dump(mode="json")["valueQuantity"]["value"] is None
+    assert '"value":1E+999999999' in obs.model_dump_json()
+
+
+def test_serialize_as_xml__decimal__keeps_precision(decimal_observation_json):
+    obs = Observation.model_validate_json(decimal_observation_json)
+    element = obs.valueQuantity.value._serialize_as_xml("value")
+    assert element.attrib["value"] == "1.50"
+    high = obs.referenceRange[0].high.value._serialize_as_xml("value")
+    assert high.attrib["value"] == "0.1000000000000000000001"
+
+
+def test_model_validate_xml__decimal__keeps_precision(decimal_observation_json):
+    obs = Observation.model_validate_json(decimal_observation_json)
+    restored = Observation.model_validate_xml(obs.model_dump_xml())
+    assert repr(restored.valueQuantity.value.value) == "Decimal('1.50')"
+    assert restored.referenceRange[0].low.value.value == PythonDecimal("1E+3")

@@ -521,11 +521,11 @@ FHIRPath addresses a type choice element (`Observation.value[x]`) by its base na
 
 ```python
 observation = fhir.Observation(
-    status="final", code={"text": "Weight"}, valueQuantity={"value": 70, "unit": "kg"}
+    status="final", code={"text": "Weight"}, valueQuantity={"value": "70.00", "unit": "kg"}
 )
 
 print(observation.query("Observation.value.ofType(Quantity).value")[0])
-#> 70.0
+#> 70.00
 print(observation.query("Observation.value is Quantity")[0])
 #> True
 ```
@@ -549,7 +549,7 @@ from fhircraft.config import override_config
 
 with override_config(fhirpath_typed_choice_names=True):
     print(observation.query("Observation.valueQuantity.value")[0])
-#> 70.0
+#> 70.00
 ```
 
 This applies to queries only. [Patch operations](#patching-fhir-models), the mapper and constraint validation keep accepting typed names, because a patch location such as `Observation.valueString` tells Fhircraft which type to write.
