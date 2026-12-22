@@ -438,6 +438,20 @@ def test_div__division_by_zero_returns_empty_collection(right):
     assert result == FHIRPathCollection()
 
 
+@pytest.mark.parametrize(
+    "left", [PythonDecimal("1E+999999999"), FHIRDecimal(value="1e999999999")]
+)
+def test_div__out_of_range_decimal_returns_empty_collection(left):
+    result = Div(Literal(left), Literal(2)).evaluate(FHIRPathCollection(), env)
+    assert result == FHIRPathCollection()
+
+
+def test_div__fhir_decimal_with_native_float_returns_correct_value():
+    left = FHIRDecimal(value=PythonDecimal("-5.5"))
+    result = Div(Literal(left), Literal(0.7)).evaluate(FHIRPathCollection(), env)
+    assert result == [-7]
+
+
 def test_div__empty_left_returns_empty_collection():
     collection = FHIRPathCollection()
     result = Div(EmptyCollection(), Literal(2)).evaluate(collection, env)
@@ -471,7 +485,7 @@ mod_cases = (
 def test_mod__returns_correct_value(left, right, expected):
     collection = FHIRPathCollection()
     result = Mod(Literal(left), Literal(right)).evaluate(collection, env)
-    assert round(result[0], 4) == round(expected, 4)
+    assert result == [expected]
 
 
 @pytest.mark.parametrize(
@@ -487,6 +501,20 @@ def test_mod__division_by_zero_returns_empty_collection(right):
     collection = FHIRPathCollection()
     result = Mod(Literal(5), Literal(right)).evaluate(collection, env)
     assert result == FHIRPathCollection()
+
+
+@pytest.mark.parametrize(
+    "left", [PythonDecimal("1E+999999999"), FHIRDecimal(value="1e999999999")]
+)
+def test_mod__out_of_range_decimal_returns_empty_collection(left):
+    result = Mod(Literal(left), Literal(2)).evaluate(FHIRPathCollection(), env)
+    assert result == FHIRPathCollection()
+
+
+def test_mod__fhir_decimals_are_exact():
+    left, right = FHIRDecimal(value="5.5"), FHIRDecimal(value="0.7")
+    result = Mod(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env)
+    assert result == [System.Decimal("0.6")]
 
 
 def test_mod__empty_left_returns_empty_collection():
@@ -941,6 +969,25 @@ def test_round__does_not_define_this():
         used_environment = mock_evaluate.call_args[0][1]
         assert isinstance(used_environment, FHIRPathEnvironment)
         assert "$this" not in used_environment
+
+
+def test_round__fhir_decimal_returns_fhirpath_decimal():
+    resource = namedtuple("Resource", ["value"])(value=FHIRDecimal(value="5.15"))
+    collection = [FHIRPathCollectionItem(value=resource)]
+    result = Invocation(Element("value"), Round(1)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert isinstance(result[0], System.Decimal)
+    assert result == [System.Decimal("5.2")]
+
+
+def test_round__out_of_range_decimal_returns_empty_collection():
+    resource = namedtuple("Resource", ["value"])(value=FHIRDecimal(value="1e999999999"))
+    collection = [FHIRPathCollectionItem(value=resource)]
+    result = Invocation(Element("value"), Round(1)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == FHIRPathCollection()
 
 
 def test_round__returns_correct_value_with_fhirpath():

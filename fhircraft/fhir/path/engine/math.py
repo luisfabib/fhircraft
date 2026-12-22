@@ -66,6 +66,39 @@ def _is_decimal_operation(left, right) -> bool:
     return isinstance(left, (float, Decimal)) or isinstance(right, (float, Decimal))
 
 
+def _out_of_decimal_range(*values) -> bool:
+    """
+    Whether a decimal value lies outside the range of FHIRPath Decimals
+    (non-finite, or |value| >= 10**28). Operations on such values give an empty result.
+    """
+    return any(
+        isinstance(value, Decimal)
+        and (not value.is_finite() or value.copy_abs() >= FHIRPathDecimal.MAX_ABS_VALUE)
+        for value in values
+    )
+
+
+def _numeric_operands(left, right) -> tuple:
+    """
+    Unwrap FHIR primitive models and, when either operand is a decimal, convert
+    both to FHIRPath Decimals (so that `decimal.Decimal` and `float` operands mix).
+    Gives `(None, None)` when an operand is outside the FHIRPath Decimal range.
+    """
+    from fhircraft.fhir.resources.base import IntegerBase, DecimalBase
+
+    if isinstance(left, (IntegerBase, DecimalBase)):
+        left = left.value
+    if isinstance(right, (IntegerBase, DecimalBase)):
+        right = right.value
+    if left is None or right is None:
+        return left, right
+    if _out_of_decimal_range(left, right):
+        return None, None
+    if _is_decimal_operation(left, right):
+        return _to_decimal(left), _to_decimal(right)
+    return left, right
+
+
 class FHIRPathMathOperator(FHIRPathOperator):
     """
     Abstract class definition for the category of math FHIRPath operators.
@@ -364,6 +397,9 @@ class Div(FHIRPathMathOperator):
         elif isinstance(
             left_value, (int, float, Decimal, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, Decimal, IntegerBase, DecimalBase)):
+            left_value, right_value = _numeric_operands(left_value, right_value)
+            if left_value is None or right_value is None:
+                return FHIRPathCollection()
             if left_value < 0:
                 result = -(-left_value // right_value)
             else:
@@ -419,6 +455,9 @@ class Mod(FHIRPathMathOperator):
         elif isinstance(
             left_value, (int, float, Decimal, IntegerBase, DecimalBase)
         ) and isinstance(right_value, (int, float, Decimal, IntegerBase, DecimalBase)):
+            left_value, right_value = _numeric_operands(left_value, right_value)
+            if left_value is None or right_value is None:
+                return FHIRPathCollection()
             return FHIRPathCollection(
                 [FHIRPathCollectionItem.wrap(left_value % right_value)]
             )
@@ -467,17 +506,19 @@ class FHIRPathMathFunction(FHIRPathFunction):
             return FHIRPathCollection()
         collection = self._validate_collection(collection)
         value = collection[0]
+        if isinstance(value, (IntegerBase, DecimalBase)) and value.value is not None:
+            value = value.value
+        if _out_of_decimal_range(value):
+            return FHIRPathCollection()
         if isinstance(value, (int, float, Decimal)):
             value = self.math_operation(value)
-        elif isinstance(value, (IntegerBase, DecimalBase)) and value.value is not None:
-            value = self.math_operation(value.value)
         elif Quantity.is_quantity(value):
             value = Quantity(self.math_operation(value.value), value.unit)
         else:
             raise FHIRPathRuntimeError(
                 f"FHIRPath function {self.__class__.__name__}() cannot compute abs for {value} ({type(value).__name__})."
             )
-        if isinstance(value, float):
+        if isinstance(value, (float, Decimal)) and not isinstance(value, FHIRPathDecimal):
             value = FHIRPathDecimal(value)
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
 
