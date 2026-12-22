@@ -206,16 +206,23 @@ def load_resource_input(release: str, input_file: str) -> ResourceInput:
     text = source.read_text(encoding="utf-8")
 
     if source.suffix.lower() == ".json":
-        raw = json.loads(text)
+        # Read decimals as `Decimal` so they keep the precision they are written with
+        # (`9.5e2` has two significant digits, the float 950.0 has four).
+        raw = json.loads(text, parse_float=Decimal)
         if not isinstance(raw, dict) or not isinstance(raw.get("resourceType"), str):
             raise ValueError(f"FHIRPath JSON input is not a resource: {source}")
         model_type = get_fhir_type(raw["resourceType"], release)
-        model = model_type.model_validate(raw)
+        model = model_type.model_validate_json(text)
     elif source.suffix.lower() == ".xml":
         root = ET.fromstring(text)
         model_type = get_fhir_type(_local_name(root), release)
         model = model_type.model_validate_xml(text)
-        raw = model.model_dump(mode="json", by_alias=True, exclude_none=True)
+        # `model_dump(mode="json")` returns decimals as floats, which drops their
+        # precision; the JSON text keeps it.
+        raw = json.loads(
+            model.model_dump_json(by_alias=True, exclude_none=True),
+            parse_float=Decimal,
+        )
         if not isinstance(raw, dict):
             raise TypeError(f"FHIR model did not serialize to an object: {source}")
     else:
