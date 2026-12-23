@@ -590,7 +590,8 @@ class Literal(FHIRPathNode):
         elif isinstance(_value, Long):
             return f"{_value}L"
         elif isinstance(_value, str):
-            return f"'{_value}'"
+            escaped = _value.replace("\\", "\\\\").replace("'", "\\'")
+            return f"'{escaped}'"
         elif isinstance(_value, (datetime.date, datetime.datetime, datetime.time)):
             return f"@{_value}"
         else:

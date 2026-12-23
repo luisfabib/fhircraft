@@ -81,6 +81,35 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         if self.lexer.string_value is not None:
             raise FHIRPathLexingError("Unexpected EOF in string literal or identifier")
 
+    #: The single-character escapes of FHIRPath strings (`ESC` in the grammar).
+    _STRING_ESCAPES = {
+        "'": "'",
+        '"': '"',
+        "`": "`",
+        "\\": "\\",
+        "/": "/",
+        "f": "\f",
+        "n": "\n",
+        "r": "\r",
+        "t": "\t",
+    }
+
+    def _decode_string_escapes(self, value):
+        """Decode the escapes of a string literal's content (`\\'`, `\\n`, `\\u002a`, ...).
+
+        Other backslash sequences are not FHIRPath escapes and are kept as written,
+        so that regular expressions such as `'\\d+'` keep their meaning.
+        """
+        return re.sub(
+            r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)",
+            lambda match: (
+                json.loads(f'"{match.group()}"')
+                if match.group().startswith(r"\u")
+                else self._STRING_ESCAPES.get(match.group()[1], match.group())
+            ),
+            value,
+        )
+
     def _decode_identifier_unicode(self, value):
         return re.sub(
             r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)",
@@ -297,7 +326,8 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # literals are surrounded by single-quotes and may use \-escapes to escape quotes
         # and represent Unicode characters
         r"\'((?:[^\'\\]|\\.)*)\'"
-        t.value = t.value.strip("'")
+        # Drop only the delimiting quotes: an escaped quote may end the content
+        t.value = self._decode_string_escapes(t.value[1:-1])
         return t
 
     def t_IDENTIFIER(self, t):

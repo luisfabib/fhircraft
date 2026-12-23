@@ -55,6 +55,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed nested complex values and primitive extensions being dumped in Python mode during `model_dump(mode="json")` and `model_dump_json()`, which left non-JSON values to Pydantic's fallback serialization
 * Fixed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` returning `None` for FHIR primitive models
 * Fixed FHIRPath `div`, `mod` and math functions (`round()`, `abs()`, ...) on FHIR decimal values mixed with Python floats, and their results not being FHIRPath Decimals
+* Fixed FHIRPath string literals keeping their escapes (`'1 \'wk\''` was `1 \'wk\`), which also left literal backslashes in the regular expressions of FHIR invariants (`'[^\\s\\.]'`). Backslash sequences that are not FHIRPath escapes (`'\d'`) are kept
 
 ## v0.10.0 - 2026-11-28
 
