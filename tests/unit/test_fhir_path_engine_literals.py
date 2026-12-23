@@ -114,17 +114,26 @@ def test_fhirpath_non_string_literal_has_no_length(literal):
 
 
 @pytest.mark.parametrize(
-    "literal",
+    "literal, expected",
     [
-        Quantity(1, "m"),
-        Date("@2024-01-01"),
-        Time("@T12:15"),
-        DateTime("@2024-01-01T12:15"),
+        (Quantity(1, "m"), "1 'm'"),
+        (Quantity(PythonDecimal("4.50"), "days"), "4.50 days"),
+        (Quantity(2, ""), "2 '1'"),
+        (Date("@2024"), "2024"),
+        (Date("@2024-01-01"), "2024-01-01"),
+        (Time("@T12"), "12"),
+        (Time("@T12:15"), "12:15"),
+        (Time("@T12:15:30.5"), "12:15:30.5"),
+        (DateTime("@2024-01"), "2024-01"),
+        (DateTime("@2024-01-01T12:15"), "2024-01-01T12:15"),
+        (DateTime("@2024-01-01T12:15:00.000Z"), "2024-01-01T12:15:00.000Z"),
+        (DateTime("@2024-01-01T12:15:00-03:30"), "2024-01-01T12:15:00-03:30"),
+        (DateTime(value_datetime=datetime(2024, 1, 1, 12, 15, 1, 250000)), "2024-01-01T12:15:01.250"),
+        (Decimal("0.00000001"), "0.00000001"),
     ],
 )
-@pytest.mark.xfail(strict=True, reason="Structured literal string conversion recurses")
-def test_fhirpath_structured_literal_string_conversion(literal):
-    assert isinstance(str(literal), str)
+def test_fhirpath_structured_literal_string_conversion(literal, expected):
+    assert str(literal) == expected
 
 
 @pytest.mark.parametrize(

@@ -143,6 +143,13 @@ class Cast(MappingTransform):
     type_specifier: str | None
     type_conversion_function: Type[fp.FHIRPathNode] | None
 
+    @staticmethod
+    def _fhir_value(value: Any) -> Any:
+        """A FHIRPath value as a FHIR element accepts it: dates and times as their strings."""
+        if isinstance(value, (fp.Date, fp.DateTime, fp.Time)):
+            return str(value)
+        return value
+
     def __init__(
         self,
         parameters: Sequence[
@@ -176,8 +183,10 @@ class Cast(MappingTransform):
         source_fhirpath = scope.resolve_fhirpath(self.source)
         # Explicit casting
         if self.type_conversion_function:
-            return source_fhirpath._invoke(self.type_conversion_function()).single(
-                scope.get_instances()
+            return self._fhir_value(
+                source_fhirpath._invoke(self.type_conversion_function()).single(
+                    scope.get_instances()
+                )
             )
         else:
             is_decimal = source_fhirpath._invoke(
@@ -191,8 +200,8 @@ class Cast(MappingTransform):
                     scope.get_instances()
                 )
             elif is_date:
-                return source_fhirpath._invoke(fp.ToDate()).single(
-                    scope.get_instances()
+                return self._fhir_value(
+                    source_fhirpath._invoke(fp.ToDate()).single(scope.get_instances())
                 )
             else:
                 raise NotImplementedError(
