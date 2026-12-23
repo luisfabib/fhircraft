@@ -548,6 +548,25 @@ def test_parser__string_representation_of_temporal_and_quantity_literals(
     assert parser.parse(printed) == parser.parse(expression)
 
 
+@pytest.mark.parametrize(
+    "expression, function",
+    (
+        ("toLong()", "ToLong"),
+        ("convertsToLong()", "ConvertsToLong"),
+        ("toQuantity('m')", "ToQuantity"),
+        ("convertsToQuantity('m')", "ConvertsToQuantity"),
+        ("toDate('dd-MM-yyyy')", "ToDate"),
+        ("convertsToDate('dd-MM-yyyy')", "ConvertsToDate"),
+        ("toDateTime('yyyy')", "ToDateTime"),
+        ("convertsToDateTime('yyyy')", "ConvertsToDateTime"),
+    ),
+)
+def test_parser__conversion_functions_keep_their_arguments(parser, expression, function):
+    parsed = parser.parse(expression)
+    assert type(parsed).__name__ == function
+    assert str(parsed) == expression
+
+
 parser_error_cases = (
     ("*"),
     ("baz,bizzle"),

@@ -20,6 +20,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 * Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
 * Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
+* Added the FHIRPath `toLong()` and `convertsToLong()` functions
+* Added the optional `format` argument of the FHIRPath `toDate()`, `convertsToDate()`, `toDateTime()` and `convertsToDateTime()` functions, a template of date/time format codes (`'dd-MM-yyyy'`, `'MMM d, yyyy h:mm a'`, ...) for String inputs
 * Added FHIRPath string representations to the `Date`, `DateTime`, `Time` and `Quantity` literals (`str(Date("@2020-01"))` is `2020-01`), and `CALENDAR_DURATIONS` and `format_decimal()` to `fhircraft.fhir.path.engine.literals`
 
 ### Changed
@@ -36,6 +38,10 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed `model_validate_json()` to read JSON numbers with a fraction or exponent as `decimal.Decimal`, and `model_dump_json()` to write decimals as JSON numbers with their precision (`1.50`, not `1.5` or `"1.50"`). `model_dump(mode="json")` returns decimals as an `int` (when written without fraction or exponent) or the nearest `float`
 * Changed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` to return a `decimal.Decimal`
 * Changed the mapper `qty` transform to build quantity values as `decimal.Decimal`
+* Changed the FHIRPath conversion functions to follow the [Conversion](https://build.fhir.org/ig/HL7/FHIRPath/en/#conversion) section strictly. `toDate()`, `toDateTime()` and `toTime()` return `Date`, `DateTime` and `Time` values instead of strings, accept only strings in the specified formats in full (`'2014-02-01T10:00'.toDate()` and `'2014'.toTime()` are empty), and `toDate()` keeps the precision of a DateTime. `toInteger()`, `toLong()`, `toDecimal()` and `toString()` return typed FHIRPath values, `toInteger()` is empty outside the 32-bit range
+* Changed FHIRPath `toQuantity()` and `convertsToQuantity()` to read strings as `<number> '<UCUM unit>'` or `<number> <calendar duration>` (`'12.5 mg'` no longer converts), to give quantities without a unit the UCUM default unit `'1'`, and to convert FHIR Quantities only when they have a UCUM or calendar-units code
+* Changed FHIRPath `iif()` to evaluate its criterion as a singleton, so a single non-Boolean item is true (`iif(1, 'a', 'b')` is `'a'`), and to raise for a criterion with several items
+* Changed the mapper `cast` transform to return dates and times as their FHIR strings
 
 ### Removed
 
@@ -56,6 +62,10 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed nested complex values and primitive extensions being dumped in Python mode during `model_dump(mode="json")` and `model_dump_json()`, which left non-JSON values to Pydantic's fallback serialization
 * Fixed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` returning `None` for FHIR primitive models
 * Fixed FHIRPath `div`, `mod` and math functions (`round()`, `abs()`, ...) on FHIR decimal values mixed with Python floats, and their results not being FHIRPath Decimals
+* Fixed FHIRPath `toString()` returning empty for Date, DateTime and Time values, `inf` for decimals beyond the Decimal range, and quantities without the quotes of UCUM units (`1 'wk'`). Decimals keep their precision (`1.0`) and large exponents (`1E+999999999 'kg'`)
+* Fixed FHIRPath `toBoolean()` and `toInteger()` on Booleans and Integers giving Python booleans (`true.toInteger() = 1` was false), and `convertsToBoolean()` being true for integers other than 0 and 1
+* Fixed the unit argument of FHIRPath `toQuantity()` and `convertsToQuantity()` being ignored by the parser. Incommensurable units now give an empty result, and calendar durations convert with FHIRPath's factors (`182.5 days.toQuantity('a')` is `0.5 'a'`)
+* Fixed FHIRPath `iif()` hiding the `$index` of the enclosing function from its arguments
 * Fixed FHIRPath string literals keeping their escapes (`'1 \'wk\''` was `1 \'wk\`), which also left literal backslashes in the regular expressions of FHIR invariants (`'[^\\s\\.]'`). Backslash sequences that are not FHIRPath escapes (`'\d'`) are kept
 * Fixed `str()` on FHIRPath `Date`, `DateTime`, `Time` and `Quantity` literals, and on expressions containing them, recursing infinitely, and string literals with quotes or backslashes printing as invalid expressions
 

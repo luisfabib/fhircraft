@@ -168,8 +168,8 @@ def test_truncate_transform_too_many_parameters():
         ("2014", "DateTime", "2014"),
         ("2014-02", "DateTime", "2014-02"),
         ("2014-02-01", "DateTime", "2014-02-01"),
-        ("12.5 mm[Hg]", "Quantity", fp.Quantity(value=12.5, unit="mm[Hg]")),
-        ("12.5 mg", "Quantity", fp.Quantity(value=12.5, unit="mg")),
+        ("12.5 'mm[Hg]'", "Quantity", fp.Quantity(value=12.5, unit="mm[Hg]")),
+        ("12.5 'mg'", "Quantity", fp.Quantity(value=12.5, unit="mg")),
     ],
 )
 def test_cast_transform_explicit(scope, value, type_specifier, expected):
