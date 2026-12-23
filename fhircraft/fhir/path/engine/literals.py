@@ -28,7 +28,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import ClassVar, Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
-from pint.errors import UndefinedUnitError
+from pint.errors import PintError, UndefinedUnitError
 from fhircraft.exceptions import (
     FHIRPathIncompatibleUnitsError,
     FHIRPathRuntimeError,
@@ -513,7 +513,11 @@ class Quantity(FHIRPathLiteral):
             return True
         if not (self.coded and unit.coded):
             return False
-        return self.registry_unit.is_compatible_with(unit.registry_unit)
+        try:
+            return self.registry_unit.is_compatible_with(unit.registry_unit)
+        except PintError:
+            # A unit outside the registry is comparable with no other unit.
+            return False
 
     def __comparison__(self, other, op) -> bool:
         if isinstance(other, PythonDecimal):

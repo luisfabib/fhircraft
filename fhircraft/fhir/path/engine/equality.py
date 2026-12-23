@@ -143,7 +143,6 @@ class Equivalent(FHIRPathOperator):
             equivalent = False
         else:
             matches: list[list[int]] = [[] for _ in left_collection]
-            indeterminate: list[list[int]] = [[] for _ in left_collection]
             failed: list[list[int]] = [[] for _ in left_collection]
             conversion_error: FHIRPathTypeError | None = None
             for left_index, left in enumerate(left_collection):
@@ -152,7 +151,8 @@ class Equivalent(FHIRPathOperator):
                         if self._is_equivalent(left, right):
                             matches[left_index].append(right_index)
                     except FHIRPathIncompatibleUnitsError:
-                        indeterminate[left_index].append(right_index)
+                        # Quantities with incomparable units are not equivalent.
+                        pass
                     except FHIRPathTypeError as exc:
                         failed[left_index].append(right_index)
                         conversion_error = exc
@@ -174,10 +174,8 @@ class Equivalent(FHIRPathOperator):
                 return all(assign(index, set()) for index in range(len(left_collection)))
 
             equivalent = can_match(matches)
-            if not equivalent and can_match(matches, indeterminate):
-                return FHIRPathCollection()
             if not equivalent and conversion_error is not None and can_match(
-                matches, indeterminate, failed
+                matches, failed
             ):
                 raise conversion_error
 
