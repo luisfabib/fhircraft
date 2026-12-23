@@ -69,6 +69,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed FHIRPath `iif()` hiding the `$index` of the enclosing function from its arguments
 * Fixed FHIRPath string literals keeping their escapes (`'1 \'wk\''` was `1 \'wk\`), which also left literal backslashes in the regular expressions of FHIR invariants (`'[^\\s\\.]'`). Backslash sequences that are not FHIRPath escapes (`'\d'`) are kept
 * Fixed `str()` on FHIRPath `Date`, `DateTime`, `Time` and `Quantity` literals, and on expressions containing them, recursing infinitely, and string literals with quotes or backslashes printing as invalid expressions
+* Fixed FHIRPath comparisons of Date, DateTime and Time values with different precisions always being empty. They are now compared precision by precision and are empty only when the result depends on a component one value lacks (`@2012 < @2013-01` is true, `now() > Patient.birthDate` works). DateTime and Time values with timezones are compared in UTC
+* Fixed FHIRPath comparison and equality operators raising an error for FHIR Quantities without a UCUM code. Such quantities compare by their unit text, which matches the same unit text or UCUM unit, and quantities without a unit compare with each other
 
 ## v0.10.0 - 2026-11-28
 

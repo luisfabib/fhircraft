@@ -46,7 +46,7 @@ class ComparisonOperator(FHIRPathOperator, ABC):
     def _ordering_operands(
         left: Any, right: Any
     ) -> tuple[OrderingLiteral, OrderingLiteral]:
-        left, right = to_common_fhirpath_type(left, right)
+        left, right = to_common_fhirpath_type(left, right, allow_unit_text=True)
         if not isinstance(left, ORDERING_TYPES) or not isinstance(right, ORDERING_TYPES):
             raise FHIRPathTypeError(
                 f"FHIRPath {type(left).__name__} values do not support ordering."

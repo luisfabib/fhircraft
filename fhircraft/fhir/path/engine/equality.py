@@ -46,8 +46,8 @@ def _prepare_values(left: Any, right: Any) -> tuple[Any, Any] | None:
     left_is_literal = _is_literal_value(left)
     right_is_literal = _is_literal_value(right)
     if left_is_literal and right_is_literal:
-        left_literal = to_fhirpath_literal(left)
-        right_literal = to_fhirpath_literal(right)
+        left_literal = to_fhirpath_literal(left, allow_unit_text=True)
+        right_literal = to_fhirpath_literal(right, allow_unit_text=True)
         if common_fhirpath_literal_type(type(left_literal), type(right_literal)) is None:
             return None
         return to_common_fhirpath_type(left_literal, right_literal)

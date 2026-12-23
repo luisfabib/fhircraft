@@ -104,6 +104,43 @@ def test_to_fhirpath_literal_rejects_unsupported_values(value):
         to_fhirpath_literal(value)
 
 
+@pytest.mark.parametrize(
+    "value, unit",
+    [
+        (FHIRQuantity(value=1, unit="m"), "m"),
+        ({"value": 1, "unit": "m"}, "m"),
+        (FHIRQuantity(value=1), None),
+        ({"value": 1}, None),
+        ({"value": 1, "unit": "m", "code": "m", "system": "http://snomed.info/sct"}, "m"),
+    ],
+)
+def test_to_fhirpath_literal__allow_unit_text_converts_quantity_without_ucum_code(
+    value, unit
+):
+    literal = to_fhirpath_literal(value, allow_unit_text=True)
+    assert isinstance(literal, Quantity)
+    assert (literal.value, literal.unit, literal.coded) == (1, unit, False)
+
+
+def test_to_fhirpath_literal__allow_unit_text_keeps_ucum_code_as_unit():
+    raw = {"value": 1, "unit": "milligram", "system": "http://unitsofmeasure.org", "code": "mg"}
+    literal = to_fhirpath_literal(raw, allow_unit_text=True)
+    assert (literal.unit, literal.coded) == ("mg", True)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"value": None, "unit": "m"},
+        {"value": True, "unit": "m"},
+        {"value": 1, "unit": "m", "currency": "EUR"},
+    ],
+)
+def test_to_fhirpath_literal__allow_unit_text_rejects_non_quantities(value):
+    with pytest.raises(FHIRPathTypeError):
+        to_fhirpath_literal(value, allow_unit_text=True)
+
+
 def test_to_fhirpath_literal__converts_raw_fhir_quantity():
     raw = {"value": 2.5, "unit": "mg", "system": "http://unitsofmeasure.org", "code": "mg"}
     assert to_fhirpath_literal(raw) == Quantity(2.5, "mg")
