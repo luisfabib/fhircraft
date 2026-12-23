@@ -62,6 +62,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed nested complex values and primitive extensions being dumped in Python mode during `model_dump(mode="json")` and `model_dump_json()`, which left non-JSON values to Pydantic's fallback serialization
 * Fixed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` returning `None` for FHIR primitive models
 * Fixed FHIRPath `div`, `mod` and math functions (`round()`, `abs()`, ...) on FHIR decimal values mixed with Python floats, and their results not being FHIRPath Decimals
+* Fixed FHIRPath `replace()` and `replaceMatches()` raising an error instead of returning an empty collection when the pattern or substitution is empty
 * Fixed FHIRPath `toString()` returning empty for Date, DateTime and Time values, `inf` for decimals beyond the Decimal range, and quantities without the quotes of UCUM units (`1 'wk'`). Decimals keep their precision (`1.0`) and large exponents (`1E+999999999 'kg'`)
 * Fixed FHIRPath `toBoolean()` and `toInteger()` on Booleans and Integers giving Python booleans (`true.toInteger() = 1` was false), and `convertsToBoolean()` being true for integers other than 0 and 1
 * Fixed the unit argument of FHIRPath `toQuantity()` and `convertsToQuantity()` being ignored by the parser. Incommensurable units now give an empty result, and calendar durations convert with FHIRPath's factors (`182.5 days.toQuantity('a')` is `0.5 'a'`)

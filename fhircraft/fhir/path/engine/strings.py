@@ -537,7 +537,7 @@ class Replace(StringManipulationFunction):
             self.pattern, collection, environment
         ).single()
         # If either the substitution or pattern is empty, return an empty collection
-        if len(substitution) is None or len(pattern) is None:
+        if substitution is None or pattern is None:
             return FHIRPathCollection()
         # Validate parameters
         substitution = self.validate_parameter(
@@ -749,17 +749,17 @@ class ReplaceMatches(StringManipulationFunction):
         string = self.validate_parameter(string, (System.String,)).to_python()
         # Evaluate regex pattern
         regex = self._evaluate_argument(self.regex, collection, environment).single()
-        regex = self.validate_parameter(regex, (System.String,)).to_python()
         # Evaluate substitution parameters
         substitution = self._evaluate_argument(
             self.substitution, collection, environment
         ).single()
+        # If either the substitution or pattern is empty, return an empty collection
+        if substitution is None or regex is None:
+            return FHIRPathCollection()
+        regex = self.validate_parameter(regex, (System.String,)).to_python()
         substitution = self.validate_parameter(
             substitution, (System.String,)
         ).to_python()
-        # If either the substitution or pattern is empty, return an empty collection
-        if len(substitution) is None or len(regex) is None:
-            return FHIRPathCollection()
         # Evaluate regex flags
         flags = self._process_regex_flags(self.flag, collection, environment)
         # If the regex pattern is empty, return the original string as a collection
