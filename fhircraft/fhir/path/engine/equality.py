@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathTypeError
 from fhircraft.fhir.path.conversion import (
     common_fhirpath_literal_type,
+    has_temporal_format,
     to_common_fhirpath_type,
     to_fhirpath_literal,
 )
@@ -48,7 +49,15 @@ def _prepare_values(left: Any, right: Any) -> tuple[Any, Any] | None:
     if left_is_literal and right_is_literal:
         left_literal = to_fhirpath_literal(left, allow_unit_text=True)
         right_literal = to_fhirpath_literal(right, allow_unit_text=True)
-        if common_fhirpath_literal_type(type(left_literal), type(right_literal)) is None:
+        common_type = common_fhirpath_literal_type(type(left_literal), type(right_literal))
+        if common_type is None:
+            return None
+        # A String without the format of the temporal type it is compared with is a
+        # value of another type (e.g. a raw FHIR date compared with a Time): unequal.
+        if not (
+            has_temporal_format(left_literal, common_type)
+            and has_temporal_format(right_literal, common_type)
+        ):
             return None
         return to_common_fhirpath_type(left_literal, right_literal)
     if left_is_literal != right_is_literal or type(left) is not type(right):

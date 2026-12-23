@@ -167,7 +167,6 @@ def test_comparison__different_temporal_precision_decided_by_a_shared_component(
         ("@1974-12-25T14:35:45-05:00 < @1975-01-01T00:00:00Z", True),
         ("@2012-12-31T23:30-02:00 > @2013-01-01T01:00Z", True),
         ("@2012-12-31T23:30-02:00 < @2013 ", True),
-        ("@T23:30-02:00 < @T01:00Z", False),
     ],
 )
 def test_comparison__datetimes_with_timezones_compared_in_utc(expression, expected):
@@ -178,17 +177,26 @@ def test_comparison__datetimes_with_timezones_compared_in_utc(expression, expect
     ]
 
 
-@pytest.mark.parametrize(
-    "expression",
-    [
-        "@2012-01-01T10:30 < @2012-01-01T11:30Z",
-        "@T10:30 < @T11:30Z",
-    ],
-)
-def test_comparison__timezone_on_one_side_only_returns_empty_collection(expression):
+def test_comparison__times_with_timezones_compared_in_utc():
+    # Time literals cannot have a timezone offset, but Time values (e.g. from toTime()) can
+    left, right = FHIRPathTime("@T23:30-02:00"), FHIRPathTime("@T01:00Z")
+    assert LessThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    ) == [False]
+
+
+def test_comparison__timezone_on_one_side_only_returns_empty_collection():
     from fhircraft.fhir.path.parser import FHIRPathParser
 
+    expression = "@2012-01-01T10:30 < @2012-01-01T11:30Z"
     assert FHIRPathParser().parse(expression).evaluate(FHIRPathCollection(), env) == []
+
+
+def test_comparison__time_timezone_on_one_side_only_returns_empty_collection():
+    left, right = FHIRPathTime("@T10:30"), FHIRPathTime("@T11:30Z")
+    assert LessThan(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    ) == []
 
 
 def test_comparison__date_and_datetime_compared_by_shared_components():

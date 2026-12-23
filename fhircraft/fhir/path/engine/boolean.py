@@ -242,8 +242,10 @@ class Not(FHIRPathFunction):
         environment: FHIRPathEnvironment,
     ) -> FHIRPathCollection:
         """
-        Returns `True` if the input collection evaluates to `False`, and `False` if it evaluates to `True`. Otherwise, the result is empty (`[]`):
+        Returns `True` if the input collection evaluates to `False`, and `False` if it evaluates to `True`. Otherwise, the result is empty (`[]`).
 
+        The input is evaluated as a Boolean by [singleton evaluation](https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections):
+        a single item that is not a Boolean evaluates to `True`, whatever its value (so `(0).not()` is `False`).
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -264,5 +266,5 @@ class Not(FHIRPathFunction):
             value = collection[0]
             if isinstance(value, FHIRPrimitiveModel):
                 value = value.value
-            boolean = bool(value)
+            boolean = value if isinstance(value, bool) else True
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(not boolean)])

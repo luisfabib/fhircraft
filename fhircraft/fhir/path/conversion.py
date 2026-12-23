@@ -62,9 +62,12 @@ _TIME_PATTERN = (
 )
 
 
-def _string_to_temporal(
+_TEMPORAL_TYPES = (Date, DateTime, Time)
+
+
+def _temporal_text_match(
     value: String, target: type[Date] | type[DateTime] | type[Time]
-) -> FHIRPathLiteral:
+) -> tuple[str, re.Match[str] | None]:
     text = str(value).removeprefix("@")
     if target is Date:
         pattern = _DATE_PATTERN
@@ -73,8 +76,25 @@ def _string_to_temporal(
     else:
         text = text.removeprefix("T")
         pattern = _TIME_PATTERN
+    return text, re.fullmatch(pattern, text)
 
-    match = re.fullmatch(pattern, text)
+
+def has_temporal_format(value: FHIRPathLiteral, target: type[FHIRPathLiteral]) -> bool:
+    """Whether *value* can be converted to the temporal *target* type by its format alone.
+
+    Non-String values and non-temporal targets are always reported as convertible.
+    A String with the format of *target* may still fail to convert when its
+    components are out of range (e.g. `'2024-02-30'` to Date).
+    """
+    if not isinstance(value, String) or target not in _TEMPORAL_TYPES:
+        return True
+    return _temporal_text_match(value, target)[1] is not None  # type: ignore[arg-type]
+
+
+def _string_to_temporal(
+    value: String, target: type[Date] | type[DateTime] | type[Time]
+) -> FHIRPathLiteral:
+    text, match = _temporal_text_match(value, target)
     if match is None:
         raise FHIRPathTypeError(
             f"Cannot convert String {value!r} to {target.__name__}."

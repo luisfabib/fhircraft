@@ -42,6 +42,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed FHIRPath `toQuantity()` and `convertsToQuantity()` to read strings as `<number> '<UCUM unit>'` or `<number> <calendar duration>` (`'12.5 mg'` no longer converts), to give quantities without a unit the UCUM default unit `'1'`, and to convert FHIR Quantities only when they have a UCUM or calendar-units code
 * Changed FHIRPath `iif()` to evaluate its criterion as a singleton, so a single non-Boolean item is true (`iif(1, 'a', 'b')` is `'a'`), and to raise for a criterion with several items
 * Changed the mapper `cast` transform to return dates and times as their FHIR strings
+* Changed FHIRPath time literals with a timezone offset (`@T14:34:28Z`, `@T14:34:28+10:00`) to raise a `FHIRPathLexingError`, as time-of-day literals cannot have one. Time values from data or `toTime()` can still have a timezone
 
 ### Removed
 
@@ -49,6 +50,9 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `not()` function treating a single non-Boolean item by its Python truthiness (`(0).not()` was `true`). By singleton evaluation, such an item is `true`, so `not()` returns `false`
+* Fixed FHIRPath equality between a String and a Date, DateTime or Time raising an error when the String does not have the format of that type (a raw `birthDate` of `'1974-12-25'` compared with `@T12:14`). The values are now unequal; Strings with the format but invalid components (`'2024-02-30'`) still raise
+* Fixed FHIRPath string literals and delimited identifiers with an incomplete Unicode escape (`'\u+041'`) raising a `JSONDecodeError` instead of a `FHIRPathLexingError`
 * Fixed ordinary fields that share a type-choice element's prefix (e.g. `SubstanceAmount.amountText` for `amount[x]`) being treated as part of the choice, which raised validation errors and leaked into the base-name property and FHIRPath `amount[x]`
 * Fixed `valueId` never being checked by the R5 `ElementDefinition` type-choice validators, which listed the type as `id_`
 * Fixed several values being settable at once by assigning different typed names after construction

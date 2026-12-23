@@ -29,6 +29,7 @@ def test_boolean_literal_evaluates_to_native_boolean(value):
         ("false implies {}", [True]),
         ("true ~ true", [True]),
         ("false.not()", [True]),
+        ("(0).not() = false", [True]),
     ],
 )
 def test_parsed_boolean_expressions(expression, expected):
@@ -197,6 +198,12 @@ def test_not__returns_correct_logic_boolean(value, expected):
     )
     result = result[0] if len(result) == 1 else result
     assert result == expected
+
+
+@pytest.mark.parametrize("value", [0, 1, "", "a", 0.0])
+def test_not__single_non_boolean_item_evaluates_as_true(value):
+    result = Not().evaluate(FHIRPathCollection([value]), env)
+    assert result == [False]
 
 
 def test_not__empty_returns_empty_collection():
