@@ -28,7 +28,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import ClassVar, Optional, Union, Any, TYPE_CHECKING
 from pint import UnitRegistry, Quantity as PintQuantity
-from pint.errors import UndefinedUnitError
+from pint.errors import PintError, UndefinedUnitError
 from fhircraft.exceptions import (
     FHIRPathIncompatibleUnitsError,
     FHIRPathRuntimeError,
@@ -61,6 +61,59 @@ def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[
     hours, minutes = (int(part) for part in offset[1:].split(":"))
     total_minutes = sign * (hours * 60 + minutes)
     return total_minutes // 60, total_minutes % 60
+
+
+def _compare_precisions(
+    left: tuple[Any, ...], right: tuple[Any, ...], type_name: str
+) -> int:
+    """Compare temporal components precision by precision, from the coarsest.
+
+    Follows the FHIRPath rules for date/time comparison: the first component
+    that differs decides the result; when both values stop at the same
+    precision they are equal; when only one value has a component, the result
+    is unknown and `TypePrecisionError` is raised.
+
+    Returns:
+        -1, 0 or 1 when the left value is less than, equal to or greater than
+        the right one.
+    """
+    for left_part, right_part in zip(left, right):
+        if left_part is None and right_part is None:
+            return 0
+        if left_part is None or right_part is None:
+            raise TypePrecisionError(
+                f"Comparison cannot be performed between {type_name} values "
+                "with different levels of precision"
+            )
+        if left_part != right_part:
+            return -1 if left_part < right_part else 1
+    return 0
+
+
+def _utc_clock_parts(
+    year: int,
+    month: int,
+    day: int,
+    hour: int,
+    minute: Optional[int],
+    second: Optional[float],
+    hour_shift: int,
+    minute_shift: int,
+) -> tuple[int, int, int, int, Optional[int], Optional[float]]:
+    """Shift date and clock components to UTC, keeping their precision."""
+    whole_second = int(second) if second is not None else 0
+    shifted = datetime(
+        year, month, day, hour, minute or 0, whole_second
+    ) - timedelta(hours=hour_shift, minutes=minute_shift)
+    return (
+        shifted.year,
+        shifted.month,
+        shifted.day,
+        shifted.hour,
+        shifted.minute if minute is not None else None,
+        # Offsets are whole minutes, so the seconds (and fraction) are unchanged.
+        second,
+    )
 
 
 def _fraction_digits(fractional_second: str | None) -> int:
@@ -314,8 +367,20 @@ del _name
 
 @dataclass
 class Quantity(FHIRPathLiteral):
+    """A FHIRPath quantity.
+
+    Attributes:
+        value: The amount.
+        unit: The UCUM unit or calendar duration keyword, or, when `coded` is
+            false, the free unit text of a FHIR Quantity without a UCUM code
+            (`None` for a FHIR Quantity without any unit).
+        coded: Whether `unit` is a UCUM unit or calendar duration keyword. A
+            unit text is only compatible with the identically spelled unit.
+    """
+
     value: Union[int, float]
     unit: Optional[str]
+    coded: bool = True
 
     @staticmethod
     def _ucum_unit_power(unit_str: str) -> tuple[str, int]:
@@ -433,8 +498,26 @@ class Quantity(FHIRPathLiteral):
                 f"Cannot convert from {self.unit} to {target_unit}: {str(e)}"
             ) from e
 
+    def _has_same_unit(self, other: "Quantity") -> bool:
+        """Whether both units are spelled the same.
+
+        A unit text matches a UCUM unit with the same spelling, but a quantity
+        without any unit text only matches another one without a unit.
+        """
+        if self.unit:
+            return self.unit == other.unit
+        return not other.unit and self.coded == other.coded
+
     def is_compatible_with(self, unit: "Quantity") -> bool:
-        return self.registry_unit.is_compatible_with(unit.registry_unit)
+        if self._has_same_unit(unit):
+            return True
+        if not (self.coded and unit.coded):
+            return False
+        try:
+            return self.registry_unit.is_compatible_with(unit.registry_unit)
+        except PintError:
+            # A unit outside the registry is comparable with no other unit.
+            return False
 
     def __comparison__(self, other, op) -> bool:
         if isinstance(other, PythonDecimal):
@@ -444,6 +527,8 @@ class Quantity(FHIRPathLiteral):
                 raise FHIRPathIncompatibleUnitsError(
                     f"Cannot perform logical comparisons between incompatible units: {self.unit} and {other.unit}"
                 )
+            if self._has_same_unit(other):
+                return op(self.value, other.value)
             return op(
                 self.value * self.registry_unit, other.value * other.registry_unit
             )
@@ -831,24 +916,25 @@ class Date(FHIRPathLiteral):
         """`yyyy-MM-dd`, to the precision of the value."""
         return _format_date(self.year, self.month, self.day)
 
+    def _precision_parts(self) -> tuple[Optional[int], ...]:
+        return (self.year, self.month, self.day)
+
     def __comparison__(self, other, op) -> bool:
-        if isinstance(other, Date):
-            if all(
-                [
-                    (getattr(self, part) is not None)
-                    == (getattr(other, part) is not None)
-                    for part in ["day", "month", "year"]
-                ]
-            ):
-                return op(self.to_date(), other.to_date())
-            else:
-                raise TypePrecisionError(
-                    "Comparison cannot be performed between Date values with different levels of precision"
-                )
-        elif isinstance(other, date):
+        """Apply `op` to the precision-wise comparison of two dates.
+
+        Raises:
+            TypePrecisionError: If the result depends on a component that only
+                one of the dates has.
+        """
+        if isinstance(other, date) and not isinstance(other, datetime):
+            # A native date is compared with this one's missing components padded.
             return op(self.to_date(), other)
-        else:
+        if not isinstance(other, Date):
             raise TypeError("Comparisons only supported between Date or date objects")
+        order = _compare_precisions(
+            self._precision_parts(), other._precision_parts(), "Date"
+        )
+        return op(order, 0)
 
     def __lt__(self, other):
         return self.__comparison__(other, operator.lt)
@@ -972,32 +1058,46 @@ class Time(FHIRPathLiteral):
             ),
         )
 
+    def _precision_parts(
+        self, in_utc: bool = False
+    ) -> tuple[Optional[int | float], ...]:
+        if in_utc and self.hour_shift is not None and self.minute_shift is not None:
+            # A fixed reference date absorbs a shift across midnight.
+            _, _, _, hour, minute, second = _utc_clock_parts(
+                2000, 1, 2, self.hour, self.minute, self.second,
+                self.hour_shift, self.minute_shift,
+            )
+            return (hour, minute, second)
+        return (self.hour, self.minute, self.second)
+
     def __comparison__(self, other, op) -> bool:
-        if isinstance(other, Time):
-            if all(
-                [
-                    (getattr(self, part) is not None)
-                    == (getattr(other, part) is not None)
-                    for part in [
-                        "hour",
-                        "minute",
-                        "second",
-                        "hour_shift",
-                        "minute_shift",
-                    ]
-                ]
-            ):
-                return op(self.to_time(), other.to_time())
-            else:
-                raise TypePrecisionError(
-                    "Comparison cannot be performed between Time values with different levels of precision"
-                )
-        elif isinstance(other, time):
+        """Apply `op` to the precision-wise comparison of two times.
+
+        Times with a timezone are compared in UTC.
+
+        Raises:
+            TypePrecisionError: If the result depends on a component that only
+                one of the times has, or only one of them has a timezone.
+        """
+        if isinstance(other, time):
+            # A native time is compared with this one's missing components padded.
             return op(self.to_time(), other)
-        else:
+        if not isinstance(other, Time):
             raise TypeError(
                 "Comparison can only be performed between Time objects or time instances"
             )
+        self_zoned = self.hour_shift is not None
+        other_zoned = other.hour_shift is not None
+        if self_zoned != other_zoned:
+            raise TypePrecisionError(
+                "Comparison cannot be performed between Time values with different levels of precision (only one has a timezone)"
+            )
+        order = _compare_precisions(
+            self._precision_parts(in_utc=self_zoned),
+            other._precision_parts(in_utc=other_zoned),
+            "Time",
+        )
+        return op(order, 0)
 
     def __lt__(self, other):
         return self.__comparison__(other, operator.lt)
@@ -1141,35 +1241,52 @@ class DateTime(FHIRPathLiteral):
             ),
         )
 
+    def _has_timezone(self) -> bool:
+        return self.hour is not None and self.hour_shift is not None
+
+    def _precision_parts(
+        self, in_utc: bool = False
+    ) -> tuple[Optional[int | float], ...]:
+        if in_utc and self._has_timezone():
+            return _utc_clock_parts(
+                self.year, self.month or 1, self.day or 1, self.hour,  # type: ignore[arg-type]
+                self.minute, self.second,
+                self.hour_shift, self.minute_shift or 0,  # type: ignore[arg-type]
+            )
+        return (self.year, self.month, self.day, self.hour, self.minute, self.second)
+
     def __comparison__(self, other, op) -> bool:
-        if isinstance(other, DateTime):
-            if all(
-                [
-                    (getattr(self, part) is not None)
-                    == (getattr(other, part) is not None)
-                    for part in [
-                        "year",
-                        "month",
-                        "day",
-                        "hour",
-                        "minute",
-                        "second",
-                        "hour_shift",
-                        "minute_shift",
-                    ]
-                ]
-            ):
-                return op(self.to_datetime(), other.to_datetime())
-            else:
-                raise TypePrecisionError(
-                    "Comparison cannot be performed between DateTime values with different levels of precision"
-                )
-        elif isinstance(other, datetime):
+        """Apply `op` to the precision-wise comparison of two date/times.
+
+        When both values have a time with a timezone, they are compared in
+        UTC. A value without a time has no timezone and compares as given.
+
+        Raises:
+            TypePrecisionError: If the result depends on a component that only
+                one of the values has, or both have a time and only one of them
+                has a timezone.
+        """
+        if isinstance(other, datetime):
+            # A native datetime is compared with this one's missing components padded.
             return op(self.to_datetime(), other)
-        else:
+        if not isinstance(other, DateTime):
             raise TypeError(
                 "Comparison can only be performed between DateTime objects or datetime instances"
             )
+        self_zoned, other_zoned = self._has_timezone(), other._has_timezone()
+        if (
+            self_zoned != other_zoned
+            and self.hour is not None
+            and other.hour is not None
+        ):
+            raise TypePrecisionError(
+                "Comparison cannot be performed between DateTime values with different levels of precision (only one has a timezone)"
+            )
+        in_utc = self_zoned and other_zoned
+        order = _compare_precisions(
+            self._precision_parts(in_utc), other._precision_parts(in_utc), "DateTime"
+        )
+        return op(order, 0)
 
     def __lt__(self, other):
         return self.__comparison__(other, operator.lt)

@@ -136,6 +136,130 @@ def test_comparison_with_different_temporal_precision_returns_empty_collection(
     assert expression.evaluate(FHIRPathCollection(), env) == []
 
 
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("@2012 < @2013-01", True),
+        ("@2012-02 > @2012-01-31", True),
+        ("@2012-01-01T10:30 < @2012-01-02", True),
+        ("@2012-01-01T10:30 >= @2012-01-01T10:29:59", True),
+        ("@T10:30 > @T10:29:59", True),
+        ("@T10 < @T11:15", True),
+        ("@2018-03-01T10:30:00 = @2018-03-01T10:30:00.000", True),
+        ("@2018-03-01T10:30:00 <= @2018-03-01T10:30:00.000", True),
+    ],
+)
+def test_comparison__different_temporal_precision_decided_by_a_shared_component(
+    expression, expected
+):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    assert FHIRPathParser().parse(expression).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("@2017-11-05T01:30:00.0-04:00 < @2017-11-05T01:15:00.0-05:00", True),
+        ("@2017-11-05T01:30:00.0-04:00 > @2017-11-05T01:15:00.0-05:00", False),
+        ("@1974-12-25T14:35:45-05:00 < @1975-01-01T00:00:00Z", True),
+        ("@2012-12-31T23:30-02:00 > @2013-01-01T01:00Z", True),
+        ("@2012-12-31T23:30-02:00 < @2013 ", True),
+        ("@T23:30-02:00 < @T01:00Z", False),
+    ],
+)
+def test_comparison__datetimes_with_timezones_compared_in_utc(expression, expected):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    assert FHIRPathParser().parse(expression).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "@2012-01-01T10:30 < @2012-01-01T11:30Z",
+        "@T10:30 < @T11:30Z",
+    ],
+)
+def test_comparison__timezone_on_one_side_only_returns_empty_collection(expression):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    assert FHIRPathParser().parse(expression).evaluate(FHIRPathCollection(), env) == []
+
+
+def test_comparison__date_and_datetime_compared_by_shared_components():
+    collection = FHIRPathCollection(
+        [
+            namedtuple("Resource", ["left", "right"])(
+                FHIRPathDateTime("@2026-12-23T10:00:00Z"), FHIRPathDate("@1974-12-25")
+            )
+        ]
+    )
+    result = GreaterThan(Element("left"), Element("right")).evaluate(collection, env)
+    assert result == [True]
+
+
+@pytest.mark.parametrize(
+    "comparison, expected",
+    [(GreaterThan, False), (LessThan, True), (LessEqualThan, True), (GreaterEqualThan, False)],
+)
+@pytest.mark.parametrize(
+    "left",
+    [
+        Quantity(value=1, unit="mg/dL"),
+        {"value": 1, "unit": "mg/dL"},
+    ],
+)
+@pytest.mark.parametrize(
+    "right",
+    [
+        Quantity(value=2, unit="mg/dL"),
+        Quantity(value=2, unit="mg/dL", code="mg/dL", system="http://unitsofmeasure.org"),
+        {"value": 2, "unit": "mg/dL", "code": "mg/dL", "system": "http://unitsofmeasure.org"},
+    ],
+)
+def test_comparison__quantity_unit_text_compares_with_the_same_unit(
+    comparison, expected, left, right
+):
+    collection = FHIRPathCollection(
+        [namedtuple("Resource", ["left", "right"])(left, right)]
+    )
+    result = comparison(Element("left"), Element("right")).evaluate(collection, env)
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "comparison", [GreaterThan, LessThan, LessEqualThan, GreaterEqualThan]
+)
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Quantity(value=1, unit="tablets"), Quantity(value=2)),
+        (Quantity(value=1), Quantity(value=2, unit="tablets")),
+        (Quantity(value=1, unit="mg"), Quantity(value=2, code="g", system="http://unitsofmeasure.org")),
+        (Quantity(value=1, unit="tablets"), FHIRPathInteger(2)),
+    ],
+)
+def test_comparison__quantity_unit_text_with_another_unit_returns_empty_collection(
+    comparison, left, right
+):
+    collection = FHIRPathCollection(
+        [namedtuple("Resource", ["left", "right"])(left, right)]
+    )
+    assert comparison(Element("left"), Element("right")).evaluate(collection, env) == []
+
+
+def test_comparison__quantities_without_unit_compare_by_value():
+    collection = FHIRPathCollection(
+        [namedtuple("Resource", ["left", "right"])(Quantity(value=1), Quantity(value=2))]
+    )
+    assert LessThan(Element("left"), Element("right")).evaluate(collection, env) == [True]
+
+
 # -------------
 # GreaterThan
 # -------------

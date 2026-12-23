@@ -89,10 +89,28 @@ def test_equality_incompatible_types_do_not_compare_as_python_values(op):
     assert op(Literal(True), Literal(1)).evaluate(FHIRPathCollection(), env) == [expected]
 
 
-@pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])
+@pytest.mark.parametrize("op", [Equals, NotEquals])
 def test_equality_incompatible_quantity_units_returns_empty(op):
     left, right = Quantity(1, "m"), Quantity(1, "s")
     assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == []
+
+
+@pytest.mark.parametrize("op, expected", [(Equivalent, False), (NotEquivalent, True)])
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Quantity(1, "m"), Quantity(1, "s")),
+        (Quantity(1, "x"), Quantity(1, "year")),
+        (Quantity(1, "year"), Quantity(1, "kg")),
+        (Quantity(1, "tablets", coded=False), Quantity(1, None, coded=False)),
+    ],
+)
+def test_equivalent__incompatible_quantity_units_are_not_equivalent(
+    op, expected, left, right
+):
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
 
 
 @pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])

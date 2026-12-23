@@ -22,6 +22,7 @@ from fhircraft.fhir.path.accessors import (
 from fhircraft.config import override_config
 from fhircraft.fhir.resources.datatypes.R4.complex import Quantity as R4Quantity
 from fhircraft.fhir.resources.datatypes.R4.core import Observation as R4Observation
+from fhircraft.fhir.resources.datatypes.R4.core import Patient as R4Patient
 
 # --------------------------------------------------------------------------- #
 # Domain fixtures
@@ -801,3 +802,65 @@ def test_dict_accessor_resolve__untyped_mapping_keeps_plain_keys(raw_observation
     assert root.child("value").get() is None
     assert root.child("valueQuantity").typed_choice is None
     assert root.child("valueQuantity").get() == {"value": 5}
+
+
+# --------------------------------------------------------------------------- #
+# Primitive id and extension in raw mappings
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def raw_patient():
+    return {
+        "resourceType": "Patient",
+        "birthDate": "1974-12-25",
+        "_birthDate": {"id": "b", "extension": [{"url": "u", "valueString": "x"}]},
+        "name": [
+            {
+                "given": ["A", "B"],
+                "_given": [None, {"extension": [{"url": "g", "valueInteger": 2}]}],
+            }
+        ],
+        "_active": {"extension": [{"url": "a", "valueBoolean": True}]},
+        "gender": "male",
+    }
+
+
+@pytest.fixture
+def patient_root(raw_patient):
+    return RootAccessor(raw_patient, model=R4Patient)
+
+
+def test_child__primitive_extension_reads_underscore_key(patient_root):
+    extension = patient_root.child("birthDate").child("extension")
+    assert extension.field == "extension"
+    assert extension.get() == [{"url": "u", "valueString": "x"}]
+
+
+def test_child__primitive_id_reads_underscore_key(patient_root):
+    assert patient_root.child("birthDate").child("id").get() == "b"
+
+
+def test_child__primitive_extension_value_resolves_type_choice(patient_root):
+    extension = patient_root.child("birthDate").child("extension").at(0)
+    assert extension.child("value").get() == "x"
+
+
+def test_child__list_primitive_extension_reads_entry_at_same_index(patient_root):
+    given = patient_root.child("name").at(0).child("given")
+    assert given.at(1).child("extension").get() == [{"url": "g", "valueInteger": 2}]
+    assert given.at(0).child("extension").get() is None
+
+
+def test_child__primitive_without_underscore_key_has_no_extension(patient_root):
+    assert patient_root.child("gender").child("extension").get() is None
+
+
+def test_child__primitive_with_only_extension_resolves_its_value_type(patient_root):
+    extension = patient_root.child("active").child("extension").at(0)
+    assert extension.child("value").get() is True
+
+
+def test_child__model_in_mapping_is_not_treated_as_primitive(patient):
+    root = RootAccessor({"source": patient})
+    assert root.child("source").child("id").get() == patient.id

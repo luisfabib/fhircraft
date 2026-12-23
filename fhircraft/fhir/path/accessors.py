@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
+from decimal import Decimal
 from typing import Any, ClassVar
 
 from pydantic import BaseModel
@@ -254,6 +255,10 @@ class ElementAccessor(ABC):
         """
         slot = self.at(0) if (self.is_list and self.index is None) else self
         container = slot.get()
+        if element in _PRIMITIVE_ELEMENT_CHILDREN and isinstance(slot, DictAccessor):
+            sibling = slot._primitive_element_sibling(container)
+            if sibling is not None:
+                slot, container = sibling, sibling.get()
         model = None
         if container is None:
             container = slot.construct()
@@ -865,15 +870,40 @@ class DictAccessor(ElementAccessor):
             accessor._typed_choice = hit
             accessor._value_model = hit[0]._classes.get(hit[1])
             return accessor
-        if not field.startswith("_"):
-            info = _model_field_info(model, field)
-            if info is not None:
-                accessor._value_model = get_fhir_model_from_field(info)
+        # A primitive's `_` key (`_active`) has the primitive's model, which
+        # declares its `id` and `extension`.
+        info = _model_field_info(model, field.removeprefix("_"))
+        if info is not None:
+            accessor._value_model = get_fhir_model_from_field(info)
         return accessor
 
     @property
     def typed_choice(self) -> "tuple[TypeChoiceSpec, str] | None":
         return self._typed_choice
+
+    def _primitive_element_sibling(self, value: Any) -> "DictAccessor | None":
+        """The accessor of the JSON key holding this primitive's `id` and `extension`.
+
+        FHIR JSON keeps them under the key prefixed with `_` (`_birthDate`,
+        entry by entry for lists), next to the primitive value itself. Returns
+        `None` when this location does not hold a primitive JSON value, or holds
+        none and has no such key.
+        """
+        if self.field.startswith("_") or not (
+            value is None or isinstance(value, _JSON_PRIMITIVES)
+        ):
+            return None
+        key = f"_{self.field}"
+        if value is None:
+            container = self.container
+            if not isinstance(container, Mapping) or key not in container:
+                return None
+        sibling = DictAccessor(
+            self.parent, self.element, key, index=self.index, is_list=self.is_list
+        )
+        # The primitive's model declares the types of `id` and `extension`.
+        sibling._value_model = self._value_model
+        return sibling
 
     def _read_field(self) -> Any:
         container = self.container
@@ -899,6 +929,13 @@ class DictAccessor(ElementAccessor):
 
     def _field_info(self) -> FieldInfo | None:
         return None
+
+
+#: The elements of a primitive, kept apart from its value in FHIR JSON.
+_PRIMITIVE_ELEMENT_CHILDREN = frozenset({"id", "extension"})
+
+#: The Python types of primitive values in FHIR JSON (decimals parsed as Decimal).
+_JSON_PRIMITIVES = (str, bool, int, float, Decimal)
 
 
 def _model_field_info(model: type, key: str) -> FieldInfo | None:

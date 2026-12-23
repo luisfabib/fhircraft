@@ -180,7 +180,7 @@ def _quantity_amount(amount: Any) -> Any:
     return float(amount) if isinstance(amount, PythonDecimal) else amount
 
 
-def _literal_from_python(value: Any) -> FHIRPathLiteral:
+def _literal_from_python(value: Any, allow_unit_text: bool = False) -> FHIRPathLiteral:
     if isinstance(value, FHIRPathLiteral):
         return value
     if isinstance(value, bool):
@@ -199,15 +199,56 @@ def _literal_from_python(value: Any) -> FHIRPathLiteral:
         return Date(value_date=value)
     if isinstance(value, time):
         return Time(value_time=value)
-    if isinstance(value, Mapping) and _is_fhir_quantity(
-        value.get("value"), value.get("code"), value.get("system")
+    if isinstance(value, Mapping) and (
+        _is_fhir_quantity(value.get("value"), value.get("code"), value.get("system"))
+        or (allow_unit_text and _QUANTITY_KEYS.issuperset(value))
     ):
         # A raw FHIR Quantity (JSON), under the same rules as a Quantity model.
-        return Quantity(_quantity_amount(value["value"]), value["code"])
+        return _quantity_literal(
+            value.get("value"),
+            value.get("unit"),
+            value.get("code"),
+            value.get("system"),
+            allow_unit_text,
+        )
     raise FHIRPathTypeError(
         f"Cannot implicitly convert Python value of type {type(value).__name__} "
         "to a FHIRPath literal."
     )
+
+
+#: The elements of a FHIR Quantity, by which a raw mapping is recognized as one.
+_QUANTITY_KEYS = frozenset(
+    {"id", "extension", "value", "comparator", "unit", "system", "code"}
+)
+
+
+def _quantity_literal(
+    amount: Any, unit: Any, code: Any, system: Any, allow_unit_text: bool
+) -> Quantity:
+    """The FHIRPath Quantity of FHIR Quantity parts.
+
+    A Quantity with a UCUM or calendar-units code converts with that code as
+    its unit. With `allow_unit_text`, one without such a code converts with its
+    unit text (if any) as an uncoded unit, which is only compatible with the
+    same unit text or UCUM unit.
+
+    Raises:
+        FHIRPathTypeError: If the Quantity has no numeric value, or no UCUM or
+            calendar-units code and `allow_unit_text` is false.
+    """
+    if _is_fhir_quantity(amount, code, system):
+        return Quantity(_quantity_amount(amount), code)
+    if not allow_unit_text:
+        raise FHIRPathTypeError(
+            "FHIR Quantity conversion requires a value, a code, and a "
+            "UCUM or FHIRPath calendar-units system."
+        )
+    if amount is None or isinstance(amount, bool) or not isinstance(
+        amount, (int, float, PythonDecimal)
+    ):
+        raise FHIRPathTypeError("FHIR Quantity conversion requires a numeric value.")
+    return Quantity(_quantity_amount(amount), unit or None, coded=False)
 
 
 def _is_fhir_quantity(amount: Any, code: Any, system: Any) -> bool:
@@ -221,7 +262,7 @@ def _is_fhir_quantity(amount: Any, code: Any, system: Any) -> bool:
     )
 
 
-def _literal_from_fhir_model(value: Any) -> FHIRPathLiteral:
+def _literal_from_fhir_model(value: Any, allow_unit_text: bool = False) -> FHIRPathLiteral:
     from fhircraft.fhir.resources.base import FHIRBaseModel, FHIRPrimitiveModel
 
     if not isinstance(value, FHIRBaseModel):
@@ -231,15 +272,13 @@ def _literal_from_fhir_model(value: Any) -> FHIRPathLiteral:
     if not isinstance(fhir_type, str):
         raise FHIRPathTypeError("FHIR model has no recognized FHIR type.")
     if fhir_type == "Quantity":
-        code = _primitive_value(getattr(value, "code", None))
-        system = _primitive_value(getattr(value, "system", None))
-        amount = _primitive_value(getattr(value, "value", None))
-        if not _is_fhir_quantity(amount, code, system):
-            raise FHIRPathTypeError(
-                "FHIR Quantity conversion requires a value, a code, and a "
-                "UCUM or FHIRPath calendar-units system."
-            )
-        return Quantity(_quantity_amount(amount), code)
+        return _quantity_literal(
+            _primitive_value(getattr(value, "value", None)),
+            _primitive_value(getattr(value, "unit", None)),
+            _primitive_value(getattr(value, "code", None)),
+            _primitive_value(getattr(value, "system", None)),
+            allow_unit_text,
+        )
 
     if not isinstance(value, FHIRPrimitiveModel):
         raise FHIRPathTypeError(
@@ -315,17 +354,24 @@ def _convert_to_allowed_type(
     )
 
 
-def to_fhirpath_literal(value: Any) -> FHIRPathLiteral:
+def to_fhirpath_literal(value: Any, *, allow_unit_text: bool = False) -> FHIRPathLiteral:
     """Convert a Python or FHIR value to its corresponding FHIRPath literal.
 
     Existing literals are returned unchanged. Unsupported values and FHIR
     primitives without a value raise FHIRPathTypeError.
+
+    Args:
+        value: The value to convert.
+        allow_unit_text: Also convert a FHIR Quantity (model or JSON) without a
+            UCUM or calendar-units code, using its unit text as an uncoded unit.
+            The comparison operators allow this, so that such quantities
+            compare by their unit text.
     """
     from fhircraft.fhir.resources.base import FHIRBaseModel
 
     if isinstance(value, FHIRBaseModel):
-        return _literal_from_fhir_model(value)
-    return _literal_from_python(value)
+        return _literal_from_fhir_model(value, allow_unit_text)
+    return _literal_from_python(value, allow_unit_text)
 
 
 def common_fhirpath_literal_type(
@@ -348,11 +394,14 @@ def common_fhirpath_literal_type(
 
 
 def to_common_fhirpath_type(
-    left: Any, right: Any
+    left: Any, right: Any, *, allow_unit_text: bool = False
 ) -> tuple[FHIRPathLiteral, FHIRPathLiteral]:
-    """Cast operands to literals and implicitly convert them to a common type."""
-    left_literal = to_fhirpath_literal(left)
-    right_literal = to_fhirpath_literal(right)
+    """Cast operands to literals and implicitly convert them to a common type.
+
+    `allow_unit_text` is passed on to `to_fhirpath_literal`.
+    """
+    left_literal = to_fhirpath_literal(left, allow_unit_text=allow_unit_text)
+    right_literal = to_fhirpath_literal(right, allow_unit_text=allow_unit_text)
     left_type, right_type = type(left_literal), type(right_literal)
     common_type = common_fhirpath_literal_type(left_type, right_type)
     if common_type is not None:
