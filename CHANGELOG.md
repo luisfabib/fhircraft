@@ -20,6 +20,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 * Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
 * Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
+* Added FHIRPath string representations to the `Date`, `DateTime`, `Time` and `Quantity` literals (`str(Date("@2020-01"))` is `2020-01`), and `CALENDAR_DURATIONS` and `format_decimal()` to `fhircraft.fhir.path.engine.literals`
 
 ### Changed
 
@@ -56,6 +57,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed `to_decimal()` in `fhircraft.fhir.resources.datatypes.utils` returning `None` for FHIR primitive models
 * Fixed FHIRPath `div`, `mod` and math functions (`round()`, `abs()`, ...) on FHIR decimal values mixed with Python floats, and their results not being FHIRPath Decimals
 * Fixed FHIRPath string literals keeping their escapes (`'1 \'wk\''` was `1 \'wk\`), which also left literal backslashes in the regular expressions of FHIR invariants (`'[^\\s\\.]'`). Backslash sequences that are not FHIRPath escapes (`'\d'`) are kept
+* Fixed `str()` on FHIRPath `Date`, `DateTime`, `Time` and `Quantity` literals, and on expressions containing them, recursing infinitely, and string literals with quotes or backslashes printing as invalid expressions
 
 ## v0.10.0 - 2026-11-28
 

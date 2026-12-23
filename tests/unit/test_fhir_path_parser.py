@@ -530,6 +530,24 @@ def test_parser_preserves_long_suffix_in_string_representation(parser):
     assert str(parser.parse("-5L")) == "-5L"
 
 
+@pytest.mark.parametrize(
+    "expression",
+    (
+        "@2014-01-01",
+        "@2014-01-01T10:00:00.000Z",
+        "@2014-01T",
+        "@T10:30",
+        "4 days",
+        "53 'km'",
+    ),
+)
+def test_parser__string_representation_of_temporal_and_quantity_literals(
+    parser, expression
+):
+    printed = str(parser.parse(expression))
+    assert parser.parse(printed) == parser.parse(expression)
+
+
 parser_error_cases = (
     ("*"),
     ("baz,bizzle"),

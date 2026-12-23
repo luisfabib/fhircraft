@@ -577,7 +577,7 @@ class Literal(FHIRPathNode):
 
     def __str__(self):
         from fhircraft.fhir.resources.base import FHIRPrimitiveModel
-        from fhircraft.fhir.path.engine.literals import Long
+        from fhircraft.fhir.path.engine.literals import Date, DateTime, Long, Time
 
         _value = (
             self.value.value
@@ -585,7 +585,14 @@ class Literal(FHIRPathNode):
             else self.value
         )
 
-        if isinstance(_value, bool):
+        if isinstance(_value, DateTime):
+            # A DateTime without time keeps its `T`, which tells it apart from a Date
+            return f"@{_value}" + ("T" if _value.hour is None else "")
+        elif isinstance(_value, Date):
+            return f"@{_value}"
+        elif isinstance(_value, Time):
+            return f"@T{_value}"
+        elif isinstance(_value, bool):
             return "true" if _value else "false"
         elif isinstance(_value, Long):
             return f"{_value}L"
