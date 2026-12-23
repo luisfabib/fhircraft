@@ -1,4 +1,6 @@
 __all__ = [
+    "CALENDAR_DURATIONS",
+    "format_decimal",
     "TypePrecisionError",
     "FHIRPathLiteral",
     "FHIRPathLiteralType",
@@ -64,6 +66,81 @@ def _parse_timezone_offset(offset: str | None) -> tuple[Optional[int], Optional[
 def _fraction_digits(fractional_second: str | None) -> int:
     """Number of fractional-second digits given, capped at millisecond precision."""
     return min(len(fractional_second), 3) if fractional_second else 0
+
+
+#: Calendar duration keywords, singular and plural, mapped to their singular form.
+CALENDAR_DURATIONS = {
+    f"{keyword}{suffix}": keyword
+    for keyword in (
+        "year",
+        "month",
+        "week",
+        "day",
+        "hour",
+        "minute",
+        "second",
+        "millisecond",
+    )
+    for suffix in ("", "s")
+}
+
+
+def format_decimal(value: Any) -> str:
+    """A decimal in the FHIRPath `(-)?#0.0#` string format, keeping its precision.
+
+    Values whose exponent is beyond the FHIRPath Decimal range (e.g. `1E+999999999`)
+    keep their exponent notation.
+    """
+    if isinstance(value, float):
+        value = PythonDecimal(repr(value))
+    value = PythonDecimal(value)
+    if not value.is_finite():
+        return str(value)
+    if (value and abs(value.adjusted()) > 28) or abs(value.as_tuple().exponent) > 28:  # type: ignore[arg-type]
+        return str(value)
+    return format(value, "f")
+
+
+def _format_number(value: Any) -> str:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(int(value))
+    return format_decimal(value)
+
+
+def _format_date(year: int, month: Optional[int], day: Optional[int]) -> str:
+    text = f"{year:04d}"
+    if month is not None:
+        text += f"-{month:02d}"
+        if day is not None:
+            text += f"-{day:02d}"
+    return text
+
+
+def _format_clock(
+    hour: int,
+    minute: Optional[int],
+    second: Optional[float],
+    fraction_digits: int,
+    hour_shift: Optional[int],
+    minute_shift: Optional[int],
+) -> str:
+    """`hh:mm:ss.fff(+|-)hh:mm`, to the precision of the value."""
+    text = f"{hour:02d}"
+    if minute is not None:
+        text += f":{minute:02d}"
+        if second is not None:
+            whole, milliseconds = divmod(round(second * 1000), 1000)
+            text += f":{whole:02d}"
+            if fraction_digits:
+                text += "." + f"{milliseconds:03d}"[:fraction_digits]
+    if hour_shift is not None and minute_shift is not None:
+        total = hour_shift * 60 + minute_shift
+        if total == 0:
+            text += "Z"
+        else:
+            hours, minutes = divmod(abs(total), 60)
+            text += f"{'-' if total < 0 else '+'}{hours:02d}:{minutes:02d}"
+    return text
 
 
 class TypePrecisionError(TypeError):
@@ -166,8 +243,7 @@ class Decimal(PythonDecimal, FHIRPathLiteral):
         return PythonDecimal(self)
 
     def __str__(self) -> str:
-        text = format(self, "f")
-        return text
+        return format_decimal(self)
 
     def __repr__(self) -> str:
         return f"Decimal('{format(self, 'f')}')"
@@ -510,6 +586,12 @@ class Quantity(FHIRPathLiteral):
     def __repr__(self):
         return f"Quantity({self.value}, '{self.unit}')"
 
+    def __str__(self) -> str:
+        """`53 'km'` for UCUM units, `4 days` for calendar durations."""
+        unit = self.unit or "1"
+        unit_text = unit if unit in CALENDAR_DURATIONS else f"'{unit}'"
+        return f"{_format_number(self.value)} {unit_text}"
+
     def to_python(self) -> "Quantity":
         return self
 
@@ -745,6 +827,10 @@ class Date(FHIRPathLiteral):
     def to_date(self):
         return date(self.year, self.month or 1, self.day or 1)
 
+    def __str__(self) -> str:
+        """`yyyy-MM-dd`, to the precision of the value."""
+        return _format_date(self.year, self.month, self.day)
+
     def __comparison__(self, other, op) -> bool:
         if isinstance(other, Date):
             if all(
@@ -855,6 +941,17 @@ class Time(FHIRPathLiteral):
         if kwargs:
             for key, value in kwargs.items():
                 setattr(self, key, value)
+
+    def __str__(self) -> str:
+        """`hh:mm:ss.fff`, to the precision of the value."""
+        return _format_clock(
+            self.hour,
+            self.minute,
+            self.second,
+            self.fraction_digits,
+            self.hour_shift,
+            self.minute_shift,
+        )
 
     def to_time(self):
         second_int = int(self.second) if self.second is not None else 0
@@ -1007,6 +1104,20 @@ class DateTime(FHIRPathLiteral):
             if kwargs:
                 for key, value in kwargs.items():
                     setattr(self, key, value)
+
+    def __str__(self) -> str:
+        """`yyyy-MM-ddThh:mm:ss.fff(+|-)hh:mm`, to the precision of the value."""
+        text = _format_date(self.year, self.month, self.day)
+        if self.hour is None:
+            return text
+        return f"{text}T" + _format_clock(
+            self.hour,
+            self.minute,
+            self.second,
+            self.fraction_digits,
+            self.hour_shift,
+            self.minute_shift,
+        )
 
     def to_datetime(self):
         second_int = int(self.second) if self.second is not None else 0

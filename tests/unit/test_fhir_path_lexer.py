@@ -36,6 +36,19 @@ token_test_cases = (
     ("'\n'", (("\n", "STRING"),)),
     ("'\t'", (("\t", "STRING"),)),
     ("'\f'", (("\f", "STRING"),)),
+    # ----------------- String escapes ------------------
+    (r"'\''", (("'", "STRING"),)),
+    (r"'1 \'wk\''", (("1 'wk'", "STRING"),)),
+    (r"'\"'", (('"', "STRING"),)),
+    (r"'\`'", (("`", "STRING"),)),
+    (r"'\\'", (("\\", "STRING"),)),
+    (r"'\/'", (("/", "STRING"),)),
+    (r"'a\tb\nc\rd\fe'", (("a\tb\nc\rd\fe", "STRING"),)),
+    (r"'\u002a'", (("*", "STRING"),)),
+    (r"'\ud83d\ude00'", (("\U0001f600", "STRING"),)),
+    # Other backslash sequences are kept, so that regular expressions keep their meaning
+    (r"'\d+\.\s'", ((r"\d+\.\s", "STRING"),)),
+    (r"'[^\\s\\.]'", ((r"[^\s\.]", "STRING"),)),
     # ----------------- Literals -----------------
     ("// comment line", ()),
     ("/* multiline \n comment */", ()),
