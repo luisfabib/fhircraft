@@ -3351,6 +3351,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        loosened
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.has_element" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8014,6 +8025,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         wrap_all
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        loosened
       </span>
     </span>
   </a>
@@ -21126,6 +21148,14 @@ accessor where a value could be added.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;loosened&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened">loosened</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>The same item, at a location marked as reached without a known type.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;has_element&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollectionItem.has_element&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollectionItem.has_element">has_element</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -21219,6 +21249,28 @@ accessor where a value could be added.</p>
     <div class="doc doc-contents ">
 
         <p>Wrap <em>data</em> -- scalar or iterable -- as a collection.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">loosened</span>
+
+
+<a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.loosened" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">loosened</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'FHIRPathCollectionItem'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The same item, at a location marked as reached without a known type.</p>
+<p>Elements its type does not define then evaluate to an empty collection
+instead of raising an error (see <code>ElementAccessor.lacks</code>).</p>
 
 
     </div>
@@ -22469,6 +22521,24 @@ writable.</p>
 element (<code>Observation.valueQuantity</code>), which FHIRPath for FHIR does
 not allow, unless typed names are allowed (configuration option
 <code>fhirpath_typed_choice_names</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEvaluationError&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathEvaluationError&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathEvaluationError">FHIRPathEvaluationError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the type of every input item defines no
+element of that name (<code>Patient.namexyz</code>), unless unknown elements
+are allowed (configuration option <code>fhirpath_unknown_elements</code>).
+Items of unknown type (untyped mappings, objects, the results of
+<code>children()</code>, <code>descendants()</code> and <code>repeat()</code>) and elements declared
+as an abstract resource (<code>Bundle.entry.resource</code>) are not checked.</p>
               </div>
             </td>
           </tr>

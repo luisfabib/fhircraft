@@ -5384,6 +5384,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>Added support for typed names in <code>model_copy(update=...)</code> (validated like an assignment), in <code>model_dump(include=..., exclude=...)</code>, in <code>del observation.valueQuantity</code>, and in <code>repr()</code> and <code>dir()</code></li>
 <li>Added typed names to <code>model_json_schema()</code>: a type-choice element is described by one property per typed name, and a required element requires exactly one of them</li>
 <li>Added the <code>fhirpath_typed_choice_names</code> configuration option (and <code>FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES</code> environment variable) to accept typed names of type-choice elements in FHIRPath queries</li>
+<li>Added the <code>fhirpath_unknown_elements</code> configuration option (and <code>FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS</code> environment variable) to evaluate FHIRPath elements unknown to their input's type to an empty collection, and the <code>allow_unknown_elements()</code> context manager in <code>fhircraft.fhir.path.accessors</code></li>
 <li>Added the FHIRPath polarity operators <code>+</code> and <code>-</code> on any expression (<code>-Observation.value</code>, <code>-(2 + 3)</code>), evaluated by the new <code>Polarity</code> node in <code>fhircraft.fhir.path.engine.math</code></li>
 <li>Added the FHIRPath <code>toLong()</code> and <code>convertsToLong()</code> functions</li>
 <li>Added the optional <code>format</code> argument of the FHIRPath <code>toDate()</code>, <code>convertsToDate()</code>, <code>toDateTime()</code> and <code>convertsToDateTime()</code> functions, a template of date/time format codes (<code>'dd-MM-yyyy'</code>, <code>'MMM d, yyyy h:mm a'</code>, ...) for String inputs</li>
@@ -5407,7 +5408,13 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <li>Changed FHIRPath <code>toQuantity()</code> and <code>convertsToQuantity()</code> to read strings as <code>&lt;number&gt; '&lt;UCUM unit&gt;'</code> or <code>&lt;number&gt; &lt;calendar duration&gt;</code> (<code>'12.5 mg'</code> no longer converts), to give quantities without a unit the UCUM default unit <code>'1'</code>, and to convert FHIR Quantities only when they have a UCUM or calendar-units code</li>
 <li>Changed FHIRPath <code>iif()</code> to evaluate its criterion as a singleton, so a single non-Boolean item is true (<code>iif(1, 'a', 'b')</code> is <code>'a'</code>), and to raise for a criterion with several items</li>
 <li>Changed the mapper <code>cast</code> transform to return dates and times as their FHIR strings</li>
-<li>Changed FHIRPath time literals with a timezone offset (<code>@T14:34:28Z</code>, <code>@T14:34:28+10:00</code>) to raise a <code>FHIRPathLexingError</code>, as time-of-day literals cannot have one. Time values from data or <code>toTime()</code> can still have a timezone</li>
+<li>
+<p>Changed FHIRPath time literals with a timezone offset (<code>@T14:34:28Z</code>, <code>@T14:34:28+10:00</code>) to raise a <code>FHIRPathLexingError</code>, as time-of-day literals cannot have one. Time values from data or <code>toTime()</code> can still have a timezone</p>
+</li>
+<li>
+<p>Changed FHIRPath to raise a <code>FHIRPathEvaluationError</code> for an element that the type of its input does not define (<code>Patient.namexyz</code>, <code>name.given1</code>), instead of returning an empty collection (<a href="https://github.com/luisfabib/fhircraft/issues/601">#601</a>). Elements that exist but have no value still give an empty collection. Untyped dictionaries and objects, raw resources without a known FHIR release, the base name of a type-choice element (checked against all its types), elements declared as <code>Resource</code> (<code>Bundle.entry.resource</code>) and the results of <code>children()</code>, <code>descendants()</code> and <code>repeat()</code> are not checked, and constraint validation keeps such elements empty</p>
+</li>
+<li>Changed the FHIRPath <code>children()</code> function and the criteria of <code>where()</code> to keep the locations of their items, so <code>children()</code> results have canonical paths and writable accessors</li>
 </ul>
 <h3 id="exec-5--removed">Removed<a class="headerlink" href="#exec-5--removed" title="Permanent link">&para;</a></h3>
 <ul>
