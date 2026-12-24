@@ -204,7 +204,13 @@ def load_resource_input(release: str, input_file: str) -> ResourceInput:
             f"FHIRPath input escapes its release directory: {input_file!r}"
         )
     text = source.read_text(encoding="utf-8")
+    # Some upstream inputs break invariants on purpose (codesystem-example.xml repeats
+    # a code, against csd-1); they are FHIRPath inputs, not validation cases.
+    with override_config(validation_mode="lenient"):
+        return _parse_resource_input(source, text, release)
 
+
+def _parse_resource_input(source: Path, text: str, release: str) -> ResourceInput:
     if source.suffix.lower() == ".json":
         # Read decimals as `Decimal` so they keep the precision they are written with
         # (`9.5e2` has two significant digits, the float 950.0 has four).
@@ -274,8 +280,10 @@ def _evaluate_case(
     if resource is None:
         raise ValueError(f"Missing input resource for {case.case_id}")
     if input_kind == "model":
-        # Keep each evaluation independent of previous tests' model mutations.
-        model = resource.model.model_copy(deep=True)
+        # Keep each evaluation independent of previous tests' model mutations. A deep
+        # copy validates again, so it is as lenient as the input's loading.
+        with override_config(validation_mode="lenient"):
+            model = resource.model.model_copy(deep=True)
         return list(model.query(case.expression))
     if input_kind == "dict":
         environment = FHIRPathEnvironment.from_environmental(fhirRelease=case.release)
