@@ -88,10 +88,6 @@ token_test_cases = (
     ("@T14:30", (("@T14:30", "TIME"),)),
     ("@T14:30:14.559", (("@T14:30:14.559", "TIME"),)),
     ("@T14:30:14.0", (("@T14:30:14.0", "TIME"),)),
-    ("@T14:30:14.559+02:30", (("@T14:30:14.559+02:30", "TIME"),)),
-    ("@T14:30-05:00", (("@T14:30-05:00", "TIME"),)),
-    ("@T14:30+05:30", (("@T14:30+05:30", "TIME"),)),
-    ("@T14:30Z", (("@T14:30Z", "TIME"),)),
     (
         "@2014-01-02T14:30:13.346+02:30",
         (("@2014-01-02T14:30:13.346+02:30", "DATETIME"),),
@@ -226,6 +222,23 @@ invalid_token_test_cases = (
     '`non closed back tick"',
     "$.foo.bar.#",
 )
+
+
+@pytest.mark.parametrize(
+    "string",
+    ["@T14:30:14.559+02:30", "@T14:30-05:00", "@T14:30+05:30", "@T14:30Z"],
+)
+def test_lexer__rejects_time_literal_with_timezone_offset(lexer, string):
+    with pytest.raises(FHIRPathLexingError, match="cannot have a timezone offset"):
+        list(lexer.tokenize(string))
+
+
+@pytest.mark.parametrize(
+    "string", [r"'\u+041'", r"'\u004'", r"'\u'", r"'\uZZZZ'", r"`\u12`"]
+)
+def test_lexer__rejects_incomplete_unicode_escape(lexer, string):
+    with pytest.raises(FHIRPathLexingError, match="Invalid Unicode escape"):
+        list(lexer.tokenize(string))
 
 
 @pytest.mark.parametrize("string", invalid_token_test_cases)

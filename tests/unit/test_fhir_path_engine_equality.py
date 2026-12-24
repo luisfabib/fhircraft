@@ -121,6 +121,21 @@ def test_equality_rejects_invalid_temporal_string(op):
         )
 
 
+@pytest.mark.parametrize("op, expected", [(Equals, False), (NotEquals, True)])
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        ("1974-12-25", Time("@T12:14")),
+        ("12:14", Date("@1974-12-25")),
+        ("not a date", DateTime("@1974-12-25T12:14")),
+    ],
+)
+def test_equality__string_without_temporal_format_is_not_equal(op, expected, left, right):
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
 @pytest.mark.parametrize(
     "expression, expected",
     [

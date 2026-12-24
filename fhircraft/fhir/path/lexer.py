@@ -94,32 +94,38 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         "t": "\t",
     }
 
-    def _decode_string_escapes(self, value):
-        """Decode the escapes of a string literal's content (`\\'`, `\\n`, `\\u002a`, ...).
+    #: An escape sequence: a surrogate pair, a Unicode escape or any other `\\` escape.
+    _ESCAPE_PATTERN = re.compile(
+        r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)"
+    )
+
+    def _decode_escapes(self, value, escapes):
+        """Decode the Unicode escapes of *value* and the single-character *escapes*.
 
         Other backslash sequences are not FHIRPath escapes and are kept as written,
-        so that regular expressions such as `'\\d+'` keep their meaning.
+        so that regular expressions such as `'\\d+'` keep their meaning. A `\\u`
+        that is not followed by four hexadecimal digits is a syntax error.
         """
-        return re.sub(
-            r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)",
-            lambda match: (
-                json.loads(f'"{match.group()}"')
-                if match.group().startswith(r"\u")
-                else self._STRING_ESCAPES.get(match.group()[1], match.group())
-            ),
-            value,
-        )
+
+        def decode(match):
+            escape = match.group()
+            if escape == r"\u":
+                raise FHIRPathLexingError(
+                    f"FHIRPath lexer error - Invalid Unicode escape in {value!r}: "
+                    "\\u must be followed by four hexadecimal digits."
+                )
+            if escape.startswith(r"\u"):
+                return json.loads(f'"{escape}"')
+            return escapes.get(escape[1], escape)
+
+        return self._ESCAPE_PATTERN.sub(decode, value)
+
+    def _decode_string_escapes(self, value):
+        """Decode the escapes of a string literal's content (`\\'`, `\\n`, `\\u002a`, ...)."""
+        return self._decode_escapes(value, self._STRING_ESCAPES)
 
     def _decode_identifier_unicode(self, value):
-        return re.sub(
-            r"\\(?:u[dD][89aAbB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)",
-            lambda match: (
-                json.loads(f'"{match.group()}"')
-                if match.group().startswith(r"\u")
-                else match.group()
-            ),
-            value,
-        )
+        return self._decode_escapes(value, {})
 
     # ============== PLY Lexer specification ==================
     #
@@ -298,7 +304,13 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
         # The Time type represents time-of-day and partial time-of-day values.
         # - A time begins with a @T
         # - It uses the Thh:mm:ss.fff format
+        # - It cannot have a timezone offset (matched only to report it)
         r"\@T\d{2}(?:\:\d{2}(?:\:\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?"
+        if re.search(r"(?:Z|[+-]\d{2}:\d{2})$", t.value):
+            pos = t.lexpos - t.lexer.latest_newline
+            raise FHIRPathLexingError(
+                f"FHIRPath lexer error at {t.lexer.lineno}:{pos} - Time literals cannot have a timezone offset: {t.value}\n{_underline_error_in_fhir_path(t.lexer.lexdata, t.value, pos)}"
+            )
         return t
 
     def t_NUMBER(self, t):
