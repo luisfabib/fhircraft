@@ -8,6 +8,7 @@ __all__ = [
 ]
 
 import re
+from collections.abc import Mapping
 from datetime import date, time
 from decimal import Decimal as PythonDecimal
 from typing import Any, cast
@@ -31,10 +32,27 @@ from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_left_right_expressions
 
 
-def _is_literal_value(value: Any) -> bool:
+def _is_quantity_json(item: FHIRPathCollectionItem) -> bool:
+    """Whether the item is a raw FHIR Quantity (JSON), as known from where it was read."""
+    if not isinstance(item.value, Mapping) or item.accessor is None:
+        return False
+    model = item.accessor.mapping_model(item.value)
+    return getattr(model, "_type", None) == "Quantity"
+
+
+def _operand_values(collection: FHIRPathCollection) -> list[tuple[Any, bool]]:
+    """The values of an operand, each with whether it is a raw FHIR Quantity.
+
+    The type of a mapping is known only from its location, so it is taken from
+    the collection item before the value is compared.
+    """
+    return [(item.value, _is_quantity_json(item)) for item in collection._items]
+
+
+def _is_literal_value(value: Any, is_quantity_json: bool = False) -> bool:
     from fhircraft.fhir.resources.base import FHIRBaseModel, FHIRPrimitiveModel
 
-    return isinstance(
+    return is_quantity_json or isinstance(
         value,
         (FHIRPathLiteral, FHIRPrimitiveModel, bool, int, float, PythonDecimal, str, date, time),
     ) or (
@@ -43,9 +61,16 @@ def _is_literal_value(value: Any) -> bool:
     )
 
 
-def _prepare_values(left: Any, right: Any) -> tuple[Any, Any] | None:
-    left_is_literal = _is_literal_value(left)
-    right_is_literal = _is_literal_value(right)
+def _prepare_values(
+    left: tuple[Any, bool], right: tuple[Any, bool]
+) -> tuple[Any, Any] | None:
+    """Bring two operand values (from `_operand_values`) to comparable values.
+
+    Returns `None` when the values are of different types and so are unequal.
+    """
+    (left, left_is_quantity_json), (right, right_is_quantity_json) = left, right
+    left_is_literal = _is_literal_value(left, left_is_quantity_json)
+    right_is_literal = _is_literal_value(right, right_is_quantity_json)
     if left_is_literal and right_is_literal:
         left_literal = to_fhirpath_literal(left, allow_unit_text=True)
         right_literal = to_fhirpath_literal(right, allow_unit_text=True)
@@ -65,7 +90,7 @@ def _prepare_values(left: Any, right: Any) -> tuple[Any, Any] | None:
     return left, right
 
 
-def _equals_values(left: Any, right: Any) -> bool:
+def _equals_values(left: tuple[Any, bool], right: tuple[Any, bool]) -> bool:
     values = _prepare_values(left, right)
     return values is not None and values[0] == values[1]
 
@@ -94,14 +119,14 @@ class Equals(FHIRPathOperator):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        left, right = self._evaluate_left_and_right(
-            collection, environment, singleton=False
+        left, right = _evaluate_left_right_expressions(
+            self.left, self.right, collection, environment
         )
-        # If either left or right is empty, return empty collection.
-        if left is None or right is None:
+        # If either left or right is empty (or a missing value), return empty collection.
+        if any(len(side) == 0 or (len(side) == 1 and side[0] is None) for side in (left, right)):
             return FHIRPathCollection()
-        left_values = left if isinstance(left, FHIRPathCollection) else [left]
-        right_values = right if isinstance(right, FHIRPathCollection) else [right]
+        left_values = _operand_values(left)
+        right_values = _operand_values(right)
         if len(left_values) != len(right_values):
             return FHIRPathCollection.wrap(False)
         unknown = False
@@ -154,8 +179,8 @@ class Equivalent(FHIRPathOperator):
             matches: list[list[int]] = [[] for _ in left_collection]
             failed: list[list[int]] = [[] for _ in left_collection]
             conversion_error: FHIRPathTypeError | None = None
-            for left_index, left in enumerate(left_collection):
-                for right_index, right in enumerate(right_collection):
+            for left_index, left in enumerate(_operand_values(left_collection)):
+                for right_index, right in enumerate(_operand_values(right_collection)):
                     try:
                         if self._is_equivalent(left, right):
                             matches[left_index].append(right_index)
@@ -190,21 +215,21 @@ class Equivalent(FHIRPathOperator):
 
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(equivalent)])
 
-    def _is_equivalent(self, left: Any, right: Any) -> bool:
+    def _is_equivalent(self, left: tuple[Any, bool], right: tuple[Any, bool]) -> bool:
         """
-        Check if two FHIRPathCollectionItems are equivalent according to FHIRPath rules.
+        Check if two operand values are equivalent according to FHIRPath rules.
 
         Args:
-            left: The left item to compare
-            right: The right item to compare
+            left: The left value to compare, from `_operand_values`
+            right: The right value to compare, from `_operand_values`
 
         Returns:
-            bool: True if the items are equivalent, False otherwise
+            bool: True if the values are equivalent, False otherwise
         """
         # Handle None values
-        if left is None and right is None:
+        if left[0] is None and right[0] is None:
             return True
-        if left is None or right is None:
+        if left[0] is None or right[0] is None:
             return False
 
         values = _prepare_values(left, right)

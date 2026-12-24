@@ -154,6 +154,56 @@ def test_parsed_equality_converts_operands(expression, expected):
     ]
 
 
+@pytest.fixture
+def raw_observation():
+    return {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"text": "weight"},
+        "identifier": [{"system": "http://unitsofmeasure.org", "value": "185"}],
+        "valueQuantity": {
+            "value": 185,
+            "unit": "lbs",
+            "system": "http://unitsofmeasure.org",
+            "code": "[lb_av]",
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("Observation.value = 185 '[lb_av]'", True),
+        ("Observation.value ~ 185 '[lb_av]'", True),
+        ("Observation.value != 185 '[lb_av]'", False),
+        ("Observation.value !~ 185 '[lb_av]'", False),
+        ("Observation.value = 186 '[lb_av]'", False),
+        ("Observation.value ~ 185 'kg'", False),
+    ],
+)
+def test_equality__compares_raw_quantity_with_quantity_literal(
+    raw_observation, expression, expected
+):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    release_env = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+    result = FHIRPathParser().parse(expression).evaluate(
+        FHIRPathCollection([raw_observation]), release_env
+    )
+    assert result == [expected]
+
+
+@pytest.mark.parametrize("op", ["=", "~"])
+def test_equality__raw_mapping_of_other_type_is_not_a_quantity(raw_observation, op):
+    from fhircraft.fhir.path.parser import FHIRPathParser
+
+    release_env = FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+    result = FHIRPathParser().parse(f"Observation.identifier {op} 185 '1'").evaluate(
+        FHIRPathCollection([raw_observation]), release_env
+    )
+    assert result == [False]
+
+
 def test_equivalence_does_not_mutate_complex_values():
     left = {"id": "a", "value": 1}
     right = {"id": "b", "value": 1}

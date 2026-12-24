@@ -406,6 +406,10 @@ class ElementAccessor(ABC):
             return ()
         return (model,)
 
+    def mapping_model(self, value: Mapping) -> type | None:
+        """The FHIR model class of the raw mapping *value* read from this location, if known."""
+        return _mapping_model(self, value)
+
     def _choice_spec(self) -> "TypeChoiceSpec | None":
         """The type-choice element this location addresses through its base name, if any."""
         return None
