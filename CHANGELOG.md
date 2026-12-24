@@ -54,6 +54,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `=`, `~`, `!=` and `!~` operators comparing a FHIR Quantity in a raw dictionary as a plain dictionary, so that `Observation.value = 185 '[lb_av]'` was `false` on JSON input. A dictionary that a known FHIR model declares as a Quantity (or a profile of it) now compares like a Quantity model
 * Fixed the FHIRPath `distinct()` and `isDistinct()` functions comparing items by Python hashing, which raised a `TypeError` for Dates, DateTimes and Times and missed equal values of different types (`1` and `1.0`). They now use FHIRPath `=` equality, `distinct()` keeps the last of each repeated value, and both return an empty collection when items cannot be compared (`@2020` and `@2020-01-01`)
 * Fixed the FHIRPath `not()` function treating a single non-Boolean item by its Python truthiness (`(0).not()` was `true`). By singleton evaluation, such an item is `true`, so `not()` returns `false`
 * Fixed FHIRPath equality between a String and a Date, DateTime or Time raising an error when the String does not have the format of that type (a raw `birthDate` of `'1974-12-25'` compared with `@T12:14`). The values are now unequal; Strings with the format but invalid components (`'2024-02-30'`) still raise
