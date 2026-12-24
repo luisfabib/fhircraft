@@ -1,9 +1,12 @@
+from decimal import Decimal
+
 from fhircraft.fhir.path.collection import FHIRPathCollection
 
 from fhircraft.fhir.path.engine.comparison import *
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.existence import *
 from fhircraft.fhir.path.engine.filtering import Where
+from fhircraft.fhir.path.engine.literals import Date
 
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
@@ -371,6 +374,32 @@ def test_disctinct_with_repeatition():
     assert sorted(result) == sorted(item.value for item in collection)
 
 
+def test_distinct__keeps_last_of_each_repeated_value():
+    collection = FHIRPathCollection.wrap(["a", "b", "a"])
+    result = Distinct().evaluate(collection, env)
+    assert result == ["b", "a"]
+
+
+def test_distinct__treats_equal_integer_and_decimal_as_repeated():
+    collection = FHIRPathCollection.wrap([1, 2, Decimal("1.0")])
+    result = Distinct().evaluate(collection, env)
+    assert result == [2, Decimal("1.0")]
+
+
+def test_distinct__removes_repeated_dates():
+    collection = FHIRPathCollection.wrap(
+        [Date("@2020-01-01"), Date("@2020-01-02"), Date("@2020-01-01")]
+    )
+    result = Distinct().evaluate(collection, env)
+    assert [str(value) for value in result] == ["2020-01-02", "2020-01-01"]
+
+
+def test_distinct__returns_empty_for_incomparable_values():
+    collection = FHIRPathCollection.wrap([Date("@2020"), Date("@2020-01-01")])
+    result = Distinct().evaluate(collection, env)
+    assert result == []
+
+
 def test_distinct_string_representation():
     expression = Distinct()
     assert str(expression) == "distinct()"
@@ -397,6 +426,32 @@ def test_isDisctinct_with_repetition():
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
     new_collection = collection + collection
     result = IsDistinct().evaluate(FHIRPathCollection(new_collection), env)
+    assert result == [False]
+
+
+def test_isDistinct__treats_equal_integer_and_decimal_as_repeated():
+    collection = FHIRPathCollection.wrap([1, Decimal("1.0")])
+    result = IsDistinct().evaluate(collection, env)
+    assert result == [False]
+
+
+def test_isDistinct__compares_dates_by_value():
+    collection = FHIRPathCollection.wrap([Date("@2020-01-01"), Date("@2020-01-01")])
+    result = IsDistinct().evaluate(collection, env)
+    assert result == [False]
+
+
+def test_isDistinct__returns_empty_for_incomparable_values():
+    collection = FHIRPathCollection.wrap([Date("@2020"), Date("@2020-01-01")])
+    result = IsDistinct().evaluate(collection, env)
+    assert result == []
+
+
+def test_isDistinct__returns_false_when_repeated_despite_incomparable_values():
+    collection = FHIRPathCollection.wrap(
+        [Date("@2020"), Date("@2020-01-01"), Date("@2020-01-01")]
+    )
+    result = IsDistinct().evaluate(collection, env)
     assert result == [False]
 
 

@@ -368,6 +368,21 @@ class Count(FHIRPathFunction):
         return FHIRPathCollection.wrap(len(collection))
 
 
+def _items_equal(
+    left: FHIRPathCollectionItem,
+    right: FHIRPathCollectionItem,
+    collection: FHIRPathCollection,
+    environment: FHIRPathEnvironment,
+) -> bool | None:
+    """Compare two items with the FHIRPath `=` operator; `None` when the result is unknown."""
+    from fhircraft.fhir.path.engine.equality import Equals
+
+    result = Equals(
+        FHIRPathCollection([left]), FHIRPathCollection([right])
+    ).evaluate(collection, environment)
+    return None if len(result) == 0 else result.first() is True
+
+
 class Distinct(FHIRPathFunction):
     """
     Representation of the FHIRPath [`distinct()`](https://hl7.org/fhirpath/N1/#distinct-collection) function.
@@ -377,8 +392,10 @@ class Distinct(FHIRPathFunction):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Returns a collection containing only the unique items in the input collection. If the input collection is empty (`[]`), the result is empty.
-        Note that the order of elements in the input collection is not guaranteed to be preserved in the result.
+        Returns a collection containing only the unique items in the input collection,
+        determined with the `=` (Equals) operator. Of each repeated value the last
+        occurrence is kept. If the input collection is empty (`[]`), or if two of its
+        items cannot be compared (e.g. dates of different precision), the result is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -387,7 +404,20 @@ class Distinct(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection([item for item in set(collection)])
+        items = collection._items
+        unique_items = []
+        for index, item in enumerate(items):
+            duplicated = False
+            for later in items[index + 1 :]:
+                equal = _items_equal(item, later, collection, environment)
+                if equal is None:
+                    return FHIRPathCollection()
+                if equal:
+                    duplicated = True
+                    break
+            if not duplicated:
+                unique_items.append(item)
+        return FHIRPathCollection(unique_items)
 
 
 class IsDistinct(FHIRPathFunction):
@@ -399,8 +429,10 @@ class IsDistinct(FHIRPathFunction):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Returns `True` if all the items in the input collection are distinct.
-        If the input collection is empty (`[]`), the result is `True`.
+        Returns `True` if all the items in the input collection are distinct, as
+        determined with the `=` (Equals) operator. If the input collection is empty
+        (`[]`), the result is `True`. If no two items are equal but some cannot be
+        compared (e.g. dates of different precision), the result is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -409,4 +441,15 @@ class IsDistinct(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection
         """
-        return FHIRPathCollection.wrap(len(list(set(collection))) == len(collection))
+        items = collection._items
+        unknown = False
+        for index, item in enumerate(items):
+            for later in items[index + 1 :]:
+                equal = _items_equal(item, later, collection, environment)
+                if equal:
+                    return FHIRPathCollection.wrap(False)
+                if equal is None:
+                    unknown = True
+        if unknown:
+            return FHIRPathCollection()
+        return FHIRPathCollection.wrap(True)
