@@ -26512,7 +26512,7 @@ is empty (<code>[]</code>), the result is <code>True</code>, otherwise if the ot
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Distinct.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Distinct.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Returns a collection containing only the unique items in the input collection. If the input collection is empty (<code>[]</code>), the result is empty.</p>
+                  <p>Returns a collection containing only the unique items in the input collection,</p>
                 </div>
               </td>
             </tr>
@@ -26557,8 +26557,10 @@ is empty (<code>[]</code>), the result is <code>True</code>, otherwise if the ot
 
     <div class="doc doc-contents ">
 
-        <p>Returns a collection containing only the unique items in the input collection. If the input collection is empty (<code>[]</code>), the result is empty.
-Note that the order of elements in the input collection is not guaranteed to be preserved in the result.</p>
+        <p>Returns a collection containing only the unique items in the input collection,
+determined with the <code>=</code> (Equals) operator. Of each repeated value the last
+occurrence is kept. If the input collection is empty (<code>[]</code>), or if two of its
+items cannot be compared (e.g. dates of different precision), the result is empty.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -26701,7 +26703,7 @@ Note that the order of elements in the input collection is not guaranteed to be 
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.IsDistinct.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.IsDistinct.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Returns <code>True</code> if all the items in the input collection are distinct.</p>
+                  <p>Returns <code>True</code> if all the items in the input collection are distinct, as</p>
                 </div>
               </td>
             </tr>
@@ -26746,8 +26748,10 @@ Note that the order of elements in the input collection is not guaranteed to be 
 
     <div class="doc doc-contents ">
 
-        <p>Returns <code>True</code> if all the items in the input collection are distinct.
-If the input collection is empty (<code>[]</code>), the result is <code>True</code>.</p>
+        <p>Returns <code>True</code> if all the items in the input collection are distinct, as
+determined with the <code>=</code> (Equals) operator. If the input collection is empty
+(<code>[]</code>), the result is <code>True</code>. If no two items are equal but some cannot be
+compared (e.g. dates of different precision), the result is empty.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
