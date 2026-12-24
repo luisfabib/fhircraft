@@ -566,6 +566,27 @@ def test_parser__conversion_functions_keep_their_arguments(parser, expression, f
     assert str(parsed) == expression
 
 
+@pytest.mark.parametrize(
+    "expression, expected",
+    (
+        ("1 + 2 * 3 + 4", [11]),
+        ("10 - 6 / 2", [7.0]),
+        ("1 + 7 div 2", [4]),
+        ("1 + 7 mod 2", [2]),
+        ("'a' & 'b' = 'ab'", [True]),
+        ("(1 | 1 is Integer).count()", [2]),
+        ("(1 + 1 is Integer)", [True]),
+        ("-2 * 3", [-6]),
+    ),
+)
+def test_parser__operators_follow_specification_precedence(
+    parser, expression, expected
+):
+    parsed = parser.parse(expression)
+    environment = FHIRPathEnvironment.from_environmental(fhirRelease="R5")
+    assert parsed.evaluate(FHIRPathCollection(), environment) == expected
+
+
 parser_error_cases = (
     ("*"),
     ("baz,bizzle"),
