@@ -43,6 +43,10 @@ class FhircraftConfig:
             (`Observation.valueQuantity`) in FHIRPath queries. FHIRPath for FHIR only
             allows the base name (`Observation.value`, filtered with `ofType()`), so
             typed names raise an error by default.
+        fhirpath_unknown_elements: Allow elements that the type of their input does
+            not define (`Patient.namexyz`) in FHIRPath queries, evaluating them to
+            an empty collection. FHIRPath treats them as errors, so they raise an
+            error by default.
     """
 
     disable_validation_warnings: bool = False
@@ -51,6 +55,7 @@ class FhircraftConfig:
     disabled_fhir_constraints: FrozenSet[str] = field(default_factory=frozenset)
     validation_mode: Literal["strict", "lenient", "skip"] = "strict"
     fhirpath_typed_choice_names: bool = False
+    fhirpath_unknown_elements: bool = False
     terminology_service: TerminologyService | None = field(
         default=None, compare=False, hash=False, repr=False
     )
@@ -97,6 +102,7 @@ def configure(
     disabled_fhir_constraints: Sequence[str] | None = None,
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
     fhirpath_typed_choice_names: bool | None = None,
+    fhirpath_unknown_elements: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> None:
     """Configure FHIRcraft settings.
@@ -112,6 +118,9 @@ def configure(
         validation_mode: Validation mode - 'strict', 'lenient', or 'skip'.
         fhirpath_typed_choice_names: Allow typed names of type-choice elements
             (`Observation.valueQuantity`) in FHIRPath queries.
+        fhirpath_unknown_elements: Allow elements that the type of their input does
+            not define (`Patient.namexyz`) in FHIRPath queries, which then give an
+            empty collection.
     """
     current = get_config()
     updates = {
@@ -123,6 +132,7 @@ def configure(
             "disabled_fhir_constraints": disabled_fhir_constraints,
             "validation_mode": validation_mode,
             "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
+            "fhirpath_unknown_elements": fhirpath_unknown_elements,
         }.items()
         if v is not None
     }
@@ -140,6 +150,7 @@ def override_config(
     disabled_fhir_constraints: Sequence[str] | None = None,
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
     fhirpath_typed_choice_names: bool | None = None,
+    fhirpath_unknown_elements: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> Generator[FhircraftConfig, None, None]:
     """Context manager for temporary configuration changes.
@@ -156,6 +167,9 @@ def override_config(
         validation_mode: Validation mode - 'strict', 'lenient', or 'skip'.
         fhirpath_typed_choice_names: Allow typed names of type-choice elements
             (`Observation.valueQuantity`) in FHIRPath queries.
+        fhirpath_unknown_elements: Allow elements that the type of their input does
+            not define (`Patient.namexyz`) in FHIRPath queries, which then give an
+            empty collection.
 
     Yields:
         config (FhircraftConfig): The temporary configuration.
@@ -170,6 +184,7 @@ def override_config(
             "disabled_fhir_constraints": disabled_fhir_constraints,
             "validation_mode": validation_mode,
             "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
+            "fhirpath_unknown_elements": fhirpath_unknown_elements,
         }.items()
         if v is not None
     }
@@ -240,6 +255,8 @@ def load_config_from_env() -> None:
         - FHIRCRAFT_DISABLED_CONSTRAINTS: Comma-separated constraint keys
         - FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES: 'true' to allow typed names of
           type-choice elements in FHIRPath queries
+        - FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS: 'true' to allow elements that their
+          input's type does not define in FHIRPath queries
     """
     kwargs: dict = {}
 
@@ -258,6 +275,9 @@ def load_config_from_env() -> None:
 
     if os.getenv("FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES", "").lower() == "true":
         kwargs["fhirpath_typed_choice_names"] = True
+
+    if os.getenv("FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS", "").lower() == "true":
+        kwargs["fhirpath_unknown_elements"] = True
 
     if kwargs:
         configure(**kwargs)

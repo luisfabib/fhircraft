@@ -25,6 +25,8 @@ from fhircraft.utils import contains_list_type, ensure_list, get_fhir_model_from
 __all__ = [
     "allow_typed_choice_names",
     "typed_choice_names_allowed",
+    "allow_unknown_elements",
+    "unknown_elements_allowed",
     "ElementAccessor",
     "ModelAccessor",
     "ChoiceAccessor",
@@ -75,6 +77,46 @@ def typed_choice_names_allowed() -> bool:
 
 
 # --------------------------------------------------------------------------- #
+# Elements unknown to their type
+# --------------------------------------------------------------------------- #
+
+#: Set by constraint validation, whose invariants (inherited from the FHIR
+#: specification) may name elements that a type does not define.
+_unknown_elements_override: ContextVar[bool] = ContextVar(
+    "fhircraft_fhirpath_unknown_elements", default=False
+)
+
+
+@contextmanager
+def allow_unknown_elements() -> Iterator[None]:
+    """Let FHIRPath evaluate elements unknown to their input's type to empty within the block.
+
+    FHIRPath raises an error for an element that the type of its input does
+    not define (`Patient.namexyz`). Constraint validation evaluates invariants
+    of the FHIR specification that name such elements (`ele-1` on `Base`), and
+    keeps them empty.
+    """
+    token = _unknown_elements_override.set(True)
+    try:
+        yield
+    finally:
+        _unknown_elements_override.reset(token)
+
+
+def unknown_elements_allowed() -> bool:
+    """Whether FHIRPath evaluates elements unknown to their input's type to empty right now.
+
+    True inside `allow_unknown_elements()` or when the configuration option
+    `fhirpath_unknown_elements` is set.
+    """
+    if _unknown_elements_override.get():
+        return True
+    from fhircraft.config import get_config
+
+    return get_config().fhirpath_unknown_elements
+
+
+# --------------------------------------------------------------------------- #
 # Field-name resolution
 # --------------------------------------------------------------------------- #
 
@@ -102,27 +144,31 @@ def resolve_field(container: Any, element: str) -> str | None:
         # A mapping is open by construction: an absent key is still writable.
         return element
 
-    model_fields = getattr(type(container), "model_fields", None)
-    if model_fields is None:
+    if getattr(type(container), "model_fields", None) is None:
         for prefix in FIELD_PREFIXES:
             candidate = f"{prefix}{element}"
             if hasattr(container, candidate):
                 return candidate
         return None
+    return _resolve_model_field(type(container), element)
 
+
+def _resolve_model_field(model: type, element: str) -> str | None:
+    """The attribute of the Pydantic model class *model* that the element *element* maps onto."""
+    model_fields = model.model_fields
     for prefix in FIELD_PREFIXES:
         candidate = f"{prefix}{element}"
         if candidate in model_fields:
             return candidate
 
     # Typed names of type-choice elements (valueQuantity for value[x])
-    if resolve_type_choice_name(type(container), element) is not None:
+    if resolve_type_choice_name(model, element) is not None:
         return element
 
     # Check for properties defined on the model class itself
     for prefix in FIELD_PREFIXES:
         candidate = f"{prefix}{element}"
-        if hasattr(type(container), candidate):
+        if hasattr(model, candidate):
             return candidate
 
     # Aliases (FHIR JSON names that are not valid Python identifiers).
@@ -130,10 +176,21 @@ def resolve_field(container: Any, element: str) -> str | None:
         if info.alias == element or info.serialization_alias == element:
             return name
 
-    if _allows_extra(type(container)):
+    if _allows_extra(model):
         return element
 
     return None
+
+
+def _type_name(model: type | None) -> str | None:
+    """The FHIR type name a model class declares (its `_type`), if any."""
+    name = getattr(model, "_type", None)
+    return name if isinstance(name, str) else None
+
+
+#: Abstract resource types: an element of one of them (`Bundle.entry.resource`,
+#: `DomainResource.contained`) holds a resource of any concrete type.
+_ABSTRACT_RESOURCE_TYPES = frozenset({"Resource", "DomainResource"})
 
 
 def _allows_extra(model_cls: type) -> bool:
@@ -210,7 +267,7 @@ class ElementAccessor(ABC):
     list/scalar bookkeeping, which is identical for models and mappings.
     """
 
-    __slots__ = ("parent", "element", "field", "index", "_is_list")
+    __slots__ = ("parent", "element", "field", "index", "_is_list", "loose")
 
     #: Human-readable kind, used in error messages.
     kind: ClassVar[str] = "element"
@@ -228,6 +285,9 @@ class ElementAccessor(ABC):
         self.field = field
         self.index = index
         self._is_list = is_list
+        #: Whether the location was reached without a known type, as the items of
+        #: `children()` and `descendants()` are; inherited by its child locations.
+        self.loose = parent.loose if parent is not None else False
 
     # -- construction ------------------------------------------------------ #
 
@@ -245,6 +305,12 @@ class ElementAccessor(ABC):
         """The same element, addressed at list position *index*."""
         clone = copy.copy(self)
         clone.index = index
+        return clone
+
+    def loosened(self) -> "ElementAccessor":
+        """The same location, marked `loose`: reached without a known type."""
+        clone = copy.copy(self)
+        clone.loose = True
         return clone
 
     def child(self, element: str) -> "ElementAccessor | None":
@@ -292,6 +358,62 @@ class ElementAccessor(ABC):
             accessor._model = model or type(container)
             return accessor
         return None
+
+    def lacks(self, element: str) -> bool:
+        """Whether the type of the value at this location has no element *element*.
+
+        Only a known type can lack an element: untyped mappings and objects,
+        models that allow extra fields, elements declared as an abstract
+        resource (`Bundle.entry.resource`, whose members depend on the resource
+        it holds) and `loose` locations lack none. The base name of a
+        type-choice element (`Observation.value`) lacks an element only when
+        none of its types has it.
+        """
+        if self.loose:
+            return False
+        models = self.value_types()
+        return bool(models) and all(
+            _resolve_model_field(model, element) is None for model in models
+        )
+
+    def value_types(self) -> tuple[type, ...]:
+        """The FHIR model classes the value at this location can have; empty when unknown.
+
+        List-valued elements addressed without an index give the types of their entries.
+        """
+        if self.is_list and self.index is None:
+            return self.at(0).value_types()
+        choice = self._choice_spec()
+        if choice is not None:
+            return tuple(
+                model
+                for model in choice._classes.values()
+                if isinstance(model, type) and issubclass(model, BaseModel)
+            )
+        declared = self._declared_model()
+        if _type_name(declared) in _ABSTRACT_RESOURCE_TYPES:
+            return ()
+        value = self.get()
+        if isinstance(value, BaseModel):
+            model: type | None = type(value)
+        elif isinstance(value, Mapping):
+            model = _mapping_model(self, value)
+        elif value is None or isinstance(self, DictAccessor):
+            model = declared
+        else:
+            model = None
+        if model is None or getattr(model, "model_fields", None) is None:
+            return ()
+        return (model,)
+
+    def _choice_spec(self) -> "TypeChoiceSpec | None":
+        """The type-choice element this location addresses through its base name, if any."""
+        return None
+
+    def _declared_model(self) -> type | None:
+        """The model class the element is declared with, if known."""
+        info = self.field_info
+        return get_fhir_model_from_field(info) if info is not None else None
 
     @property
     def container(self) -> Any:
@@ -625,6 +747,9 @@ class RootAccessor(ElementAccessor):
     def _field_info(self) -> FieldInfo | None:
         return None
 
+    def _declared_model(self) -> type | None:
+        return self._value_model
+
     def construct(self) -> Any:
         return None
 
@@ -757,6 +882,9 @@ class ChoiceAccessor(ModelAccessor):
             return None
         return self._spec, self._type_name
 
+    def _choice_spec(self) -> "TypeChoiceSpec | None":
+        return self._spec if self._type_name is None else None
+
     @property
     def fhir_type(self) -> str | None:
         member = self._member_class()
@@ -827,7 +955,7 @@ class DictAccessor(ElementAccessor):
     reported through `typed_choice`.
     """
 
-    __slots__ = ("_value_model", "_typed_choice")
+    __slots__ = ("_value_model", "_typed_choice", "_base_choice")
     kind = "key"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -835,6 +963,8 @@ class DictAccessor(ElementAccessor):
         #: FHIR model class of the value at this location, if known.
         self._value_model: type | None = None
         self._typed_choice: tuple[TypeChoiceSpec, str] | None = None
+        #: The type-choice element addressed through its base name, if any.
+        self._base_choice: TypeChoiceSpec | None = None
 
     @classmethod
     def resolve(
@@ -861,8 +991,11 @@ class DictAccessor(ElementAccessor):
                     if key in container:
                         accessor = cls(parent, element, key)
                         accessor._value_model = spec._classes.get(type_name)
+                        accessor._base_choice = spec
                         return accessor
-            return cls(parent, element, element)
+            accessor = cls(parent, element, element)
+            accessor._base_choice = spec
+            return accessor
 
         accessor = cls(parent, element, field)
         hit = resolve_type_choice_name(model, element)
@@ -880,6 +1013,12 @@ class DictAccessor(ElementAccessor):
     @property
     def typed_choice(self) -> "tuple[TypeChoiceSpec, str] | None":
         return self._typed_choice
+
+    def _choice_spec(self) -> "TypeChoiceSpec | None":
+        return self._base_choice
+
+    def _declared_model(self) -> type | None:
+        return self._value_model
 
     def _primitive_element_sibling(self, value: Any) -> "DictAccessor | None":
         """The accessor of the JSON key holding this primitive's `id` and `extension`.

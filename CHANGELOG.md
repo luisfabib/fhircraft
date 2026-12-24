@@ -19,6 +19,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added support for typed names in `model_copy(update=...)` (validated like an assignment), in `model_dump(include=..., exclude=...)`, in `del observation.valueQuantity`, and in `repr()` and `dir()`
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 * Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
+* Added the `fhirpath_unknown_elements` configuration option (and `FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS` environment variable) to evaluate FHIRPath elements unknown to their input's type to an empty collection, and the `allow_unknown_elements()` context manager in `fhircraft.fhir.path.accessors`
 * Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
 * Added the FHIRPath `toLong()` and `convertsToLong()` functions
 * Added the optional `format` argument of the FHIRPath `toDate()`, `convertsToDate()`, `toDateTime()` and `convertsToDateTime()` functions, a template of date/time format codes (`'dd-MM-yyyy'`, `'MMM d, yyyy h:mm a'`, ...) for String inputs
@@ -43,6 +44,9 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed FHIRPath `iif()` to evaluate its criterion as a singleton, so a single non-Boolean item is true (`iif(1, 'a', 'b')` is `'a'`), and to raise for a criterion with several items
 * Changed the mapper `cast` transform to return dates and times as their FHIR strings
 * Changed FHIRPath time literals with a timezone offset (`@T14:34:28Z`, `@T14:34:28+10:00`) to raise a `FHIRPathLexingError`, as time-of-day literals cannot have one. Time values from data or `toTime()` can still have a timezone
+
+* Changed FHIRPath to raise a `FHIRPathEvaluationError` for an element that the type of its input does not define (`Patient.namexyz`, `name.given1`), instead of returning an empty collection ([#601](https://github.com/luisfabib/fhircraft/issues/601)). Elements that exist but have no value still give an empty collection. Untyped dictionaries and objects, raw resources without a known FHIR release, the base name of a type-choice element (checked against all its types), elements declared as `Resource` (`Bundle.entry.resource`) and the results of `children()`, `descendants()` and `repeat()` are not checked, and constraint validation keeps such elements empty
+* Changed the FHIRPath `children()` function and the criteria of `where()` to keep the locations of their items, so `children()` results have canonical paths and writable accessors
 
 ### Removed
 

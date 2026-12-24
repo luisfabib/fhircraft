@@ -30,6 +30,9 @@ from fhircraft.fhir.path.engine.core import (
 
 from fhircraft.fhir.resources.datatypes.R5 import core, complex, primitive
 
+from fhircraft.config import override_config
+from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.fhir.path.accessors import allow_unknown_elements
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path import parse_fhirpath
 
@@ -527,3 +530,138 @@ def test_element__evaluate_does_not_mutate_container():
         FHIRPathCollection([FHIRPathCollectionItem(resource)]), env
     )
     assert resource == {}
+
+
+# Elements unknown to the type of their input
+
+
+@pytest.fixture
+def patient():
+    return core.Patient(name=[{"given": ["Alice"]}])
+
+
+@pytest.fixture
+def raw_patient():
+    return {"resourceType": "Patient", "name": [{"given": ["Alice"]}]}
+
+
+@pytest.fixture
+def observation():
+    return core.Observation(status="final", code={"text": "x"}, valueString="abc")
+
+
+def test_element__evaluate_raises_for_element_unknown_to_root_type(patient):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="Patient has no element 'namexyz'"
+    ):
+        parse_fhirpath("Patient.namexyz").values(patient)
+
+
+def test_element__evaluate_raises_for_element_unknown_to_nested_type(patient):
+    with pytest.raises(
+        FHIRPathEvaluationError,
+        match=r"'Patient.name\[0\]': HumanName has no element 'given1'",
+    ):
+        parse_fhirpath("name.given1").values(patient)
+
+
+def test_element__evaluate_raises_for_element_unknown_to_primitive_type(patient):
+    with pytest.raises(FHIRPathEvaluationError, match="string has no element 'x'"):
+        parse_fhirpath("name.given.x").values(patient)
+
+
+def test_element__evaluate_raises_for_element_unknown_to_absent_parent(patient):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="HumanName has no element 'given1'"
+    ):
+        parse_fhirpath("contact.name.given1").values(patient)
+
+
+def test_element__evaluate_raises_for_element_unknown_to_raw_resource_type(
+    raw_patient,
+):
+    with pytest.raises(
+        FHIRPathEvaluationError, match="HumanName has no element 'given1'"
+    ):
+        parse_fhirpath("name.given1").values(raw_patient, env)
+
+
+@pytest.mark.parametrize(
+    "expression", ["deceased", "birthDate", "birthDate.id", "name.family"]
+)
+def test_element__evaluate_returns_empty_for_existing_unset_element(
+    patient, expression
+):
+    assert parse_fhirpath(expression).values(patient) == []
+
+
+def test_element__evaluate_counts_existing_unset_element_as_zero(patient):
+    assert parse_fhirpath("Patient.deceased.count()").values(patient) == [0]
+
+
+def test_element__evaluate_returns_empty_for_unknown_key_of_untyped_mapping():
+    assert parse_fhirpath("name.given1").values({"name": [{"given": ["A"]}]}) == []
+
+
+def test_element__evaluate_returns_empty_for_unknown_key_of_raw_resource_without_release(
+    raw_patient,
+):
+    assert parse_fhirpath("name.given1").values(raw_patient) == []
+
+
+def test_element__evaluate_returns_element_of_any_type_of_choice_base_name(
+    observation,
+):
+    assert parse_fhirpath("value.unit").values(observation) == []
+
+
+def test_element__evaluate_raises_for_element_unknown_to_every_type_of_choice_base_name(
+    observation,
+):
+    with pytest.raises(FHIRPathEvaluationError, match="has no element 'x'"):
+        parse_fhirpath("value.x").values(observation)
+
+
+def test_element__evaluate_returns_element_of_any_type_of_raw_choice_base_name():
+    observation = {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"text": "x"},
+        "valueString": "abc",
+    }
+    assert parse_fhirpath("value.unit").values(observation, env) == []
+
+
+def test_element__evaluate_does_not_check_elements_of_abstract_resource_elements():
+    bundle = core.Bundle(
+        type="collection",
+        entry=[{"fullUrl": "urn:uuid:1", "resource": core.Basic(code={"text": "x"})}],
+    )
+    empty_bundle = core.Bundle(type="collection")
+    assert parse_fhirpath("Bundle.entry.resource.birthDate").values(bundle) == []
+    assert parse_fhirpath("Bundle.entry.resource.birthDate").values(empty_bundle) == []
+
+
+def test_element__evaluate_does_not_check_empty_input(patient):
+    assert parse_fhirpath("name.where(false).given1").values(patient) == []
+
+
+def test_element__evaluate_raises_only_when_every_input_type_lacks_element(patient):
+    patient.telecom = [{"system": "phone"}]
+    assert parse_fhirpath("(name | telecom).given").values(patient) == ["Alice"]
+
+
+def test_element__evaluate_returns_empty_for_unknown_element_with_configuration(
+    patient,
+):
+    with override_config(fhirpath_unknown_elements=True):
+        assert parse_fhirpath("Patient.namexyz").values(patient) == []
+
+
+def test_element__evaluate_returns_empty_for_unknown_element_within_allow_unknown_elements(
+    patient,
+):
+    with allow_unknown_elements():
+        assert parse_fhirpath("name.given1").values(patient) == []
+    with pytest.raises(FHIRPathEvaluationError):
+        parse_fhirpath("name.given1").values(patient)

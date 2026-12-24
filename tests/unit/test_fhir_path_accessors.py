@@ -16,8 +16,10 @@ from fhircraft.fhir.path.accessors import (
     ModelAccessor,
     RootAccessor,
     allow_typed_choice_names,
+    allow_unknown_elements,
     resolve_field,
     typed_choice_names_allowed,
+    unknown_elements_allowed,
 )
 from fhircraft.config import override_config
 from fhircraft.fhir.resources.datatypes.R4.complex import Quantity as R4Quantity
@@ -864,3 +866,93 @@ def test_child__primitive_with_only_extension_resolves_its_value_type(patient_ro
 def test_child__model_in_mapping_is_not_treated_as_primitive(patient):
     root = RootAccessor({"source": patient})
     assert root.child("source").child("id").get() == patient.id
+
+
+def test_allow_unknown_elements__allows_within_block_only():
+    assert unknown_elements_allowed() is False
+    with allow_unknown_elements():
+        assert unknown_elements_allowed() is True
+    assert unknown_elements_allowed() is False
+
+
+def test_unknown_elements_allowed__follows_configuration():
+    with override_config(fhirpath_unknown_elements=True):
+        assert unknown_elements_allowed() is True
+
+
+@pytest.fixture
+def fhir_patient():
+    return R4Patient(name=[{"given": ["Alice"]}])
+
+
+def test_element_accessor_lacks__is_true_for_element_unknown_to_model(fhir_patient):
+    assert RootAccessor(fhir_patient).lacks("namexyz") is True
+
+
+def test_element_accessor_lacks__is_false_for_element_of_model(fhir_patient):
+    assert RootAccessor(fhir_patient).lacks("birthDate") is False
+
+
+def test_element_accessor_lacks__checks_entries_of_list_element(fhir_patient):
+    name = RootAccessor(fhir_patient).child("name")
+    assert name.lacks("given1") is True
+    assert name.lacks("given") is False
+
+
+def test_element_accessor_lacks__checks_declared_model_of_absent_element(
+    fhir_patient,
+):
+    contact = RootAccessor(fhir_patient).child("contact")
+    assert contact.lacks("namexyz") is True
+    assert contact.lacks("relationship") is False
+
+
+def test_element_accessor_lacks__is_false_for_untyped_mapping():
+    assert RootAccessor({"name": "x"}).lacks("namexyz") is False
+
+
+def test_element_accessor_lacks__is_false_for_plain_object():
+    assert RootAccessor("abc").lacks("namexyz") is False
+
+
+def test_element_accessor_lacks__is_false_for_model_allowing_extra_fields():
+    class Open(BaseModel):
+        model_config = ConfigDict(extra="allow")
+
+    assert RootAccessor(Open()).lacks("anything") is False
+
+
+def test_element_accessor_lacks__is_false_for_loose_location(fhir_patient):
+    assert RootAccessor(fhir_patient).loosened().lacks("namexyz") is False
+
+
+def test_element_accessor_loosened__is_inherited_by_child_locations(fhir_patient):
+    name = RootAccessor(fhir_patient).loosened().child("name")
+    assert name.loose is True
+    assert name.lacks("given1") is False
+
+
+def test_element_accessor_loosened__leaves_original_unchanged(fhir_patient):
+    accessor = RootAccessor(fhir_patient)
+    accessor.loosened()
+    assert accessor.loose is False
+
+
+def test_element_accessor_lacks__checks_every_type_of_choice_base_name():
+    observation = R4Observation(status="final", code={"text": "x"}, valueString="a")
+    value = RootAccessor(observation).child("value")
+    assert value.lacks("unit") is False
+    assert value.lacks("namexyz") is True
+
+
+def test_element_accessor_lacks__is_false_for_abstract_resource_element():
+    patient = R4Patient(contained=[{"resourceType": "Basic", "code": {"text": "x"}}])
+    contained = RootAccessor(patient).child("contained")
+    assert contained.lacks("namexyz") is False
+
+
+def test_element_accessor_lacks__checks_model_of_raw_resource():
+    resource = {"resourceType": "Patient"}
+    accessor = RootAccessor(resource, model=R4Patient)
+    assert accessor.lacks("namexyz") is True
+    assert accessor.lacks("name") is False

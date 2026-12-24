@@ -148,6 +148,18 @@ configure(fhirpath_typed_choice_names=True)
 
 The option only affects FHIRPath queries. Patch operations, the mapper and constraint validation always accept typed names. See [Type Choice Elements](fhirpath.md#type-choice-elements) in the FHIRPath guide.
 
+## Allowing Unknown Elements in FHIRPath
+
+FHIRPath raises a `FHIRPathEvaluationError` for an element that the type of its input does not define, so a typo such as `Patient.namexyz` fails instead of silently returning an empty result. If you evaluate expressions that may name elements absent from the data's type, for example expressions shared between resource types, let such elements evaluate to an empty collection with `fhirpath_unknown_elements`:
+
+```python
+from fhircraft import configure
+
+configure(fhirpath_unknown_elements=True)
+```
+
+Constraint validation always evaluates unknown elements to an empty collection, because some invariants of the FHIR specification name elements that a type does not define. See [Unknown Elements](fhirpath.md#unknown-elements) in the FHIRPath guide.
+
 ## Loading Configuration from Environment Variables
 
 Environment variables provide configuration without modifying code, which helps when deploying applications across different environments. You can set validation behavior through environment variables that Fhircraft reads during initialization. This approach keeps configuration separate from code and makes it easy to adjust settings in production, staging, and development environments.
@@ -160,6 +172,7 @@ export FHIRCRAFT_DISABLE_WARNINGS=true
 export FHIRCRAFT_VALIDATION_MODE=lenient
 export FHIRCRAFT_DISABLED_CONSTRAINTS=dom-6,sdf-0
 export FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES=true
+export FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS=true
 ```
 
 Then load these settings in your application code:

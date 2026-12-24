@@ -66,7 +66,10 @@ def _validate_FHIR_element_constraint(
     """
     from fhircraft.config import get_config
     from fhircraft.fhir.path import parse_fhirpath
-    from fhircraft.fhir.path.accessors import allow_typed_choice_names
+    from fhircraft.fhir.path.accessors import (
+        allow_typed_choice_names,
+        allow_unknown_elements,
+    )
     from fhircraft.exceptions import (
         FHIRPathLexingError,
         FHIRPathParsingError,
@@ -113,8 +116,10 @@ def _validate_FHIR_element_constraint(
             if item_root is not None:
                 item_environment.set_environmental("rootResource", item_root)
         try:
-            # Invariants from profiles may use typed names (valueQuantity).
-            with allow_typed_choice_names():
+            # Invariants from profiles may use typed names (valueQuantity), and
+            # those of the specification name elements that some of the types
+            # they apply to do not define (`ele-1` names `id`, absent from `Base`).
+            with allow_typed_choice_names(), allow_unknown_elements():
                 valid = (
                     parse_fhirpath(expression)
                     .evaluate(

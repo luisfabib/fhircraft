@@ -304,12 +304,10 @@ class Reference(MappingTransform):
             str: A string in the format "ResourceType/ResourceId" representing the FHIR reference.
         """
         source_fhirpath = scope.resolve_fhirpath(self.source)
+        source = source_fhirpath.single(scope.get_instances())
         resource_type = (
-            source_fhirpath._invoke(fp.Element("resourceType")).single(
-                scope.get_instances()
-            )
-            or source_fhirpath.single(scope.get_instances()).__class__.__name__
-        )
+            source.get("resourceType") if isinstance(source, dict) else None
+        ) or source.__class__.__name__
         resource_id = source_fhirpath._invoke(fp.Element("id")).single(
             scope.get_instances()
         )
