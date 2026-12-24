@@ -15,8 +15,10 @@ from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.utils import ensure_list
 from fhircraft.fhir.path.accessors import (
     RootAccessor,
+    _type_name,
     mapping_model_for,
     typed_choice_names_allowed,
+    unknown_elements_allowed,
 )
 from fhircraft.fhir.path.collection import (
     FHIRPathCollection,
@@ -624,6 +626,12 @@ def _fhir_type_code(spec: Any, type_name: str) -> str:
     return type_name
 
 
+def _display_type_name(model: type) -> str:
+    """The FHIR type name of *model*, or its class name for backbone elements."""
+    name = _type_name(model)
+    return model.__name__ if name in (None, "BackboneElement", "Element") else name
+
+
 def _root_accessor(value: Any, environment: FHIRPathEnvironment) -> RootAccessor:
     """Entry accessor for *value*; raw resource mappings get their FHIR model if the release is known."""
     model = None
@@ -666,6 +674,12 @@ class Element(FHIRPathNode):
                 element (`Observation.valueQuantity`), which FHIRPath for FHIR does
                 not allow, unless typed names are allowed (configuration option
                 `fhirpath_typed_choice_names`).
+            FHIRPathEvaluationError: If the type of every input item defines no
+                element of that name (`Patient.namexyz`), unless unknown elements
+                are allowed (configuration option `fhirpath_unknown_elements`).
+                Items of unknown type (untyped mappings, objects, the results of
+                `children()`, `descendants()` and `repeat()`) and elements declared
+                as an abstract resource (`Bundle.entry.resource`) are not checked.
         """
         parents = [
             item.accessor or _root_accessor(item.value, environment)
@@ -700,6 +714,24 @@ class Element(FHIRPathNode):
                 )
             elif value is not None:
                 items.append(FHIRPathCollectionItem(value, accessor))
+        # An element no type defines holds no values; only then is it worth checking.
+        if (
+            not items
+            and parents
+            and not unknown_elements_allowed()
+            and all(parent.lacks(self.name) for parent in parents)
+        ):
+            type_names = sorted(
+                {
+                    _display_type_name(model)
+                    for parent in parents
+                    for model in parent.value_types()
+                }
+            )
+            raise FHIRPathEvaluationError(
+                f"'{parents[0].canonical_path}': {' | '.join(type_names)} has no "
+                f"element '{self.name}'."
+            )
         return FHIRPathCollection(items, targets=targets)
 
     def __str__(self):

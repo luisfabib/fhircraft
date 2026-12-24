@@ -49,10 +49,10 @@ class Where(FHIRPathFunction):
         """
         expression_collection = [
             self.expression.evaluate(
-                FHIRPathCollection([value]),
-                environment.with_context(value, index),
+                FHIRPathCollection([item]),
+                environment.with_context(item, index),
             )
-            for index, value in enumerate(collection)
+            for index, item in enumerate(collection._items)
         ]
         checks = [
             bool(collection[0]) if len(collection) > 0 else False
@@ -169,7 +169,15 @@ class Repeat(FHIRPathFunction):
                 )
                 output_collection.extend(new_collection._items)
                 if len(new_collection) > 0:
-                    output_collection.extend(project_recursively(new_collection)._items)
+                    # The projection's results need not have the type of its input,
+                    # so unknown elements of them are not errors when projected again.
+                    output_collection.extend(
+                        project_recursively(
+                            FHIRPathCollection(
+                                item.loosened() for item in new_collection._items
+                            )
+                        )._items
+                    )
             return output_collection
 
         return project_recursively(collection)

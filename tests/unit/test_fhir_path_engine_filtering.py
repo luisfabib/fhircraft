@@ -10,7 +10,12 @@ from fhircraft.fhir.path.engine.literals import Date, Quantity
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import parse_fhirpath
 from fhircraft.fhir.resources.base import FHIRBaseModel
-from fhircraft.fhir.resources.datatypes.R4.core import DomainResource
+from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.fhir.resources.datatypes.R4.core import (
+    DomainResource,
+    Patient,
+    QuestionnaireResponse,
+)
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     Canonical,
     DateTime,
@@ -254,3 +259,23 @@ def test_ofType_filters_fhir_primitive_instances_by_type_not_convertibility():
 def test_ofType_string_representation():
     expression = OfType(TypeSpecifier("Patient"))
     assert str(expression) == "ofType(Patient)"
+
+
+def test_repeat__allows_elements_unknown_to_projected_items():
+    response = QuestionnaireResponse(
+        status="completed",
+        item=[
+            {
+                "linkId": "1",
+                "answer": [{"valueString": "a", "item": [{"linkId": "1.1"}]}],
+            }
+        ],
+    )
+    result = parse_fhirpath("item.repeat(answer | item).linkId").values(response)
+    assert result == ["1.1"]
+
+
+def test_where__raises_for_element_unknown_to_criteria_input():
+    patient = Patient(name=[{"family": "Doe"}])
+    with pytest.raises(FHIRPathEvaluationError, match="has no element 'familyx'"):
+        parse_fhirpath("name.where(familyx = 'Doe')").values(patient)

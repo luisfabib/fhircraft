@@ -868,3 +868,23 @@ def test_validate_slicing_cardinalities__no_slice_instances_skips_check(
     # Should not raise even though cardinality would be violated if checked
     result = validate_slicing_cardinalities(mock_cls, values, "items")
     assert result is values
+
+
+@patch("fhircraft.fhir.path.parse_fhirpath")
+def test__validate_FHIR_element_constraint__allows_unknown_elements(mock_fhirpath):
+    from fhircraft.fhir.path.accessors import unknown_elements_allowed
+
+    allowed = []
+
+    def evaluate(*args, **kwargs):
+        allowed.append(unknown_elements_allowed())
+        return FHIRPathCollection([True])
+
+    mock_fhirpath.return_value.evaluate.side_effect = evaluate
+
+    _validate_FHIR_element_constraint(
+        "test_value", Mock(), "id.exists()", "Human", "ele-1", "error"
+    )
+
+    assert allowed == [True]
+    assert unknown_elements_allowed() is False

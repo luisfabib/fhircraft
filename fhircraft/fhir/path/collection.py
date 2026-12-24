@@ -9,6 +9,7 @@ from typing import Any, Iterable, Self, SupportsIndex
 from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.accessors import (
     ElementAccessor,
+    RootAccessor,
     _root_label,
     resolve_field,
 )
@@ -58,6 +59,15 @@ class FHIRPathCollectionItem:
         if self.accessor is not None:
             return self.accessor.canonical_path
         return _root_label(self.value)
+
+    def loosened(self) -> "FHIRPathCollectionItem":
+        """The same item, at a location marked as reached without a known type.
+
+        Elements its type does not define then evaluate to an empty collection
+        instead of raising an error (see `ElementAccessor.lacks`).
+        """
+        accessor = self.accessor or RootAccessor(self.value)
+        return FHIRPathCollectionItem(self.value, accessor.loosened())
 
     def has_element(self, name: str) -> bool:
         """Whether this item's value declares the FHIRPath element *name*."""

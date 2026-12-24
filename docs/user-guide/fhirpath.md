@@ -86,6 +86,35 @@ assert has_phone == [True]
 
 The FHIR model methods automatically handle environment setup and provide the simplest interface for most use cases.
 
+### Unknown Elements
+
+An element that exists but holds no value gives an empty collection. An element that the type does not define at all is an error, so typos do not go unnoticed:
+
+```python
+from fhircraft.exceptions import FHIRPathEvaluationError
+
+assert patient.query("Patient.deceased") == []  # (1)!
+
+try:
+    patient.query("Patient.name.given1")
+except FHIRPathEvaluationError as error:
+    assert "HumanName has no element 'given1'" in str(error)  # (2)!
+```
+
+1. `deceased[x]` is an element of `Patient`, it just has no value here.
+2. The message names the location and its type: `'Patient.name[0]': HumanName has no element 'given1'.`
+
+The check uses the type of the data, so it also applies to raw dictionaries with a `resourceType` when the FHIR release is known (`%fhirRelease`). It is not made for untyped dictionaries and objects, for the results of `children()`, `descendants()` and `repeat()`, whose items have no common type, or for elements declared as any resource (`Bundle.entry.resource`). The base name of a type-choice element is checked against all of its types: `Observation.value.unit` is valid even when the value is a string.
+
+To evaluate unknown elements to an empty collection instead, set the `fhirpath_unknown_elements` configuration option (or the `FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS=true` environment variable):
+
+```python
+from fhircraft.config import override_config
+
+with override_config(fhirpath_unknown_elements=True):
+    assert patient.query("Patient.name.given1") == []
+```
+
 
 ??? abstract "Technical Documentation"
 

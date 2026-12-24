@@ -47,9 +47,10 @@ class Children(FHIRPathFunction):
                     Element(field).evaluate(
                         FHIRPathCollection([value]),
                         environment,
-                    )
+                    )._items
                 )
-        return FHIRPathCollection(children_collection)
+        # Children have no common type: unknown elements of them are not errors.
+        return FHIRPathCollection(item.loosened() for item in children_collection)
 
 
 class Descendants(FHIRPathFunction):

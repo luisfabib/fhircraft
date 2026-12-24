@@ -550,3 +550,17 @@ def test_context_isolation():
     assert get_config().validation_mode == "strict"
     assert result_in_context == "lenient"
     assert ctx.run(check_config_in_context) == "strict"
+
+
+def test_load_fhirpath_unknown_elements_from_env(monkeypatch):
+    monkeypatch.setenv("FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS", "true")
+
+    load_config_from_env()
+
+    assert get_config().fhirpath_unknown_elements is True
+
+
+def test_override_config__fhirpath_unknown_elements_restored():
+    with override_config(fhirpath_unknown_elements=True):
+        assert get_config().fhirpath_unknown_elements is True
+    assert get_config().fhirpath_unknown_elements is False

@@ -1,12 +1,15 @@
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from typing import Union
 
+import pytest
 from pydantic import BaseModel
 
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.navigation import *
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path.utils import parse_fhirpath
 from fhircraft.fhir.resources.datatypes.R4.complex import Element as El, Extension
+from fhircraft.fhir.resources.datatypes.R4.core import Specimen
 
 env = FHIRPathEnvironment.empty()
 
@@ -92,3 +95,32 @@ def test_descendants_returns_correct_elements():
 def test_descendants_string_representation():
     expression = Descendants()
     assert str(expression) == "descendants()"
+
+
+@pytest.fixture
+def specimen():
+    return Specimen(
+        identifier=[{"value": "1"}], parent=[{"reference": "Specimen/1"}]
+    )
+
+
+def test_children__allows_elements_unknown_to_some_children(specimen):
+    result = parse_fhirpath("children().reference").values(specimen)
+    assert result == ["Specimen/1"]
+
+
+def test_children__allows_elements_unknown_to_every_child(specimen):
+    assert parse_fhirpath("children().namexyz").values(specimen) == []
+
+
+def test_descendants__allows_elements_unknown_to_descendants_in_where(specimen):
+    expression = "descendants().where(reference = 'Specimen/1').reference"
+    assert parse_fhirpath(expression).values(specimen) == ["Specimen/1"]
+
+
+def test_children__keeps_locations_of_children(specimen):
+    result = Children().evaluate(FHIRPathCollection([specimen]), env)
+    assert {item.canonical_path for item in result._items} >= {
+        "Specimen.identifier[0]",
+        "Specimen.parent[0]",
+    }
