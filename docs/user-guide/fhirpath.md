@@ -276,6 +276,10 @@ Fhircraft automatically provides several standard environment variables that giv
 | `%resource` | The resource containing the original context, or the context itself if it is a resource | `Patient` |
 | `%rootResource` | The root resource in the hierarchy (usually the same as `%resource`) | `Bundle` |
 | `%ucum` | The URL for the Unified Code for Units of Measure system | `http://unitsofmeasure.org` |
+| `%loinc` | The URL for the LOINC code system | `http://loinc.org` |
+| `%sct` | The URL for the SNOMED CT code system | `http://snomed.info/sct` |
+| `` %`vs-[name]` `` | The canonical URL of the core value set `[name]` | `http://hl7.org/fhir/ValueSet/administrative-gender` |
+| `` %`ext-[name]` `` | The canonical URL of the core extension `[name]` | `http://hl7.org/fhir/StructureDefinition/patient-birthTime` |
 | `%fhirRelease` | The FHIR release version of the node being evaluated in the expression | `R4B` |
 | `%terminologyService` | An optional caller-supplied terminology service used by `memberOf()`, `subsumes()`, and `subsumedBy()` | _(implementation object)_ |
 

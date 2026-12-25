@@ -23,6 +23,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
 * Added the FHIRPath `toLong()` and `convertsToLong()` functions
 * Added the optional `format` argument of the FHIRPath `toDate()`, `convertsToDate()`, `toDateTime()` and `convertsToDateTime()` functions, a template of date/time format codes (`'dd-MM-yyyy'`, `'MMM d, yyyy h:mm a'`, ...) for String inputs
+* Added the FHIRPath environment variables `%loinc` and `%sct`, and the dynamic `%vs-[name]` and `%ext-[name]` variables, which resolve to the canonical URL of the core value set or extension `[name]` unless set explicitly
 * Added FHIRPath string representations to the `Date`, `DateTime`, `Time` and `Quantity` literals (`str(Date("@2020-01"))` is `2020-01`), and `CALENDAR_DURATIONS` and `format_decimal()` to `fhircraft.fhir.path.engine.literals`
 
 ### Changed
@@ -54,6 +55,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed FHIRPath environment variables written as delimited identifiers (`` %`sct` ``) not being found, since their backticks were kept as part of the name
 * Fixed the FHIRPath `comparable()` function returning `false` instead of an empty collection for an empty argument, rejecting raw FHIR Quantities (JSON) and Quantities with a zero amount, and ignoring that unit text is only comparable with the same unit. It now takes quantities as the comparison operators do
 * Fixed FHIRPath `=`, `!=`, `<`, `>`, `<=`, `>=` and `comparable()` relating calendar durations to UCUM durations above weeks: `1 year = 1 'a'` and `1 month < 1 'mo'` now return an empty collection and `1 year.comparable(1 'a')` is `false`, while `1 year ~ 1 'a'` stays `true`
 * Fixed `model_dump_json()` and XML serialization writing a decimal with a very small exponent out in full (`1e-999999999` as a billion-character `0.000…1`). A decimal is written in fixed-point notation only up to 28 leading zeros, and otherwise in scientific notation (`1E-999999999`)
