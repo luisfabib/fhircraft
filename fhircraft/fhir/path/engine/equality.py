@@ -10,7 +10,7 @@ __all__ = [
 import re
 from collections.abc import Mapping
 from datetime import date, time
-from decimal import Decimal as PythonDecimal
+from decimal import Decimal as PythonDecimal, localcontext
 from typing import Any, cast
 
 from pydantic import BaseModel
@@ -255,14 +255,31 @@ class Equivalent(FHIRPathOperator):
 
             # Get decimal places for each operand
             def decimal_places(val: PythonDecimal) -> int:
-                exponent = val.normalize().as_tuple().exponent
-                return max(0, -exponent) if isinstance(exponent, int) else 0
+                # Counted from the digits, without trailing zeros: `normalize()`
+                # would overflow on `1E+999999999`.
+                _, digits, exponent = val.as_tuple()
+                if not isinstance(exponent, int) or not any(digits):
+                    return 0
+                trailing_zeros = len(digits) - len(
+                    "".join(map(str, digits)).rstrip("0")
+                )
+                return max(0, -(exponent + trailing_zeros))
+
+            def round_to(val: PythonDecimal, places: int) -> PythonDecimal:
+                _, digits, exponent = val.as_tuple()
+                # Rounding keeps a value without digits beyond `places` as it is; so
+                # `1E+999999999` is never expanded to its billion integer digits.
+                if not isinstance(exponent, int) or exponent >= -places:
+                    return val
+                with localcontext() as context:
+                    context.prec = max(context.prec, len(digits) + 1)
+                    return round(val, places)
 
             left_decimal = to_decimal(left)
             right_decimal = to_decimal(right)
             precision = min(decimal_places(left_decimal), decimal_places(right_decimal))
             # Round both to the least precise
-            return round(left_decimal, precision) == round(right_decimal, precision)
+            return round_to(left_decimal, precision) == round_to(right_decimal, precision)
 
         # Boolean equivalence
         elif isinstance(left, (bool, Boolean)):

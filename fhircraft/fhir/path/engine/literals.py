@@ -16,6 +16,7 @@ __all__ = [
     "ureg",
 ]
 
+import math
 import operator
 import re
 import warnings
@@ -23,7 +24,7 @@ from abc import ABC, abstractmethod
 from calendar import monthrange
 from copy import copy
 from dataclasses import dataclass
-from decimal import Decimal as PythonDecimal, InvalidOperation
+from decimal import Decimal as PythonDecimal, DefaultContext, InvalidOperation
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import ClassVar, Optional, Union, Any, TYPE_CHECKING
@@ -260,6 +261,12 @@ class Decimal(PythonDecimal, FHIRPathLiteral):
     """
 
     MAX_ABS_VALUE: ClassVar[PythonDecimal] = PythonDecimal(10) ** 28
+    #: The greatest number of decimal places a Decimal is computed to.
+    MAX_PRECISION: ClassVar[int] = 28
+    #: The least adjusted exponent of a non-zero Decimal that arithmetic is carried
+    #: out on: that of Python's default decimal context, below which values are
+    #: subnormal (`1E-999999999`).
+    MIN_ADJUSTED_EXPONENT: ClassVar[int] = DefaultContext.Emin
     STEP: ClassVar[PythonDecimal] = PythonDecimal("1e-8")
 
     def __new__(cls, value: Any = "0") -> "Decimal":
@@ -273,6 +280,30 @@ class Decimal(PythonDecimal, FHIRPathLiteral):
             raise FHIRPathRuntimeError(f"Invalid value {value!r} for Decimal type") from e
         cls._check_limits(instance)
         return instance
+
+    @classmethod
+    def in_range(cls, value: PythonDecimal) -> bool:
+        """
+        Whether *value* lies in the range of FHIRPath Decimals that arithmetic is
+        carried out on: finite, |value| < `MAX_ABS_VALUE`, and zero or with an
+        adjusted exponent of at least `MIN_ADJUSTED_EXPONENT`.
+        """
+        return (
+            value.is_finite()
+            and value.copy_abs() < cls.MAX_ABS_VALUE
+            and (not value or value.adjusted() >= cls.MIN_ADJUSTED_EXPONENT)
+        )
+
+    @classmethod
+    def from_data(cls, value: PythonDecimal) -> "Decimal":
+        """
+        A Decimal for a finite value read from data, which may lie beyond the
+        FHIRPath Decimal range (`1E+999999999`). Such a value can be compared, but
+        arithmetic on it gives an empty result.
+        """
+        if not value.is_finite():
+            raise FHIRPathRuntimeError(f"Decimal value must be finite, got {value}")
+        return PythonDecimal.__new__(cls, value)
 
     @classmethod
     def _check_limits(cls, value: PythonDecimal) -> None:
@@ -363,6 +394,12 @@ for _name in (
 ):
     setattr(Decimal, _name, _wrap_decimal_operation(_name))
 del _name
+
+
+def _is_infinite(amount: Any) -> bool:
+    """Whether a quantity's *amount* is an infinite float, as a FHIR Quantity whose
+    value is beyond the float range (`1e999999999`) gets."""
+    return isinstance(amount, float) and not math.isfinite(amount)
 
 
 @dataclass
@@ -529,6 +566,12 @@ class Quantity(FHIRPathLiteral):
                 )
             if self._has_same_unit(other):
                 return op(self.value, other.value)
+            if _is_infinite(self.value) or _is_infinite(other.value):
+                # An amount beyond the range of numbers (`1E+999999999 'kg'`) has
+                # no value in other units.
+                raise FHIRPathIncompatibleUnitsError(
+                    f"Cannot convert {self} to compare it with {other}"
+                )
             return op(
                 self.value * self.registry_unit, other.value * other.registry_unit
             )
@@ -740,6 +783,22 @@ def _add_months(value: date | datetime, months: int) -> date | datetime:
 
 def _add_time_quantity(
     value: "Date | DateTime | Time", quantity: Quantity, direction: int
+) -> "Date | DateTime | Time | None":
+    """
+    *value* shifted by the time-valued *quantity* (`direction` 1 adds, -1 subtracts),
+    or `None` when the result lies beyond the range of dates and times, as for
+    `@2020-01-01 + 1E+999999999 'd'`.
+    """
+    if _is_infinite(quantity.value):
+        return None
+    try:
+        return _shift_time_value(value, quantity, direction)
+    except (OverflowError, ValueError):
+        return None
+
+
+def _shift_time_value(
+    value: "Date | DateTime | Time", quantity: Quantity, direction: int
 ) -> "Date | DateTime | Time":
     unit_name = quantity.unit or ""
     unit = _DATE_TIME_UNITS.get(unit_name)
@@ -792,7 +851,7 @@ def _add_time_quantity(
                 "The fractional portion of a date/time arithmetic quantity is ignored "
                 "unless the unit is seconds or milliseconds.",
                 FHIRPathWarning,
-                stacklevel=3,
+                stacklevel=4,
             )
         amount = int(amount)
     if _UNIT_ORDER[unit] > _UNIT_ORDER[target_unit]:
@@ -803,7 +862,7 @@ def _add_time_quantity(
                 "The fractional portion of a date/time arithmetic quantity is ignored "
                 "unless the unit is seconds or milliseconds.",
                 FHIRPathWarning,
-                stacklevel=3,
+                stacklevel=4,
             )
             amount = int(amount)
 

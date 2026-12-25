@@ -1,6 +1,7 @@
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from collections import namedtuple
 from datetime import date
+from decimal import Decimal as PythonDecimal
 
 import pytest
 
@@ -111,6 +112,36 @@ def test_equivalent__incompatible_quantity_units_are_not_equivalent(
     assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
         expected
     ]
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (PythonDecimal("1E+999999999"), 1, False),
+        (PythonDecimal("1E+999999999"), PythonDecimal("1E+999999999"), True),
+        (PythonDecimal("1E-999999999"), 0, True),
+    ],
+)
+def test_equivalent__decimals_with_large_exponents(left, right, expected):
+    result = Equivalent(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+def test_equals__decimal_beyond_decimal_range_is_compared():
+    result = Equals(Literal(PythonDecimal("1E+999999999")), Literal(1)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [False]
+
+
+def test_equals__infinite_quantity_amount_in_other_units_returns_empty_collection():
+    left = Quantity(float("inf"), "kg")
+    result = Equals(Literal(left), Literal(Quantity(1, "g"))).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == FHIRPathCollection()
 
 
 @pytest.mark.parametrize("op", [Equals, NotEquals, Equivalent, NotEquivalent])

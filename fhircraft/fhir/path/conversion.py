@@ -210,7 +210,7 @@ def _literal_from_python(value: Any, allow_unit_text: bool = False) -> FHIRPathL
     if isinstance(value, float):
         return FHIRPathDecimal(str(value))
     if isinstance(value, PythonDecimal):
-        return FHIRPathDecimal(value)
+        return FHIRPathDecimal.from_data(value)
     if isinstance(value, str):
         return String(value)
     if isinstance(value, datetime):

@@ -253,8 +253,12 @@ class DecimalBase(FHIRPrimitiveModel):
         assert isinstance(value, PythonDecimal)
         # A non-positive exponent is written in fixed-point notation without losing
         # digits; a positive one (1E+3) only keeps its precision in scientific notation.
-        exponent = value.as_tuple().exponent
-        return format(value, "f") if isinstance(exponent, int) and exponent <= 0 else str(value)
+        # Fixed-point is limited to 28 leading zeros: it would write `1E-999999999`
+        # out as a billion characters.
+        _, digits, exponent = value.as_tuple()
+        if isinstance(exponent, int) and 0 >= exponent >= -(len(digits) + 28):
+            return format(value, "f")
+        return str(value)
 
     def _operand(self, other: Any) -> Any:
         other = super()._operand(other)
