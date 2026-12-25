@@ -3646,6 +3646,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.TypeSpecifier.resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        resolve
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.TypeSpecifier.evaluate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -5722,6 +5733,34 @@
         
           <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.LegacyAs.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Type">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Type.evaluate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         evaluate
@@ -8383,6 +8422,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.TypeSpecifier.resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        resolve
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.TypeSpecifier.evaluate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -10459,6 +10509,34 @@
         
           <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.LegacyAs.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Type" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Type
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Type">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Type.evaluate" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         evaluate
@@ -13052,6 +13130,17 @@
             <td>
               <div class="doc-md-description">
                 <p>The as() function is supported for backwards compatibility with previous implementations of FHIRPath.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Type&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Type&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.engine.Type">Type</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>A representation of the FHIRPath <a href="https://hl7.org/fhirpath/#type--collection"><code>type()</code></a> function.</p>
               </div>
             </td>
           </tr>
@@ -23396,10 +23485,18 @@ Type specifiers can have qualifiers, e.g. FHIR.Patient, where the qualifier is t
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;resolve&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.TypeSpecifier.resolve&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.TypeSpecifier.resolve">resolve</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Resolve the type specifier to its namespace and type.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.TypeSpecifier.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.TypeSpecifier.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Evaluate the input collection to assert that the entries are valid FHIR resources of the given type.</p>
+                  <p>Resolve the type specifier (see <code>resolve</code>) to the type it names.</p>
                 </div>
               </td>
             </tr>
@@ -23425,6 +23522,116 @@ Type specifiers can have qualifiers, e.g. FHIR.Patient, where the qualifier is t
 <div class="doc doc-object doc-function">
 
 
+<h4 id="fhircraft.fhir.path.engine.TypeSpecifier.resolve" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">resolve</span>
+
+
+<a href="#fhircraft.fhir.path.engine.TypeSpecifier.resolve" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">resolve</span><span class="p">(</span><span class="n">environment</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Resolve the type specifier to its namespace and type.</p>
+<p>FHIR type names are case-sensitive (<code>boolean</code> is a FHIR type, <code>Boolean</code> is not) and are
+resolved for the FHIR release in the environment variable <code>%fhirRelease</code> (R4, with a
+warning, if it is absent or unsupported). An unqualified name is searched in the FHIR
+model first and then in the System model.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>environment</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The environment context for the evaluation.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a>[<a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a>, <a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#type">type</a> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>tuple[str, type | None]: The namespace (<code>'FHIR'</code> or <code>'System'</code>) and the type: a FHIR
+model class, or the Python type of System values. A name the System namespace does
+not define resolves to <code>None</code>, a type no value has.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#NameError">NameError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the namespace is unknown, or the FHIR namespace, searched first or alone,
+does not define the name and neither does the System namespace.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="fhircraft.fhir.path.engine.TypeSpecifier.evaluate" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">evaluate</span>
 
@@ -23444,9 +23651,7 @@ Type specifiers can have qualifiers, e.g. FHIR.Patient, where the qualifier is t
 
     <div class="doc doc-contents ">
 
-        <p>Evaluate the input collection to assert that the entries are valid FHIR resources of the given type.
-The type is resolved based on the namespace and specifier using the FHIR release specified in the environment
-variable <code>%fhirRelease</code>. If the variable is not present, it defaults to "R4" and will warn on usage.</p>
+        <p>Resolve the type specifier (see <code>resolve</code>) to the type it names.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -23472,7 +23677,7 @@ variable <code>%fhirRelease</code>. If the variable is not present, it defaults 
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The collection of items to be evaluated.</p>
+                <p>The input collection (unused).</p>
               </div>
             </td>
             <td>
@@ -23520,7 +23725,8 @@ variable <code>%fhirRelease</code>. If the variable is not present, it defaults 
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The same collection after validation.</p>
+                <p>The resolved type, or an empty collection for a name the
+System namespace does not define.</p>
               </div>
             </td>
           </tr>
@@ -40264,6 +40470,191 @@ in a model.</p>
             <td>
               <div class="doc-md-description">
                 <p>If either expression evaluates to a non-singleton collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="fhircraft.fhir.path.engine.Type" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Type</span>
+            <p class="module-import-path">
+                Path: <code>fhircraft.fhir.path.engine.Type</code>
+            </p>
+
+
+<a href="#fhircraft.fhir.path.engine.Type" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathFunction&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathFunction&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathFunction&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathFunction">FHIRPathFunction</a></code></p>
+
+
+
+        <p>A representation of the FHIRPath <a href="https://hl7.org/fhirpath/#type--collection"><code>type()</code></a> function.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Type.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Type.evaluate">evaluate</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Returns the type information for each item of the input collection: a <code>SimpleTypeInfo</code> for</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Type.evaluate" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">evaluate</span>
+
+
+<a href="#fhircraft.fhir.path.engine.Type.evaluate" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span><span class="n">collection</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span><span class="p">,</span> <span class="n">environment</span><span class="p">:</span> <span class="n"><span title="fhircraft.fhir.path.engine.environment.FHIRPathEnvironment">FHIRPathEnvironment</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Returns the type information for each item of the input collection: a <code>SimpleTypeInfo</code> for
+primitive values (<code>System.Integer</code>, <code>FHIR.boolean</code>) and a <code>ClassInfo</code> for values of complex
+types and resources (<code>FHIR.Patient</code>). Items whose type is unknown are left out, so an empty
+input collection gives an empty result.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>collection</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The input collection.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>environment</code>
+            </td>
+            <td>
+                  <code><span title="fhircraft.fhir.path.engine.environment.FHIRPathEnvironment">FHIRPathEnvironment</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The environment context for the evaluation.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>FHIRPathCollection</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The type information of the input items.</p>
               </div>
             </td>
           </tr>
