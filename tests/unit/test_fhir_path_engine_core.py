@@ -127,6 +127,38 @@ def test_type_specifier__evaluate(type_specifier, expected_value):
     assert result[0] == expected_value
 
 
+@pytest.mark.parametrize(
+    "type_specifier,expected",
+    [
+        ("boolean", ("FHIR", primitive.Boolean)),
+        ("FHIR.boolean", ("FHIR", primitive.Boolean)),
+        ("Patient", ("FHIR", core.Patient)),
+        # Unqualified names the FHIR model lacks fall back to the System model
+        ("Boolean", ("System", bool)),
+        ("String", ("System", str)),
+        ("System.Integer", ("System", int)),
+        # A name the System model lacks is a type no value has
+        ("System.Patient", ("System", None)),
+    ],
+)
+def test_type_specifier_resolve__searches_fhir_then_system_model(
+    type_specifier, expected
+):
+    assert TypeSpecifier(type_specifier).resolve(env) == expected
+
+
+@pytest.mark.parametrize(
+    "type_specifier", ["FHIR.Boolean", "FHIR.patient", "Unknown", "Other.Patient"]
+)
+def test_type_specifier_resolve__rejects_unknown_types(type_specifier):
+    with pytest.raises(NameError):
+        TypeSpecifier(type_specifier).resolve(env)
+
+
+def test_type_specifier_evaluate__is_empty_for_unknown_system_type():
+    assert TypeSpecifier("System.Patient").evaluate(FHIRPathCollection([]), env) == []
+
+
 # --------------------------------------------------
 # RootElement
 # --------------------------------------------------

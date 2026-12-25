@@ -412,6 +412,7 @@ parser_test_cases = (
         "A.ofType(string)",
         Invocation(Element("A"), OfType(TypeSpecifier("string"))),
     ),
+    ("A.type()", Invocation(Element("A"), Type())),
     # ----------------------------------
     # Boolean Operators
     # ----------------------------------

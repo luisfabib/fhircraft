@@ -501,7 +501,7 @@ Some of these literal types support FHIRPath-specific aritmethical and compariso
 ### Type Namespaces
 
 FHIRPath type specifiers support namespaces to distinguish between different type systems. 
-When no namespace is specified, FHIRPath defaults to the `FHIR` namespace. The namespace resolution uses the `%fhirRelease` environment variable to determine which FHIR version's types to use:
+When no namespace is specified, the name is looked up in the `FHIR` namespace first and then in the `System` namespace. Type names are case-sensitive: `boolean` is the FHIR type and `Boolean` the System type, so `Patient.active is Boolean` is `false`. The namespace resolution uses the `%fhirRelease` environment variable to determine which FHIR version's types to use:
 
 ```python
 # These are equivalent - FHIR is the default namespace
@@ -527,8 +527,26 @@ print(f"Birth date is FHIR.date: {birth_is_date}")
 3. This checks if name is a FHIR HumanName type using explicit namespace.
 4. This checks if birth date is a FHIR date type using explicit namespace.
 
-Both `FHIR` and `System` type namespaces are supported. `FHIR` is the default
-when the namespace is omitted.
+Both `FHIR` and `System` type namespaces are supported. A name that neither the
+`FHIR` nor the `System` namespace defines raises an error, except under an explicit
+`System` namespace, where `Patient is System.Patient` is simply `false`.
+
+### Type Information
+
+The `type()` function returns the type of each item as a `SimpleTypeInfo` (primitive types) or `ClassInfo` (complex types and resources), from `fhircraft.fhir.path.type_structures`. Their `namespace`, `name` and `baseType` elements can be navigated like any other:
+
+```python
+patient = fhir.Patient(name=[{"family": "Johnson"}])
+
+print(patient.query("Patient.type().name")[0])
+#> Patient
+print(patient.query("Patient.type().baseType")[0])
+#> FHIR.DomainResource
+print(patient.query("Patient.name.first().type().namespace")[0])
+#> FHIR
+print(patient.query("1.type().name")[0])
+#> Integer
+```
 
 
 ### Type Checking in FHIRPath

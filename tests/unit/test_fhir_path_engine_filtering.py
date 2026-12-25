@@ -199,9 +199,9 @@ ofType_cases = (
     ("ABC", "String"),
     (String(value="ABC"), "String"),
     (12, "Integer"),
-    (12, "UnsignedInt"),
-    (12, "PositiveInt"),
-    (PositiveInt(value=12), "PositiveInt"),
+    (12, "unsignedInt"),
+    (12, "positiveInt"),
+    (PositiveInt(value=12), "positiveInt"),
     (Date("@2024"), "Date"),
     (Quantity(12, "g"), "Quantity"),
 )

@@ -106,7 +106,7 @@ class RuleSource(FHIRMappingEngineComponent):
         if not self.resolved_path:
             raise MapperSourceProcessingError("Source path not resolved")
         condition_fhirpath = self.resolved_path._invoke(
-            fhirpath.LegacyIs(fhirpath.TypeSpecifier(self.definition.type.title()))
+            fhirpath.LegacyIs(fhirpath.TypeSpecifier(self.definition.type))
         )
         return bool(condition_fhirpath.single(scope.get_instances()))
 
