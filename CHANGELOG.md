@@ -54,6 +54,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `comparable()` function returning `false` instead of an empty collection for an empty argument, rejecting raw FHIR Quantities (JSON) and Quantities with a zero amount, and ignoring that unit text is only comparable with the same unit. It now takes quantities as the comparison operators do
+* Fixed FHIRPath `=`, `!=`, `<`, `>`, `<=`, `>=` and `comparable()` relating calendar durations to UCUM durations above weeks: `1 year = 1 'a'` and `1 month < 1 'mo'` now return an empty collection and `1 year.comparable(1 'a')` is `false`, while `1 year ~ 1 'a'` stays `true`
 * Fixed `model_dump_json()` and XML serialization writing a decimal with a very small exponent out in full (`1e-999999999` as a billion-character `0.000…1`). A decimal is written in fixed-point notation only up to 28 leading zeros, and otherwise in scientific notation (`1E-999999999`)
 * Fixed FHIRPath expressions on decimals beyond the FHIRPath Decimal range (`1e999999999`, `1e-999999999`) raising errors. Such a value read from a resource can now be compared (`= 1` is `false`, `> 1` is `true`, `~ 1` is `false`, and a tiny value `~ 0` is `true`), while `+`, `-`, `*` and `/` on it, or on a Quantity with such an amount, return an empty collection, as `div`, `mod` and the math functions already did
 * Fixed FHIRPath `=`, `<`, `>`, `<=` and `>=` converting a Quantity whose amount is beyond the range of numbers (`1e999999999 'kg'`) to other units: they now return an empty collection, and `~` returns `false`

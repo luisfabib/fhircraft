@@ -439,8 +439,13 @@ def to_common_fhirpath_type(
 def validate_fhirpath_parameter(
     value: Any,
     allowed_types: tuple[type[FHIRPathLiteral], ...],
+    *,
+    allow_unit_text: bool = False,
 ) -> FHIRPathLiteral:
-    """Convert and validate a parameter against its allowed FHIRPath literal types."""
+    """Convert and validate a parameter against its allowed FHIRPath literal types.
+
+    `allow_unit_text` is passed on to `to_fhirpath_literal`.
+    """
     if not isinstance(allowed_types, tuple) or not allowed_types:
         raise TypeError("allowed_types must be a non-empty tuple of literal classes.")
     if any(
@@ -450,4 +455,6 @@ def validate_fhirpath_parameter(
     ):
         raise TypeError("allowed_types must contain only FHIRPathLiteral classes.")
 
-    return _convert_to_allowed_type(to_fhirpath_literal(value), allowed_types)
+    return _convert_to_allowed_type(
+        to_fhirpath_literal(value, allow_unit_text=allow_unit_text), allowed_types
+    )

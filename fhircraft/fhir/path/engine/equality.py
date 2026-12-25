@@ -27,7 +27,12 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollectionItem,
     FHIRPathOperator,
 )
-from fhircraft.fhir.path.engine.literals import Boolean, FHIRPathLiteral, TypePrecisionError
+from fhircraft.fhir.path.engine.literals import (
+    Boolean,
+    FHIRPathLiteral,
+    Quantity,
+    TypePrecisionError,
+)
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_left_right_expressions
 
@@ -280,6 +285,10 @@ class Equivalent(FHIRPathOperator):
             precision = min(decimal_places(left_decimal), decimal_places(right_decimal))
             # Round both to the least precise
             return round_to(left_decimal, precision) == round_to(right_decimal, precision)
+
+        # Quantity equivalence: calendar durations match their UCUM durations
+        elif isinstance(left, Quantity) and isinstance(right, Quantity):
+            return left.is_equivalent_to(right)
 
         # Boolean equivalence
         elif isinstance(left, (bool, Boolean)):

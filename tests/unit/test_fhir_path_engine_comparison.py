@@ -285,6 +285,22 @@ def test_comparison__quantity_unit_text_with_another_unit_returns_empty_collecti
     assert comparison(Element("left"), Element("right")).evaluate(collection, env) == []
 
 
+@pytest.mark.parametrize(
+    "comparison", [GreaterThan, LessThan, LessEqualThan, GreaterEqualThan]
+)
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (FHIRPathQuantity(1, "year"), FHIRPathQuantity(1, "a")),
+        (FHIRPathQuantity(1, "mo"), FHIRPathQuantity(1, "month")),
+    ],
+)
+def test_comparison__calendar_and_ucum_durations_above_weeks_return_empty_collection(
+    comparison, left, right
+):
+    assert comparison(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == []
+
+
 def test_comparison__quantities_without_unit_compare_by_value():
     collection = FHIRPathCollection(
         [namedtuple("Resource", ["left", "right"])(Quantity(value=1), Quantity(value=2))]

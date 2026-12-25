@@ -96,6 +96,50 @@ def test_equality_incompatible_quantity_units_returns_empty(op):
     assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == []
 
 
+@pytest.mark.parametrize("op", [Equals, NotEquals])
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Quantity(1, "year"), Quantity(1, "a")),
+        (Quantity(1, "a"), Quantity(1, "years")),
+        (Quantity(1, "month"), Quantity(1, "mo")),
+        (Quantity(1, "week"), Quantity(1, "a")),
+    ],
+)
+def test_equality__calendar_and_ucum_durations_above_weeks_return_empty(op, left, right):
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == []
+
+
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Quantity(1, "week"), Quantity(1, "wk")),
+        (Quantity(1, "day"), Quantity(1, "d")),
+        (Quantity(1, "second"), Quantity(1, "s")),
+        (Quantity(1, "year"), Quantity(12, "months")),
+    ],
+)
+def test_equals__calendar_durations_up_to_weeks_equal_ucum_durations(left, right):
+    assert Equals(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
+        True
+    ]
+
+
+@pytest.mark.parametrize("op, expected", [(Equivalent, True), (NotEquivalent, False)])
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (Quantity(1, "year"), Quantity(1, "a")),
+        (Quantity(2, "years"), Quantity(2, "a")),
+        (Quantity(1, "month"), Quantity(1, "mo")),
+    ],
+)
+def test_equivalent__calendar_durations_match_ucum_durations(op, expected, left, right):
+    assert op(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env) == [
+        expected
+    ]
+
+
 @pytest.mark.parametrize("op, expected", [(Equivalent, False), (NotEquivalent, True)])
 @pytest.mark.parametrize(
     "left, right",

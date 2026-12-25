@@ -6,6 +6,7 @@ import sys
 
 from fhircraft.exceptions import (
     FHIRPathEvaluationError,
+    FHIRPathTypeError,
     FHIRPathWarning,
     FHIRPathException,
 )
@@ -353,6 +354,76 @@ def test_comparable_r5_fhir_quantity():
         unit="mg",
     )
     assert Comparable(quantity).single(collection, env) == True
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (Quantity(1, "cm"), Quantity(1, "[in_i]"), True),
+        (Quantity(1, "cm"), Quantity(1, "s"), False),
+        (Quantity(1, "day"), Quantity(1, "h"), True),
+        (Quantity(1, "week"), Quantity(1, "wk"), True),
+        (Quantity(1, "year"), Quantity(12, "months"), True),
+        (Quantity(1, "year"), Quantity(1, "a"), False),
+        (Quantity(1, "mo"), Quantity(1, "month"), False),
+        (Quantity(1, "week"), Quantity(1, "a"), False),
+        (Quantity(1, "foo"), Quantity(1, "foo"), True),
+        (Quantity(1, "foo"), Quantity(1, "bar"), False),
+    ],
+)
+def test_comparable__is_true_when_the_quantities_can_be_ordered(left, right, expected):
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=left)])
+    assert Comparable(right).evaluate(collection, env) == [expected]
+
+
+def test_comparable__returns_empty_for_empty_argument():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=Quantity(1, "cm"))])
+    result = Comparable(EnvironmentVariable("%quantity")).evaluate(
+        collection, FHIRPathEnvironment.from_environmental(quantity=None)
+    )
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ({"value": 0, "system": "http://unitsofmeasure.org", "code": "mg"}, True),
+        ({"value": 3, "unit": "tablets"}, False),
+        (R4_Quantity(value=0, system="http://unitsofmeasure.org", code="mg"), True),
+    ],
+)
+def test_comparable__converts_fhir_quantities(value, expected):
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=value)])
+    assert Comparable(Quantity(1, "g")).evaluate(collection, env) == [expected]
+
+
+def test_comparable__unit_text_is_comparable_with_the_same_unit():
+    collection = FHIRPathCollection(
+        [FHIRPathCollectionItem(value=R4_Quantity(value=3, unit="tablets"))]
+    )
+    assert Comparable(Quantity(1, "tablets")).evaluate(collection, env) == [True]
+
+
+def test_comparable__converts_integer_input_to_quantity():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=1)])
+    assert Comparable(Quantity(1, "1")).evaluate(collection, env) == [True]
+
+
+def test_comparable__raises_for_non_quantity_input():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value="1 cm")])
+    with pytest.raises(FHIRPathTypeError):
+        Comparable(Quantity(1, "cm")).evaluate(collection, env)
+
+
+def test_comparable__raises_for_non_singleton_argument():
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=Quantity(1, "cm"))])
+    with pytest.raises(FHIRPathEvaluationError):
+        Comparable(EnvironmentVariable("%quantity")).evaluate(
+            collection,
+            FHIRPathEnvironment.from_environmental(
+                quantity=[Quantity(1, "cm"), Quantity(2, "m")]
+            ),
+        )
 
 
 # -------------
