@@ -259,9 +259,11 @@ def test_process__handles_zero_iteration_count(
     [
         ("string", "string-value", True),
         ("string", 123, False),
-        ("integer", "123", True),
+        ("integer", 123, True),
+        ("integer", "123", False),
         ("integer", "string", False),
-        ("boolean", "true", True),
+        ("boolean", True, True),
+        ("boolean", "true", False),
         ("boolean", 123, False),
     ],
 )
