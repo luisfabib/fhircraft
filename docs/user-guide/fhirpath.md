@@ -115,6 +115,30 @@ with override_config(fhirpath_unknown_elements=True):
     assert patient.query("Patient.name.given1") == []
 ```
 
+### Order of `children()` and `descendants()`
+
+The FHIRPath specification leaves the order of the results of `children()` and `descendants()` undefined, so the order-dependent functions `first()`, `last()`, `tail()`, `skip()`, `take()` and the indexer (`[0]`) raise a `FHIRPathEvaluationError` on them. This also applies to every collection derived from them, such as `descendants().where(system = 'phone').first()`. Functions that do not depend on order (`where()`, `select()`, `exists()`, `count()`, `single()`, ...) still work on these collections:
+
+```python
+from fhircraft.exceptions import FHIRPathEvaluationError
+
+assert patient.query("Patient.children().exists()") == [True]
+
+try:
+    patient.query("Patient.children().first()")
+except FHIRPathEvaluationError as error:
+    assert "first() depends on the order of its input" in str(error)
+```
+
+Fhircraft returns children in the order their elements are declared, so if you rely on that order you can allow these functions with the `fhirpath_unordered_subsetting` configuration option (or the `FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING=true` environment variable):
+
+```python
+from fhircraft.config import override_config
+
+with override_config(fhirpath_unordered_subsetting=True):
+    first_child = patient.query("Patient.children().first()")
+```
+
 
 ??? abstract "Technical Documentation"
 

@@ -47,6 +47,10 @@ class FhircraftConfig:
             not define (`Patient.namexyz`) in FHIRPath queries, evaluating them to
             an empty collection. FHIRPath treats them as errors, so they raise an
             error by default.
+        fhirpath_unordered_subsetting: Allow order-dependent FHIRPath functions
+            (`first()`, `last()`, `tail()`, `skip()`, `take()` and the indexer) on
+            collections derived from `children()` or `descendants()`, whose order
+            is undefined. They raise an error by default.
     """
 
     disable_validation_warnings: bool = False
@@ -56,6 +60,7 @@ class FhircraftConfig:
     validation_mode: Literal["strict", "lenient", "skip"] = "strict"
     fhirpath_typed_choice_names: bool = False
     fhirpath_unknown_elements: bool = False
+    fhirpath_unordered_subsetting: bool = False
     terminology_service: TerminologyService | None = field(
         default=None, compare=False, hash=False, repr=False
     )
@@ -103,6 +108,7 @@ def configure(
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
     fhirpath_typed_choice_names: bool | None = None,
     fhirpath_unknown_elements: bool | None = None,
+    fhirpath_unordered_subsetting: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> None:
     """Configure FHIRcraft settings.
@@ -121,6 +127,9 @@ def configure(
         fhirpath_unknown_elements: Allow elements that the type of their input does
             not define (`Patient.namexyz`) in FHIRPath queries, which then give an
             empty collection.
+        fhirpath_unordered_subsetting: Allow order-dependent functions (`first()`,
+            `skip()`, `[0]`, ...) on collections derived from `children()` or
+            `descendants()` in FHIRPath queries.
     """
     current = get_config()
     updates = {
@@ -133,6 +142,7 @@ def configure(
             "validation_mode": validation_mode,
             "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
             "fhirpath_unknown_elements": fhirpath_unknown_elements,
+            "fhirpath_unordered_subsetting": fhirpath_unordered_subsetting,
         }.items()
         if v is not None
     }
@@ -151,6 +161,7 @@ def override_config(
     validation_mode: Literal["strict", "lenient", "skip"] | None = None,
     fhirpath_typed_choice_names: bool | None = None,
     fhirpath_unknown_elements: bool | None = None,
+    fhirpath_unordered_subsetting: bool | None = None,
     terminology_service: TerminologyService | None | object = _UNSET,
 ) -> Generator[FhircraftConfig, None, None]:
     """Context manager for temporary configuration changes.
@@ -170,6 +181,9 @@ def override_config(
         fhirpath_unknown_elements: Allow elements that the type of their input does
             not define (`Patient.namexyz`) in FHIRPath queries, which then give an
             empty collection.
+        fhirpath_unordered_subsetting: Allow order-dependent functions (`first()`,
+            `skip()`, `[0]`, ...) on collections derived from `children()` or
+            `descendants()` in FHIRPath queries.
 
     Yields:
         config (FhircraftConfig): The temporary configuration.
@@ -185,6 +199,7 @@ def override_config(
             "validation_mode": validation_mode,
             "fhirpath_typed_choice_names": fhirpath_typed_choice_names,
             "fhirpath_unknown_elements": fhirpath_unknown_elements,
+            "fhirpath_unordered_subsetting": fhirpath_unordered_subsetting,
         }.items()
         if v is not None
     }
@@ -257,6 +272,8 @@ def load_config_from_env() -> None:
           type-choice elements in FHIRPath queries
         - FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS: 'true' to allow elements that their
           input's type does not define in FHIRPath queries
+        - FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING: 'true' to allow order-dependent
+          FHIRPath functions on results of `children()` and `descendants()`
     """
     kwargs: dict = {}
 
@@ -278,6 +295,9 @@ def load_config_from_env() -> None:
 
     if os.getenv("FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS", "").lower() == "true":
         kwargs["fhirpath_unknown_elements"] = True
+
+    if os.getenv("FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING", "").lower() == "true":
+        kwargs["fhirpath_unordered_subsetting"] = True
 
     if kwargs:
         configure(**kwargs)

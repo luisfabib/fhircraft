@@ -564,3 +564,17 @@ def test_override_config__fhirpath_unknown_elements_restored():
     with override_config(fhirpath_unknown_elements=True):
         assert get_config().fhirpath_unknown_elements is True
     assert get_config().fhirpath_unknown_elements is False
+
+
+def test_load_fhirpath_unordered_subsetting_from_env(monkeypatch):
+    monkeypatch.setenv("FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING", "true")
+
+    load_config_from_env()
+
+    assert get_config().fhirpath_unordered_subsetting is True
+
+
+def test_override_config__fhirpath_unordered_subsetting_restored():
+    with override_config(fhirpath_unordered_subsetting=True):
+        assert get_config().fhirpath_unordered_subsetting is True
+    assert get_config().fhirpath_unordered_subsetting is False

@@ -20,9 +20,26 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     Literal,
 )
-from fhircraft.exceptions import FHIRPathException
+from fhircraft.config import get_config
+from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathException
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 import fhircraft.fhir.path.engine.literals as System
+
+
+def _require_ordered(collection: FHIRPathCollection, operation: str) -> None:
+    """Reject an order-dependent *operation* on a collection whose order is undefined.
+
+    Raises:
+        FHIRPathEvaluationError: If *collection* derives from `children()` or
+            `descendants()`, unless the configuration option
+            `fhirpath_unordered_subsetting` is set.
+    """
+    if collection.unordered and not get_config().fhirpath_unordered_subsetting:
+        raise FHIRPathEvaluationError(
+            f"FHIRPath {operation} depends on the order of its input, which is "
+            "undefined for collections derived from children() or descendants(). "
+            "Set the configuration option fhirpath_unordered_subsetting to allow it."
+        )
 
 
 class Index(FHIRPathNode):
@@ -58,7 +75,16 @@ class Index(FHIRPathNode):
             When the collection addresses a single element location (e.g. `Patient.name`), the result
             carries the accessor of the indexed slot as its `target` even if that position is out of
             bounds, so that it can be written to later.
+
+        Raises:
+            FHIRPathEvaluationError: If the collection derives from `children()` or `descendants()`
+                (see the configuration option `fhirpath_unordered_subsetting`).
         """
+        _require_ordered(collection, "indexer")
+        return self._select(collection)
+
+    def _select(self, collection: FHIRPathCollection) -> FHIRPathCollection:
+        """The index-th item of *collection*, without checking that its order is defined."""
         targets = _targets_of(collection)
         field_targets = [t for t in targets if t.index is None]
         if (
@@ -118,7 +144,7 @@ class Single(FHIRPathFunction):
             raise FHIRPathException(
                 f"Expected single value for single(), instead got {len(collection)} items in the collection"
             )
-        return Index(0).evaluate(collection, environment)
+        return Index(0)._select(collection)
 
 
 class First(FHIRPathFunction):
@@ -142,7 +168,8 @@ class First(FHIRPathFunction):
         Info:
             Equivalent to `Index(0)`.
         """
-        return Index(0).evaluate(collection, environment)
+        _require_ordered(collection, "first()")
+        return Index(0)._select(collection)
 
 
 class Last(FHIRPathFunction):
@@ -166,7 +193,8 @@ class Last(FHIRPathFunction):
         Info:
             Equivalent to `Index(-1)`.
         """
-        return Index(-1).evaluate(collection, environment)
+        _require_ordered(collection, "last()")
+        return Index(-1)._select(collection)
 
 
 class Tail(FHIRPathFunction):
@@ -188,6 +216,7 @@ class Tail(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        _require_ordered(collection, "tail()")
         return FHIRPathCollection(collection._items[1:])
 
 
@@ -218,6 +247,7 @@ class Skip(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        _require_ordered(collection, "skip()")
         # Evaluate the argument to determine the number of items to skip
         num = self._evaluate_argument(self.num, collection, environment).single()
         # Return empty collection if num evaluates to empty collection.
@@ -256,6 +286,7 @@ class Take(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        _require_ordered(collection, "take()")
         num = self._evaluate_argument(self.num, collection, environment).single()
         # Return empty collection if num evaluates to empty collection.
         if num is None:

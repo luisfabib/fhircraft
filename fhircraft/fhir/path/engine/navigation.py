@@ -7,6 +7,7 @@ __all__ = [
 
 from pydantic import BaseModel
 
+from fhircraft.fhir.path.accessors import allow_typed_choice_names
 from fhircraft.fhir.path.engine.core import (
     Element,
     FHIRPathCollection,
@@ -32,25 +33,40 @@ class Children(FHIRPathFunction):
             environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
-            FHIRPathCollection: The output collection.
+            FHIRPathCollection: The output collection, marked as unordered: the specification
+                leaves the order of children undefined, so order-dependent functions such as
+                `first()` reject it.
+
+        Note:
+            The keys of a mapping that are not child elements are skipped: `resourceType` and the
+            primitive extensions of JSON (`_birthDate`), which are children of the primitive value
+            rather than of the mapping. A type-choice element in a mapping is read by its typed key
+            (`deceasedBoolean`), the only key it has there.
         """
         children_collection = []
         for value in collection:
             if isinstance(value, BaseModel):
-                fields = type(value).model_fields
+                fields = list(type(value).model_fields)
             elif isinstance(value, dict):
-                fields = list(value.keys())
+                fields = [
+                    key
+                    for key in value
+                    if key != "resourceType" and not key.startswith("_")
+                ]
             else:
                 fields = []
-            for field in fields:
-                children_collection.extend(
-                    Element(field).evaluate(
-                        FHIRPathCollection([value]),
-                        environment,
-                    )._items
-                )
+            with allow_typed_choice_names():
+                for field in fields:
+                    children_collection.extend(
+                        Element(field).evaluate(
+                            FHIRPathCollection([value]),
+                            environment,
+                        )._items
+                    )
         # Children have no common type: unknown elements of them are not errors.
-        return FHIRPathCollection(item.loosened() for item in children_collection)
+        return FHIRPathCollection(
+            (item.loosened() for item in children_collection), unordered=True
+        )
 
 
 class Descendants(FHIRPathFunction):
@@ -73,6 +89,10 @@ class Descendants(FHIRPathFunction):
             FHIRPathCollection: The output collection.
 
         Note:
-            This function is a shorthand for `repeat(children())`.
+            This function is a shorthand for `repeat(children())`. Like that of `children()`, the
+            order of the result is undefined, so order-dependent functions such as `first()`
+            reject it.
         """
-        return Repeat(Children()).evaluate(collection, environment)
+        return FHIRPathCollection(
+            Repeat(Children()).evaluate(collection, environment), unordered=True
+        )
