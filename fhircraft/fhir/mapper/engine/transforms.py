@@ -189,12 +189,12 @@ class Cast(MappingTransform):
                 )
             )
         else:
-            is_decimal = source_fhirpath._invoke(
-                fp.LegacyIs(fp.TypeSpecifier("Decimal"))
-            ).single(scope.get_instances())
-            is_date = source_fhirpath._invoke(
-                fp.LegacyIs(fp.TypeSpecifier("Date"))
-            ).single(scope.get_instances())
+            is_decimal = source_fhirpath._invoke(fp.ConvertsToDecimal()).single(
+                scope.get_instances()
+            )
+            is_date = source_fhirpath._invoke(fp.ConvertsToDate()).single(
+                scope.get_instances()
+            )
             if is_decimal:
                 return source_fhirpath._invoke(fp.ToDecimal()).single(
                     scope.get_instances()

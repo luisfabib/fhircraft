@@ -8,7 +8,7 @@ __all__ = [
 ]
 
 from decimal import Decimal as PythonDecimal
-from typing import Any
+from typing import Any, get_args
 
 import fhircraft.fhir.path.engine.literals as fhirpath_literals
 from fhircraft.fhir.path.engine.core import (
@@ -22,6 +22,33 @@ from fhircraft.fhir.path.engine.core import (
 from fhircraft.exceptions import FHIRPathRuntimeError
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_fhirpath_collection
+
+
+def _holds_primitive_value_type(value: Any, type_: type) -> bool:
+    """
+    Whether a plain value has the Python type a FHIR primitive model stores, without coercion.
+
+    Validating the value against the model would coerce it (`'1'` and `true` to an integer,
+    `1` to a decimal), so the value's own type is checked first. A boolean is not an integer
+    and an integer is not a decimal.
+    """
+    from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+
+    if not (isinstance(type_, type) and issubclass(type_, FHIRPrimitiveModel)):
+        return False
+    field = type_.model_fields.get("value")
+    if field is None:
+        return False
+    value_types = tuple(
+        arg
+        for arg in (get_args(field.annotation) or (field.annotation,))
+        if isinstance(arg, type) and arg is not type(None)
+    )
+    if PythonDecimal in value_types:
+        value_types += (float,)
+    if isinstance(value, bool) and bool not in value_types:
+        return False
+    return isinstance(value, value_types)
 
 
 class FHIRTypesOperator(FHIRPathNode):
@@ -78,7 +105,10 @@ class FHIRTypesOperator(FHIRPathNode):
                 return type_.__name__ == "Time"
             else:
                 return (
-                    type_utils.is_fhir_primitive_type(value, type_)
+                    (
+                        _holds_primitive_value_type(value, type_)
+                        and type_utils.is_fhir_primitive_type(value, type_)
+                    )
                     or type_utils.is_fhir_complex_type(value, type_)
                     or type_utils.is_fhir_resource_type(value, type_)
                 )

@@ -1,5 +1,6 @@
 from fhircraft.fhir.path.collection import FHIRPathCollection
 from collections import namedtuple
+from decimal import Decimal as PythonDecimal
 
 import pytest
 
@@ -45,17 +46,19 @@ test_cases = (
     (12, "FHIR.integer", True),
     (-12, "FHIR.integer", True),
     (0, "FHIR.integer", True),
-    ("12", "FHIR.integer", True),
-    ("-12", "FHIR.integer", True),
+    ("12", "FHIR.integer", False),
+    ("-12", "FHIR.integer", False),
+    (True, "FHIR.integer", False),
+    (12.0, "FHIR.integer", False),
     # FHIR UnsignedInt type checking
     (12, "FHIR.unsignedInt", True),
-    ("12", "FHIR.unsignedInt", True),
+    ("12", "FHIR.unsignedInt", False),
     (0, "FHIR.unsignedInt", True),
     (-12, "FHIR.unsignedInt", False),
     ("-12", "FHIR.unsignedInt", False),
     # FHIR PositiveInt type checking
     (12, "FHIR.positiveInt", True),
-    ("12", "FHIR.positiveInt", True),
+    ("12", "FHIR.positiveInt", False),
     (0, "FHIR.positiveInt", False),
     (-12, "FHIR.positiveInt", False),
     ("-12", "FHIR.positiveInt", False),
@@ -66,10 +69,12 @@ test_cases = (
     (-12, "System.Integer", True),
     ("-12", "System.Integer", False),
     # FHIR Decimal type checking
-    (23, "FHIR.decimal", True),
+    (23, "FHIR.decimal", False),
     (23.32, "FHIR.decimal", True),
-    ("23.32", "FHIR.decimal", True),
-    ("23", "FHIR.decimal", True),
+    (PythonDecimal("23.32"), "FHIR.decimal", True),
+    ("23.32", "FHIR.decimal", False),
+    ("23", "FHIR.decimal", False),
+    (True, "FHIR.decimal", False),
     # System Decimal type checking
     (23, "System.Decimal", False),
     (23.32, "System.Decimal", True),
@@ -77,9 +82,10 @@ test_cases = (
     ("23", "System.Decimal", False),
     # FHIR Boolean type checking
     (True, "FHIR.boolean", True),
-    ("true", "FHIR.boolean", True),
+    ("true", "FHIR.boolean", False),
     (False, "FHIR.boolean", True),
-    ("false", "FHIR.boolean", True),
+    ("false", "FHIR.boolean", False),
+    (1, "FHIR.boolean", False),
     ("invalid", "FHIR.boolean", False),
     # System Boolean type checking
     (True, "System.Boolean", True),
@@ -180,6 +186,29 @@ def test_legacy_type_functions_use_input_not_enclosing_context(expression, expec
         FHIRPathCollection([42]), env.with_context("outer", 0)
     )
     assert result == expected
+
+
+@pytest.mark.parametrize(
+    "value, type_specifier, expected",
+    [
+        (1, "Integer", True),
+        ("1", "Integer", False),
+        (True, "Integer", False),
+        (1.0, "Decimal", True),
+        (1, "Decimal", False),
+        ("1", "Decimal", False),
+        ("1.0", "Decimal", False),
+        (True, "Decimal", False),
+        (1, "String", False),
+    ],
+)
+def test_legacy_is__does_not_coerce_values_to_unqualified_types(
+    value, type_specifier, expected
+):
+    result = LegacyIs(TypeSpecifier(type_specifier)).evaluate(
+        FHIRPathCollection([value]), env
+    )
+    assert result == [expected]
 
 
 def test_legacy_is_string_representation():
