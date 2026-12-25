@@ -4308,6 +4308,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Quantity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Quantity.is_comparable_with" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_comparable_with
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Quantity.is_equivalent_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_equivalent_to
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -9016,6 +9044,34 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Quantity">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Quantity.is_comparable_with" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_comparable_with
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Quantity.is_equivalent_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        is_equivalent_to
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -28262,6 +28318,35 @@ arithmetic on it gives an empty result.</p>
 
 
 
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;is_comparable_with&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Quantity.is_comparable_with&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Quantity.is_comparable_with">is_comparable_with</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Whether equality and ordering can relate this quantity to <em>other</em>.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;is_equivalent_to&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Quantity.is_equivalent_to&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Quantity.is_equivalent_to">is_equivalent_to</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Whether this quantity is equivalent (<code>~</code>) to <em>other</em>.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
 
 
 
@@ -28276,6 +28361,91 @@ arithmetic on it gives an empty result.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Quantity.is_comparable_with" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_comparable_with</span>
+
+
+<a href="#fhircraft.fhir.path.engine.Quantity.is_comparable_with" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_comparable_with</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Quantity&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Quantity&lt;/code&gt;
+            &lt;/p&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.literals.Quantity&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Quantity">Quantity</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether equality and ordering can relate this quantity to <em>other</em>.</p>
+<p>Beyond compatible units, calendar durations and UCUM durations above
+days and weeks are uncomparable (<code>1 year = 1 'a'</code> is empty), although
+they are equivalent (<code>1 year ~ 1 'a'</code> is true).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Quantity.is_equivalent_to" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">is_equivalent_to</span>
+
+
+<a href="#fhircraft.fhir.path.engine.Quantity.is_equivalent_to" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_equivalent_to</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Quantity&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Quantity&lt;/code&gt;
+            &lt;/p&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.literals.Quantity&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Quantity">Quantity</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether this quantity is equivalent (<code>~</code>) to <em>other</em>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathIncompatibleUnitsError&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathIncompatibleUnitsError&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathIncompatibleUnitsError">FHIRPathIncompatibleUnitsError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the units are incompatible.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
 
 
 
