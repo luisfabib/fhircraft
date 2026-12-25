@@ -200,6 +200,77 @@ def test_with_fhir_environment_preserves_explicit_none_and_normalized_names():
     assert result.get("%rootResource")["id"] == "p"
 
 
+@pytest.mark.parametrize(
+    "key, expected",
+    [
+        ("%ucum", "http://unitsofmeasure.org"),
+        ("%loinc", "http://loinc.org"),
+        ("%sct", "http://snomed.info/sct"),
+    ],
+)
+def test_with_fhir_environment__defines_code_system_urls(key, expected):
+    result = FHIRPathEnvironment().with_fhir_environment("primitive")
+    assert result.get(key) == expected
+
+
+def test_with_fhir_environment__preserves_explicit_code_system_urls():
+    env = FHIRPathEnvironment.from_environmental(loinc="custom-loinc", sct="custom-sct")
+    result = env.with_fhir_environment("primitive")
+    assert result.get("%loinc") == "custom-loinc"
+    assert result.get("%sct") == "custom-sct"
+
+
+# ---------------------------------------------------------------------------
+# Delimited names and dynamic %vs-[name] / %ext-[name] variables
+# ---------------------------------------------------------------------------
+
+
+def test_get_environmental__resolves_delimited_names():
+    env = FHIRPathEnvironment.from_environmental(sct="http://snomed.info/sct")
+    assert env.get("%`sct`") == "http://snomed.info/sct"
+
+
+def test_set_environmental__strips_delimiters_from_names():
+    env = FHIRPathEnvironment()
+    env.set_environmental("%`my var`", 1)
+    assert env.get("%`my var`") == 1
+    assert "%my var" in env
+
+
+def test_delete_environmental__strips_delimiters_from_names():
+    env = FHIRPathEnvironment.from_environmental(foo=1)
+    env.delete_environmental("%`foo`")
+    assert "%foo" not in env
+
+
+@pytest.mark.parametrize(
+    "key, expected",
+    [
+        ("%vs-administrative-gender", "http://hl7.org/fhir/ValueSet/administrative-gender"),
+        ("%`vs-administrative-gender`", "http://hl7.org/fhir/ValueSet/administrative-gender"),
+        ("%ext-patient-birthTime", "http://hl7.org/fhir/StructureDefinition/patient-birthTime"),
+        ("%`ext-patient-birthTime`", "http://hl7.org/fhir/StructureDefinition/patient-birthTime"),
+    ],
+)
+def test_get_environmental__resolves_dynamic_value_set_and_extension_urls(key, expected):
+    assert FHIRPathEnvironment().get(key) == expected
+
+
+def test_get_environmental__explicit_value_overrides_dynamic_variable():
+    env = FHIRPathEnvironment.from_environmental(**{"vs-gender": "custom-url"})
+    assert env.get("%`vs-gender`") == "custom-url"
+
+
+@pytest.mark.parametrize("key", ["%vs-", "%`ext-`", "%vsgender", "%other-gender"])
+def test_get_environmental__raises_for_unresolvable_dynamic_names(key):
+    with pytest.raises(FHIRPathEvaluationError, match="not found"):
+        FHIRPathEnvironment().get(key)
+
+
+def test_get_environmental__returns_default_for_unresolvable_names():
+    assert FHIRPathEnvironment().get("%vs-", None) is None
+
+
 # ---------------------------------------------------------------------------
 # update_environmental / update_contextual
 # ---------------------------------------------------------------------------

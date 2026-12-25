@@ -10,6 +10,32 @@ from fhircraft.exceptions import FHIRPathEvaluationError
 FHIRPATH_ENV_PREFIX = "%"
 FHIRPATH_CONTEXT_PREFIX = "$"
 
+# Dynamic FHIR environment variables: `%vs-[name]` and `%ext-[name]` resolve to the
+# canonical URL of the core value set or extension named `[name]`.
+# (https://hl7.org/fhir/fhirpath.html#variables)
+FHIRPATH_DYNAMIC_VARIABLES = {
+    "vs-": "http://hl7.org/fhir/ValueSet/",
+    "ext-": "http://hl7.org/fhir/StructureDefinition/",
+}
+
+
+def _normalize_environmental_key(key: str) -> str:
+    """Return `key` with the `%` prefix and without identifier delimiters (`` %`sct` `` is `%sct`)."""
+    if key.startswith(FHIRPATH_ENV_PREFIX):
+        key = key[len(FHIRPATH_ENV_PREFIX) :]
+    if len(key) >= 2 and key.startswith("`") and key.endswith("`"):
+        key = key[1:-1]
+    return f"{FHIRPATH_ENV_PREFIX}{key}"
+
+
+def _resolve_dynamic_variable(key: str) -> str | None:
+    """Return the canonical URL of a `%vs-[name]` or `%ext-[name]` variable, or `None`."""
+    name = key[len(FHIRPATH_ENV_PREFIX) :]
+    for prefix, base_url in FHIRPATH_DYNAMIC_VARIABLES.items():
+        if name.startswith(prefix) and len(name) > len(prefix):
+            return f"{base_url}{name[len(prefix):]}"
+    return None
+
 
 class FHIRPathEnvironment:
     """
@@ -18,6 +44,7 @@ class FHIRPathEnvironment:
     Distinguishes between:
     - Environmental variables (%): Set once per query/patch, rarely changed
       Examples: %resource, %context, %fhirRelease, custom %variables
+      `%vs-[name]` and `%ext-[name]` resolve to core canonical URLs unless set explicitly.
     - Contextual variables ($): Updated frequently during traversal
       Examples: $this, $index, $total
     """
@@ -36,9 +63,14 @@ class FHIRPathEnvironment:
     def get(self, key: str, default: Any = PydanticUndefined) -> Any:
         """Get value by identifier (with prefixes)"""
         if key.startswith(FHIRPATH_ENV_PREFIX):
-            value = self._environmental.get(key, default)
-            if value is not PydanticUndefined:
-                return value
+            key = _normalize_environmental_key(key)
+            if key in self._environmental:
+                return self._environmental[key]
+            dynamic_value = _resolve_dynamic_variable(key)
+            if dynamic_value is not None:
+                return dynamic_value
+            if default is not PydanticUndefined:
+                return default
             raise FHIRPathEvaluationError(
                 f"FHIRPath environment variable '{key}' not found in current environment"
             )
@@ -56,9 +88,7 @@ class FHIRPathEnvironment:
 
     def set_environmental(self, key: str, value: Any) -> None:
         """Set environmental variable."""
-        if not key.startswith(FHIRPATH_ENV_PREFIX):
-            key = f"{FHIRPATH_ENV_PREFIX}{key}"
-        self._environmental[key] = value
+        self._environmental[_normalize_environmental_key(key)] = value
 
     def set_contextual(self, key: str, value: Any) -> None:
         """Set contextual variable."""
@@ -68,9 +98,7 @@ class FHIRPathEnvironment:
 
     def delete_environmental(self, key: str) -> None:
         """Remove environmental variable."""
-        if not key.startswith(FHIRPATH_ENV_PREFIX):
-            key = f"{FHIRPATH_ENV_PREFIX}{key}"
-        self._environmental.pop(key, None)
+        self._environmental.pop(_normalize_environmental_key(key), None)
 
     def delete_contextual(self, key: str) -> None:
         """Remove contextual variable."""
@@ -83,12 +111,7 @@ class FHIRPathEnvironment:
     ) -> None:
         """Update multiple environmental variables at once."""
         for key, value in variables.items():
-            normalized_key = (
-                key
-                if key.startswith(FHIRPATH_ENV_PREFIX)
-                else f"{FHIRPATH_ENV_PREFIX}{key}"
-            )
-            if skip_if_present and normalized_key in self._environmental:
+            if skip_if_present and _normalize_environmental_key(key) in self._environmental:
                 continue
             self.set_environmental(key, value)
 
@@ -172,6 +195,8 @@ class FHIRPathEnvironment:
         new_env.update_environmental(
             skip_if_present=True,
             ucum="http://unitsofmeasure.org",
+            loinc="http://loinc.org",
+            sct="http://snomed.info/sct",
             context=item,
             resource=resource,
             rootResource=root_resource,

@@ -111,6 +111,32 @@ def test_default_ucum_variable_is_set():
     assert EnvironmentVariable("%ucum").single(value) == "http://unitsofmeasure.org"
 
 
+def test_default_loinc_variable_is_set():
+    assert EnvironmentVariable("%loinc").single(42) == "http://loinc.org"
+
+
+def test_default_sct_variable_is_set():
+    assert EnvironmentVariable("%sct").single(42) == "http://snomed.info/sct"
+
+
+def test_env_variable_resolves_dynamic_value_set_url():
+    assert (
+        EnvironmentVariable("%`vs-administrative-gender`").single(42)
+        == "http://hl7.org/fhir/ValueSet/administrative-gender"
+    )
+
+
+def test_env_variable_resolves_dynamic_extension_url():
+    assert (
+        EnvironmentVariable("%`ext-patient-birthTime`").single(42)
+        == "http://hl7.org/fhir/StructureDefinition/patient-birthTime"
+    )
+
+
+def test_env_variable_delimited_string_representation_is_preserved():
+    assert str(EnvironmentVariable("%`vs-gender`")) == "%`vs-gender`"
+
+
 # -------------
 # $this
 # -------------
