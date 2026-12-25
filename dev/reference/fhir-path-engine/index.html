@@ -42287,6 +42287,7 @@ keep their exponent notation.</p>
 <p>Distinguishes between:
 - Environmental variables (%): Set once per query/patch, rarely changed
   Examples: %resource, %context, %fhirRelease, custom %variables
+  <code>%vs-[name]</code> and <code>%ext-[name]</code> resolve to core canonical URLs unless set explicitly.
 - Contextual variables ($): Updated frequently during traversal
   Examples: $this, $index, $total</p>
 
