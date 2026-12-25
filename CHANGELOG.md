@@ -20,6 +20,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added typed names to `model_json_schema()`: a type-choice element is described by one property per typed name, and a required element requires exactly one of them
 * Added the `fhirpath_typed_choice_names` configuration option (and `FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES` environment variable) to accept typed names of type-choice elements in FHIRPath queries
 * Added the `fhirpath_unknown_elements` configuration option (and `FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS` environment variable) to evaluate FHIRPath elements unknown to their input's type to an empty collection, and the `allow_unknown_elements()` context manager in `fhircraft.fhir.path.accessors`
+* Added the `fhirpath_unordered_subsetting` configuration option (and `FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING` environment variable) to allow order-dependent FHIRPath functions on collections derived from `children()` and `descendants()`, and the `unordered` attribute of `FHIRPathCollection`
 * Added the FHIRPath polarity operators `+` and `-` on any expression (`-Observation.value`, `-(2 + 3)`), evaluated by the new `Polarity` node in `fhircraft.fhir.path.engine.math`
 * Added the FHIRPath `toLong()` and `convertsToLong()` functions
 * Added the optional `format` argument of the FHIRPath `toDate()`, `convertsToDate()`, `toDateTime()` and `convertsToDateTime()` functions, a template of date/time format codes (`'dd-MM-yyyy'`, `'MMM d, yyyy h:mm a'`, ...) for String inputs
@@ -51,6 +52,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed FHIRPath type specifiers to be case-sensitive and to look up unqualified names in the FHIR model first and then in the System model, as the specification requires: `Patient.active.is(Boolean)` is now `false` (`Boolean` is `System.Boolean`, not `FHIR.boolean`), and `ofType(PositiveInt)` must be written `ofType(positiveInt)`. A name the System namespace does not define (`Patient.is(System.Patient)`) is now `false` instead of raising a `NameError`
 * Changed FHIRPath `is`, `as` and `ofType()` on raw dictionaries to use the type the FHIR model declares for a value, so `Patient.active.is(System.Boolean)` is `false` for a JSON `true` as it is for models, and `as` and `ofType()` keep the locations of their items
 * Changed the FHIRPath `children()` function and the criteria of `where()` to keep the locations of their items, so `children()` results have canonical paths and writable accessors
+* Changed FHIRPath `first()`, `last()`, `tail()`, `skip()`, `take()` and the indexer to raise a `FHIRPathEvaluationError` on collections derived from `children()` or `descendants()` (`Patient.children().skip(1)`, `descendants().where(...).first()`), whose order the specification leaves undefined, unless the `fhirpath_unordered_subsetting` configuration option is set
 
 ### Removed
 
@@ -58,6 +60,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `children()` function on raw dictionaries returning `resourceType` and the JSON primitive extensions (`_birthDate`) as children, and raising a `FHIRPathEvaluationError` for type-choice elements (`deceasedBoolean`)
 * Fixed the R4 `code` type alias also accepting `String`, so that FHIRPath took `code` elements of raw R4 dictionaries (`Patient.gender`) for `string` values and `Patient.gender.is(code)` was `false`
 * Fixed FHIRPath environment variables written as delimited identifiers (`` %`sct` ``) not being found, since their backticks were kept as part of the name
 * Fixed the FHIRPath `comparable()` function returning `false` instead of an empty collection for an empty argument, rejecting raw FHIR Quantities (JSON) and Quantities with a zero amount, and ignoring that unit text is only comparable with the same unit. It now takes quantities as the comparison operators do

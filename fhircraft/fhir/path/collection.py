@@ -100,6 +100,10 @@ class FHIRPathCollection(list[Any]):
     accessor records for engine operations. ``targets`` outlive the values:
     ``Patient.name[0].given[2]`` on an empty resource can still carry the
     accessor where a value could be added.
+
+    ``unordered`` marks a collection whose order is undefined: the result of
+    `children()` or `descendants()`, or one derived from it. Order-dependent
+    functions (`first()`, `skip()`, `[0]`, ...) reject such collections.
     """
 
     def __init__(
@@ -107,7 +111,9 @@ class FHIRPathCollection(list[Any]):
         items: Iterable[Any] = (),
         *,
         targets: Iterable[ElementAccessor] | None = None,
+        unordered: bool = False,
     ) -> None:
+        self.unordered = unordered
         if isinstance(items, FHIRPathCollection):
             self._items = items._items
             self._targets = items._targets if targets is None else tuple(targets)

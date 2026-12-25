@@ -814,7 +814,11 @@ class Invocation(FHIRPathNode):
             FHIRPathCollection: The resulting child collection after the evaluation process.
         """
         parent_collection = self.left.evaluate(collection, environment)
-        return self.right.evaluate(parent_collection, environment)
+        result = self.right.evaluate(parent_collection, environment)
+        if parent_collection.unordered and not result.unordered:
+            # What derives from an unordered collection has no defined order either.
+            return FHIRPathCollection(result, unordered=True)
+        return result
 
     def __eq__(self, other):
         return (

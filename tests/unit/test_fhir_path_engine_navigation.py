@@ -124,3 +124,49 @@ def test_children__keeps_locations_of_children(specimen):
         "Specimen.identifier[0]",
         "Specimen.parent[0]",
     }
+
+
+@pytest.fixture
+def raw_patient():
+    return {
+        "resourceType": "Patient",
+        "birthDate": "1974-12-25",
+        "_birthDate": {"extension": [{"url": "http://example.org", "valueString": "x"}]},
+        "deceasedBoolean": False,
+    }
+
+
+@pytest.fixture
+def r4_env():
+    return FHIRPathEnvironment.from_environmental(fhirRelease="R4")
+
+
+def test_children__skips_resource_type_and_primitive_extensions_of_mappings(
+    raw_patient, r4_env
+):
+    result = Children().evaluate(FHIRPathCollection([raw_patient]), r4_env)
+    assert list(result) == ["1974-12-25", False]
+
+
+def test_children__reads_type_choice_elements_of_mappings_by_typed_key(
+    raw_patient, r4_env
+):
+    result = parse_fhirpath("Patient.children()")._evaluate_wrapped(raw_patient, r4_env)
+    assert False in list(result)
+
+
+def test_children__marks_result_as_unordered(specimen):
+    result = Children().evaluate(FHIRPathCollection([specimen]), env)
+    assert result.unordered is True
+
+
+def test_descendants__marks_result_as_unordered(specimen):
+    result = Descendants().evaluate(FHIRPathCollection([specimen]), env)
+    assert result.unordered is True
+
+
+def test_invocation__keeps_collections_derived_from_children_unordered(specimen):
+    result = parse_fhirpath("children().where(reference.exists())")._evaluate_wrapped(
+        specimen
+    )
+    assert result.unordered is True

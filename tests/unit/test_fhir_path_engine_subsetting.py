@@ -11,12 +11,16 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathCollectionItem,
     FHIRPathException,
 )
+from fhircraft.config import override_config
+from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.path.engine.core import This
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.subsetting import *
 
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path.utils import parse_fhirpath
 from fhircraft.fhir.resources.datatypes.R4 import Coding, CodeableConcept
+from fhircraft.fhir.resources.datatypes.R4.core import Specimen
 
 env = FHIRPathEnvironment.empty()
 
@@ -451,3 +455,56 @@ def test_exclude_returns_common_items_without_duplicates():
         FHIRPathCollectionItem(value="item2"),
         FHIRPathCollectionItem(value="item2"),
     ]
+
+
+# -------------
+# Unordered collections
+# -------------
+
+
+@pytest.fixture
+def specimen():
+    return Specimen(
+        identifier=[{"value": "1"}, {"value": "2"}],
+        parent=[{"reference": "Specimen/1"}],
+    )
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "children().first()",
+        "children().last()",
+        "children().tail()",
+        "children().skip(1)",
+        "children().take(1)",
+        "children()[0]",
+        "descendants().first()",
+        "children().where(value.exists()).first()",
+        "children().value.skip(1)",
+    ],
+)
+def test_order_dependent_functions__reject_collections_derived_from_children(
+    specimen, expression
+):
+    with pytest.raises(FHIRPathEvaluationError, match="fhirpath_unordered_subsetting"):
+        parse_fhirpath(expression).values(specimen)
+
+
+def test_order_dependent_functions__accept_unordered_collections_if_configured(
+    specimen,
+):
+    with override_config(fhirpath_unordered_subsetting=True):
+        result = parse_fhirpath("children().value.skip(1)").values(specimen)
+    assert result == ["2"]
+
+
+def test_single__accepts_unordered_collections(specimen):
+    assert parse_fhirpath("children().reference.single()").values(specimen) == [
+        "Specimen/1"
+    ]
+
+
+def test_order_dependent_functions__accept_ordered_collections(specimen):
+    assert parse_fhirpath("identifier.value.skip(1)").values(specimen) == ["2"]
+    assert parse_fhirpath("identifier[1].value").values(specimen) == ["2"]

@@ -160,6 +160,18 @@ configure(fhirpath_unknown_elements=True)
 
 Constraint validation always evaluates unknown elements to an empty collection, because some invariants of the FHIR specification name elements that a type does not define. See [Unknown Elements](fhirpath.md#unknown-elements) in the FHIRPath guide.
 
+## Allowing Order-Dependent Functions on `children()` and `descendants()`
+
+The order of the results of the FHIRPath functions `children()` and `descendants()` is undefined, so `first()`, `last()`, `tail()`, `skip()`, `take()` and the indexer raise a `FHIRPathEvaluationError` on them and on collections derived from them. To apply these functions to the order in which Fhircraft returns the children (the order the elements are declared in), set `fhirpath_unordered_subsetting`:
+
+```python
+from fhircraft import configure
+
+configure(fhirpath_unordered_subsetting=True)
+```
+
+See [Order of `children()` and `descendants()`](fhirpath.md#order-of-children-and-descendants) in the FHIRPath guide.
+
 ## Loading Configuration from Environment Variables
 
 Environment variables provide configuration without modifying code, which helps when deploying applications across different environments. You can set validation behavior through environment variables that Fhircraft reads during initialization. This approach keeps configuration separate from code and makes it easy to adjust settings in production, staging, and development environments.
@@ -173,6 +185,7 @@ export FHIRCRAFT_VALIDATION_MODE=lenient
 export FHIRCRAFT_DISABLED_CONSTRAINTS=dom-6,sdf-0
 export FHIRCRAFT_FHIRPATH_TYPED_CHOICE_NAMES=true
 export FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS=true
+export FHIRCRAFT_FHIRPATH_UNORDERED_SUBSETTING=true
 ```
 
 Then load these settings in your application code:
