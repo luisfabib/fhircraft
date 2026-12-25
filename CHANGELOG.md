@@ -24,6 +24,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Added the FHIRPath `toLong()` and `convertsToLong()` functions
 * Added the optional `format` argument of the FHIRPath `toDate()`, `convertsToDate()`, `toDateTime()` and `convertsToDateTime()` functions, a template of date/time format codes (`'dd-MM-yyyy'`, `'MMM d, yyyy h:mm a'`, ...) for String inputs
 * Added the FHIRPath environment variables `%loinc` and `%sct`, and the dynamic `%vs-[name]` and `%ext-[name]` variables, which resolve to the canonical URL of the core value set or extension `[name]` unless set explicitly
+* Added the FHIRPath `type()` function, which returns the `SimpleTypeInfo` or `ClassInfo` (in `fhircraft.fhir.path.type_structures`) of each item, with its `namespace`, `name` and `baseType` (`Patient.active.type().name` is `boolean`, `1.type().namespace` is `System`), and `TypeSpecifier.resolve()`, which gives the namespace and type a type specifier names
 * Added FHIRPath string representations to the `Date`, `DateTime`, `Time` and `Quantity` literals (`str(Date("@2020-01"))` is `2020-01`), and `CALENDAR_DURATIONS` and `format_decimal()` to `fhircraft.fhir.path.engine.literals`
 
 ### Changed
@@ -47,6 +48,8 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Changed FHIRPath time literals with a timezone offset (`@T14:34:28Z`, `@T14:34:28+10:00`) to raise a `FHIRPathLexingError`, as time-of-day literals cannot have one. Time values from data or `toTime()` can still have a timezone
 
 * Changed FHIRPath to raise a `FHIRPathEvaluationError` for an element that the type of its input does not define (`Patient.namexyz`, `name.given1`), instead of returning an empty collection ([#601](https://github.com/luisfabib/fhircraft/issues/601)). Elements that exist but have no value still give an empty collection. Untyped dictionaries and objects, raw resources without a known FHIR release, the base name of a type-choice element (checked against all its types), elements declared as `Resource` (`Bundle.entry.resource`) and the results of `children()`, `descendants()` and `repeat()` are not checked, and constraint validation keeps such elements empty
+* Changed FHIRPath type specifiers to be case-sensitive and to look up unqualified names in the FHIR model first and then in the System model, as the specification requires: `Patient.active.is(Boolean)` is now `false` (`Boolean` is `System.Boolean`, not `FHIR.boolean`), and `ofType(PositiveInt)` must be written `ofType(positiveInt)`. A name the System namespace does not define (`Patient.is(System.Patient)`) is now `false` instead of raising a `NameError`
+* Changed FHIRPath `is`, `as` and `ofType()` on raw dictionaries to use the type the FHIR model declares for a value, so `Patient.active.is(System.Boolean)` is `false` for a JSON `true` as it is for models, and `as` and `ofType()` keep the locations of their items
 * Changed the FHIRPath `children()` function and the criteria of `where()` to keep the locations of their items, so `children()` results have canonical paths and writable accessors
 
 ### Removed
@@ -55,6 +58,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the R4 `code` type alias also accepting `String`, so that FHIRPath took `code` elements of raw R4 dictionaries (`Patient.gender`) for `string` values and `Patient.gender.is(code)` was `false`
 * Fixed FHIRPath environment variables written as delimited identifiers (`` %`sct` ``) not being found, since their backticks were kept as part of the name
 * Fixed the FHIRPath `comparable()` function returning `false` instead of an empty collection for an empty argument, rejecting raw FHIR Quantities (JSON) and Quantities with a zero amount, and ignoring that unit text is only comparable with the same unit. It now takes quantities as the comparison operators do
 * Fixed FHIRPath `=`, `!=`, `<`, `>`, `<=`, `>=` and `comparable()` relating calendar durations to UCUM durations above weeks: `1 year = 1 'a'` and `1 month < 1 'mo'` now return an empty collection and `1 year.comparable(1 'a')` is `false`, while `1 year ~ 1 'a'` stays `true`

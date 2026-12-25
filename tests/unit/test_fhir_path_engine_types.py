@@ -11,7 +11,9 @@ from fhircraft.fhir.path.engine.core import (
     TypeSpecifier,
 )
 from fhircraft.fhir.path.engine.literals import Date, Quantity
-from fhircraft.fhir.path.engine.types import Is, As, LegacyIs, LegacyAs
+from fhircraft.fhir.path.engine.types import Is, As, LegacyIs, LegacyAs, Type
+from fhircraft.fhir.path.type_structures import ClassInfo, SimpleTypeInfo
+from fhircraft.fhir.path import parse_fhirpath
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     String as FHIRString,
     Integer as FHIRInteger,
@@ -259,3 +261,113 @@ def test_legacy_as_returns_empty_for_empty_collection():
 def test_legacy_as_string_representation():
     expression = LegacyAs(TypeSpecifier("string"))
     assert str(expression) == "as(string)"
+
+
+@pytest.fixture
+def raw_patient():
+    return {"resourceType": "Patient", "active": True, "gender": "male"}
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("Patient.active.is(boolean)", True),
+        ("Patient.active.is(Boolean)", False),
+        ("Patient.active.is(System.Boolean)", False),
+        ("Patient.gender.is(code)", True),
+        ("Patient.gender.is(string)", True),
+        ("Patient.is(Patient)", True),
+        ("Patient.is(DomainResource)", True),
+        ("Patient.is(System.Patient)", False),
+    ],
+)
+def test_legacy_is__uses_declared_types_of_raw_values(raw_patient, expression, expected):
+    assert parse_fhirpath(expression)._evaluate_wrapped(raw_patient, env) == [expected]
+
+
+def test_legacy_as__keeps_the_location_of_its_input(raw_patient):
+    result = parse_fhirpath("Patient.active.as(boolean)")._evaluate_wrapped(
+        raw_patient, env
+    )
+    assert [item.canonical_path for item in result._items] == ["Patient.active"]
+
+
+# -------------
+# Type
+# -------------
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (1, SimpleTypeInfo(namespace="System", name="Integer", baseType="System.Any")),
+        ("1", SimpleTypeInfo(namespace="System", name="String", baseType="System.Any")),
+        (True, SimpleTypeInfo(namespace="System", name="Boolean", baseType="System.Any")),
+        (
+            PythonDecimal("1.5"),
+            SimpleTypeInfo(namespace="System", name="Decimal", baseType="System.Any"),
+        ),
+        (
+            Date("@2024"),
+            SimpleTypeInfo(namespace="System", name="Date", baseType="System.Any"),
+        ),
+        (
+            Quantity(12, "g"),
+            SimpleTypeInfo(namespace="System", name="Quantity", baseType="System.Any"),
+        ),
+        (
+            FHIRBoolean(value=True),
+            SimpleTypeInfo(namespace="FHIR", name="boolean", baseType="FHIR.Element"),
+        ),
+        (
+            FHIRPositiveInt(value=1),
+            SimpleTypeInfo(namespace="FHIR", name="positiveInt", baseType="FHIR.integer"),
+        ),
+        (
+            Narrative(status="generated", div='<div xmlns="http://www.w3.org/1999/xhtml">x</div>'),
+            ClassInfo(namespace="FHIR", name="Narrative", baseType="FHIR.Element"),
+        ),
+        (
+            Practitioner(active=True),
+            ClassInfo(namespace="FHIR", name="Practitioner", baseType="FHIR.DomainResource"),
+        ),
+    ],
+)
+@pytest.mark.filterwarnings("ignore:.*dom-6.*")
+def test_type_evaluate__returns_type_info_of_values(value, expected):
+    assert Type().evaluate(FHIRPathCollection([value]), env) == [expected]
+
+
+def test_type_evaluate__returns_type_info_of_each_item():
+    result = Type().evaluate(FHIRPathCollection(["a", 1]), env)
+    assert [info.name for info in result] == ["String", "Integer"]
+
+
+def test_type_evaluate__returns_empty_for_empty_collection():
+    assert Type().evaluate(FHIRPathCollection([]), env) == []
+
+
+def test_type_evaluate__skips_values_of_unknown_type():
+    assert Type().evaluate(FHIRPathCollection([object()]), env) == []
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("Patient.type().name", "Patient"),
+        ("Patient.type().namespace", "FHIR"),
+        ("Patient.type().baseType", "FHIR.DomainResource"),
+        ("Patient.active.type().name", "boolean"),
+        ("Patient.active.type().namespace", "FHIR"),
+        ("Patient.gender.type().name", "code"),
+        ("Patient.gender.type().baseType", "FHIR.string"),
+        ("Patient.ofType(Patient).type().name", "Patient"),
+        ("Patient.active.ofType(boolean).type().name", "boolean"),
+    ],
+)
+def test_type_evaluate__uses_declared_types_of_raw_values(raw_patient, expression, expected):
+    assert parse_fhirpath(expression)._evaluate_wrapped(raw_patient, env) == [expected]
+
+
+def test_type_string_representation():
+    assert str(Type()) == "type()"

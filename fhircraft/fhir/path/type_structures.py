@@ -1,45 +1,55 @@
-from pydantic import BaseModel, Field
+"""The reflection structures the FHIRPath [`type()`](https://hl7.org/fhirpath/#reflection) function returns."""
+
+from pydantic import BaseModel, ConfigDict, Field
+
+__all__ = [
+    "TypeInfo",
+    "SimpleTypeInfo",
+    "ClassInfo",
+]
 
 
 class TypeInfo(BaseModel):
     """
-    Represents type information for FHIRPath type specifiers.
+    Type information about a FHIRPath value.
+
+    Its elements are navigated like those of any other value (`type().baseType`).
 
     Attributes:
-        name (str): The name of the type.
+        base_type (str): Qualified name of the base type (FHIRPath element `baseType`), e.g. `'System.Any'`.
     """
 
-    name: str = Field(
-        description="The name of the type.",
-    )
+    model_config = ConfigDict(frozen=True, populate_by_name=True)
+
     base_type: str = Field(
-        description="The base type of the type.",
         alias="baseType",
+        description="Qualified name of the base type of the type.",
     )
 
 
 class SimpleTypeInfo(TypeInfo):
     """
-    Represents simple type information for FHIRPath type specifiers.
+    Type information about a primitive value, such as `System.Integer` or `FHIR.boolean`.
 
     Attributes:
-        name (str): The name of the type.
-        baseType (str): The base type of the type.
+        namespace (str): The namespace (model) of the type, `'System'` or `'FHIR'`.
+        name (str): The name of the type within its namespace.
+        base_type (str): Qualified name of the base type (FHIRPath element `baseType`).
     """
 
-    namespace: str = Field(
-        description="The namespace of the type.",
-        alias="namespace",
-    )
+    namespace: str = Field(description="The namespace (model) of the type.")
+    name: str = Field(description="The name of the type within its namespace.")
 
 
 class ClassInfo(TypeInfo):
     """
-    Represents class type information for FHIRPath type specifiers.
+    Type information about a value of a complex type or a resource, such as `FHIR.Patient`.
 
     Attributes:
-        name (str): The name of the type.
-        baseType (str): The base type of the type.
+        namespace (str): The namespace (model) of the type, `'FHIR'`.
+        name (str): The name of the type within its namespace.
+        base_type (str): Qualified name of the base type (FHIRPath element `baseType`).
     """
 
-    pass
+    namespace: str = Field(description="The namespace (model) of the type.")
+    name: str = Field(description="The name of the type within its namespace.")

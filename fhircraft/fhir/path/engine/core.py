@@ -632,6 +632,44 @@ def _display_type_name(model: type) -> str:
     return model.__name__ if name in (None, "BackboneElement", "Element") else name
 
 
+def fhir_release(environment: FHIRPathEnvironment) -> str:
+    """The FHIR release in the environment variable `%fhirRelease`, R4 (with a warning) if absent or unsupported."""
+    from fhircraft import SUPPORTED_FHIR_RELEASES
+
+    release = environment.get("%fhirRelease")
+    if isinstance(release, FHIRPathCollectionItem):
+        release = release.value
+    if not release:
+        warnings.warn(
+            "No %fhirRelease found in environment. Defaulting to R4 for type resolution.",
+            FHIRPathWarning,
+            stacklevel=3,
+        )
+        return "R4"
+    if release not in SUPPORTED_FHIR_RELEASES:
+        warnings.warn(
+            f"Unsupported %fhirRelease '{release}' found in environment. Defaulting to R4 for type resolution.",
+            FHIRPathWarning,
+            stacklevel=3,
+        )
+        return "R4"
+    return release
+
+
+#: The types of the System namespace, by name, as the Python types of their values.
+_SYSTEM_TYPES: dict[str, type] = {
+    "Boolean": bool,
+    "String": str,
+    "Integer": int,
+    "Long": int,
+    "Decimal": System.Decimal,
+    "Date": System.Date,
+    "DateTime": System.DateTime,
+    "Time": System.Time,
+    "Quantity": System.Quantity,
+}
+
+
 def _root_accessor(value: Any, environment: FHIRPathEnvironment) -> RootAccessor:
     """Entry accessor for *value*; raw resource mappings get their FHIR model if the release is known."""
     model = None
@@ -905,85 +943,80 @@ class TypeSpecifier(FHIRPathNode):
         self.specifier: str = specifier
         self.namespace: str | None = namespace
 
+    def resolve(self, environment: FHIRPathEnvironment) -> tuple[str, type | None]:
+        """
+        Resolve the type specifier to its namespace and type.
+
+        FHIR type names are case-sensitive (`boolean` is a FHIR type, `Boolean` is not) and are
+        resolved for the FHIR release in the environment variable `%fhirRelease` (R4, with a
+        warning, if it is absent or unsupported). An unqualified name is searched in the FHIR
+        model first and then in the System model.
+
+        Args:
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            tuple[str, type | None]: The namespace (`'FHIR'` or `'System'`) and the type: a FHIR
+                model class, or the Python type of System values. A name the System namespace does
+                not define resolves to `None`, a type no value has.
+
+        Raises:
+            NameError: If the namespace is unknown, or the FHIR namespace, searched first or alone,
+                does not define the name and neither does the System namespace.
+        """
+        if self.namespace not in (None, "FHIR", "System"):
+            raise NameError(
+                f"Unknown namespace '{self.namespace}' for type specifier '{self.specifier}'"
+            )
+        if self.namespace in (None, "FHIR"):
+            fhir_type = self._resolve_fhir_type(environment)
+            if fhir_type is not None:
+                return "FHIR", fhir_type
+            if self.namespace == "FHIR":
+                raise NameError(
+                    f"Unknown type specifier '{self.specifier}' in FHIR namespace"
+                )
+        system_type = _SYSTEM_TYPES.get(self.specifier)
+        if system_type is None and self.namespace is None:
+            raise NameError(f"Unknown type specifier '{self.specifier}'")
+        return "System", system_type
+
+    def _resolve_fhir_type(self, environment: FHIRPathEnvironment) -> type | None:
+        """The FHIR model class named by the specifier, matched case-sensitively, if any."""
+        from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+        from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
+
+        model = get_fhir_type(
+            self.specifier, fhir_release(environment), fail_if_not_found=False
+        )
+        if model is None:
+            return None
+        # The registry also resolves the Python class names of primitives (`Boolean`)
+        # and other names case-insensitively; FHIRPath type names are case-sensitive.
+        if getattr(model, "_type", None) == self.specifier or (
+            model.__name__ == self.specifier
+            and not issubclass(model, FHIRPrimitiveModel)
+        ):
+            return model
+        return None
+
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Evaluate the input collection to assert that the entries are valid FHIR resources of the given type.
-        The type is resolved based on the namespace and specifier using the FHIR release specified in the environment
-        variable `%fhirRelease`. If the variable is not present, it defaults to "R4" and will warn on usage.
+        Resolve the type specifier (see `resolve`) to the type it names.
 
         Args:
-            collection (FHIRPathCollection): The collection of items to be evaluated.
+            collection (FHIRPathCollection): The input collection (unused).
             environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
-            collection (FHIRPathCollection): The same collection after validation.
+            collection (FHIRPathCollection): The resolved type, or an empty collection for a name the
+                System namespace does not define.
         """
-        from fhircraft.fhir.resources.datatypes.utils import get_fhir_type
-        from fhircraft import SUPPORTED_FHIR_RELEASES
-
-        namespace = self.namespace or "FHIR"
-        if namespace == "FHIR":
-            self.specifier = self.specifier[0].upper() + self.specifier[1:]
-            release = environment.get("%fhirRelease")
-            if release:
-                release = (
-                    release.value
-                    if isinstance(release, FHIRPathCollectionItem)
-                    else release
-                )
-            if release not in SUPPORTED_FHIR_RELEASES:
-                warnings.warn(
-                    f"Unsupported %fhirRelease '{release}' found in environment. Defaulting to R4 for type resolution.",
-                    FHIRPathWarning,
-                    stacklevel=2,
-                )
-                release = "R4"
-            if not release:
-                warnings.warn(
-                    "No %fhirRelease found in environment. Defaulting to R4 for type resolution.",
-                    FHIRPathWarning,
-                    stacklevel=2,
-                )
-                release = "R4"
-            resolved_type = get_fhir_type(self.specifier, release)
-        elif namespace == "System":
-            from fhircraft.fhir.path.engine.literals import (
-                Date,
-                DateTime,
-                Decimal,
-                Quantity,
-                Time,
-            )
-
-            match self.specifier:
-                case "String":
-                    resolved_type = str
-                case "Boolean":
-                    resolved_type = bool
-                case "Integer":
-                    resolved_type = int
-                case "Long":
-                    resolved_type = int
-                case "Decimal":
-                    resolved_type = Decimal
-                case "Date":
-                    resolved_type = Date
-                case "DateTime":
-                    resolved_type = DateTime
-                case "Time":
-                    resolved_type = Time
-                case "Quantity":
-                    resolved_type = Quantity
-                case _:
-                    raise NameError(
-                        f"Unknown type specifier '{self.specifier}' in System namespace"
-                    )
-        else:
-            raise NameError(
-                f"Unknown namespace '{self.namespace}' for type specifier '{self.specifier}'"
-            )
+        _, resolved_type = self.resolve(environment)
+        if resolved_type is None:
+            return FHIRPathCollection()
         return FHIRPathCollection([FHIRPathCollectionItem(value=resolved_type)])
 
     def __str__(self):

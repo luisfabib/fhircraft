@@ -222,12 +222,14 @@ class OfType(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
-        filtered_collection = FHIRPathCollection()
-        for item in collection:
-            filtered_collection.extend(
-                As(This(), self.type).evaluate(FHIRPathCollection([item]), environment)
+        items = []
+        for item in collection._items:
+            items.extend(
+                As(This(), self.type)
+                .evaluate(FHIRPathCollection([item]), environment)
+                ._items
             )
-        return filtered_collection
+        return FHIRPathCollection(items)
 
     def __str__(self):
         return f"ofType({self.type})"

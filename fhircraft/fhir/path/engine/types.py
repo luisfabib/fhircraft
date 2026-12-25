@@ -5,8 +5,10 @@ __all__ = [
     "LegacyIs",
     "As",
     "LegacyAs",
+    "Type",
 ]
 
+from collections.abc import Mapping
 from decimal import Decimal as PythonDecimal
 from typing import Any, get_args
 
@@ -18,9 +20,12 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     TypeSpecifier,
     This,
+    fhir_release,
 )
 from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.fhir.path.accessors import mapping_model_for
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
+from fhircraft.fhir.path.type_structures import ClassInfo, SimpleTypeInfo, TypeInfo
 from fhircraft.fhir.path.utils import _evaluate_fhirpath_collection
 
 
@@ -51,6 +56,95 @@ def _holds_primitive_value_type(value: Any, type_: type) -> bool:
     return isinstance(value, value_types)
 
 
+def _fhir_model_of(
+    item: FHIRPathCollectionItem, environment: FHIRPathEnvironment
+) -> type | None:
+    """
+    The FHIR model class of an item's value, or `None` if the value is not known to be a FHIR value.
+
+    Models give their own class. Raw JSON values (a `True` read from `Patient.active`) give the
+    model their location declares, and resource mappings the model of their `resourceType`.
+    Literals and other values without a known location are System values.
+    """
+    from fhircraft.fhir.resources.base import FHIRBaseModel
+
+    value = item.value
+    if isinstance(value, FHIRBaseModel):
+        return type(value)
+    accessor = item.accessor
+    if isinstance(value, Mapping):
+        model = accessor.mapping_model(value) if accessor is not None else None
+        if model is None and "resourceType" in value:
+            model = mapping_model_for(value, fhir_release(environment))
+        return model
+    if accessor is None:
+        return None
+    models = accessor.value_types()
+    if len(models) == 1:
+        return models[0]
+    # The base name of a type-choice element of a mapping declares the type of the key present.
+    return accessor._declared_model() if models else None
+
+
+def _fhir_base_type(model: type) -> str:
+    """Qualified name of the FHIR type a FHIR model class derives from, `System.Any` for root types."""
+    own_type = getattr(model, "_type", None)
+    for base in model.__mro__[1:]:
+        base_type = base.__dict__.get("_type")
+        if isinstance(base_type, str) and base_type != own_type:
+            return f"FHIR.{base_type}"
+    return "System.Any"
+
+
+def _system_type_name(value: Any) -> str | None:
+    """The name of the System type of a value, or `None` if it is not a System value."""
+    if isinstance(value, bool):
+        return "Boolean"
+    if isinstance(value, fhirpath_literals.Long):
+        return "Long"
+    if isinstance(value, int):
+        return "Integer"
+    if isinstance(value, str):
+        return "String"
+    if isinstance(value, (float, PythonDecimal)):
+        return "Decimal"
+    for literal in (
+        fhirpath_literals.Quantity,
+        fhirpath_literals.DateTime,
+        fhirpath_literals.Date,
+        fhirpath_literals.Time,
+    ):
+        if isinstance(value, literal):
+            return literal.__name__
+    return None
+
+
+def type_info(
+    item: FHIRPathCollectionItem, environment: FHIRPathEnvironment
+) -> TypeInfo | None:
+    """
+    The FHIRPath type information about the value of a collection item.
+
+    Args:
+        item (FHIRPathCollectionItem): The item.
+        environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+    Returns:
+        TypeInfo | None: A `SimpleTypeInfo` for primitive values, a `ClassInfo` for values of complex
+            types and resources, or `None` if the type of the value is unknown.
+    """
+    from fhircraft.fhir.resources.base.primitives import FHIRPrimitiveModel
+
+    model = _fhir_model_of(item, environment)
+    if model is not None and isinstance(getattr(model, "_type", None), str):
+        info = SimpleTypeInfo if issubclass(model, FHIRPrimitiveModel) else ClassInfo
+        return info(namespace="FHIR", name=model._type, baseType=_fhir_base_type(model))
+    name = _system_type_name(item.value)
+    if name is None:
+        return None
+    return SimpleTypeInfo(namespace="System", name=name, baseType="System.Any")
+
+
 class FHIRTypesOperator(FHIRPathNode):
     """
     Abstract class definition for the category of types FHIRPath operators.
@@ -64,9 +158,9 @@ class FHIRTypesOperator(FHIRPathNode):
         self.type_specifier = type_specifier
         self.left = left
 
-    def _get_singleton_collection_value(
+    def _get_singleton_item(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
-    ) -> Any:
+    ) -> FHIRPathCollectionItem | None:
         left_collection = _evaluate_fhirpath_collection(
             self.left, collection, environment
         )
@@ -76,26 +170,28 @@ class FHIRTypesOperator(FHIRPathNode):
             raise FHIRPathRuntimeError(
                 f"FHIRPath operator {self.__str__()} expected a singleton collection for the left expression, instead got a {len(collection)}-items collection."
             )
-        return left_collection[0]
+        return left_collection._items[0]
 
     def _validate_type_specifier(
-        self, value: Any, environment: FHIRPathEnvironment
+        self, item: FHIRPathCollectionItem, environment: FHIRPathEnvironment
     ) -> bool:
         """
-        Validates the type specifier against the known FHIR types.
-        Raises an error if the type specifier is not valid.
-        """
-        # Laxy import to avoid circular dependencies
-        from fhircraft.fhir.resources.datatypes import utils as type_utils
-        from fhircraft.fhir.resources.base import FHIRBaseModel
+        Whether the item's value is of the type the type specifier names, or a subtype of it.
 
-        type_: type = self.type_specifier.evaluate(FHIRPathCollection(), environment)[0]
-        namespace = self.type_specifier.namespace or "FHIR"
+        Raises:
+            NameError: If the type specifier cannot be resolved (see `TypeSpecifier.resolve`).
+        """
+        # Lazy import to avoid circular dependencies
+        from fhircraft.fhir.resources.datatypes import utils as type_utils
+
+        namespace, type_ = self.type_specifier.resolve(environment)
+        value = item.value
+        model = _fhir_model_of(item, environment)
         if namespace == "FHIR":
+            if model is not None:
+                return issubclass(model, type_)
             # Handle the FHIRPath literal types as special cases
-            if isinstance(value, FHIRBaseModel):
-                return isinstance(value, type_)
-            elif isinstance(value, fhirpath_literals.Quantity):
+            if isinstance(value, fhirpath_literals.Quantity):
                 return type_.__name__ == "Quantity"
             elif isinstance(value, fhirpath_literals.Date):
                 return type_.__name__ == "Date"
@@ -103,26 +199,25 @@ class FHIRTypesOperator(FHIRPathNode):
                 return type_.__name__ == "DateTime"
             elif isinstance(value, fhirpath_literals.Time):
                 return type_.__name__ == "Time"
-            else:
-                return (
-                    (
-                        _holds_primitive_value_type(value, type_)
-                        and type_utils.is_fhir_primitive_type(value, type_)
-                    )
-                    or type_utils.is_fhir_complex_type(value, type_)
-                    or type_utils.is_fhir_resource_type(value, type_)
+            return (
+                (
+                    _holds_primitive_value_type(value, type_)
+                    and type_utils.is_fhir_primitive_type(value, type_)
                 )
-        elif namespace == "System":
-            if type_ is fhirpath_literals.Decimal and isinstance(
-                value, (float, PythonDecimal)
-            ):
-                # Plain floats and decimals (e.g. FHIR decimal primitive values) are System.Decimal values
-                return True
-            return isinstance(value, type_)
-        else:
-            raise FHIRPathRuntimeError(
-                f"Invalid type specifier namespace '{self.type_specifier.namespace}' in operator {self.__str__()}. Expected 'FHIR' or 'System'."
+                or type_utils.is_fhir_complex_type(value, type_)
+                or type_utils.is_fhir_resource_type(value, type_)
             )
+        # System namespace: FHIR values are not System values
+        if type_ is None or model is not None:
+            return False
+        if type_ is fhirpath_literals.Decimal and isinstance(
+            value, (float, PythonDecimal)
+        ):
+            # Plain floats and decimals are System.Decimal values
+            return True
+        if type_ is int and isinstance(value, bool):
+            return False
+        return isinstance(value, type_)
 
     def __str__(self):
         raise NotImplementedError("Subclasses must implement __str__ method.")
@@ -170,15 +265,11 @@ class Is(FHIRTypesOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        value = self._get_singleton_collection_value(collection, environment)
-        if value is None:
+        item = self._get_singleton_item(collection, environment)
+        if item is None:
             return FHIRPathCollection()
         return FHIRPathCollection(
-            [
-                FHIRPathCollectionItem.wrap(
-                    self._validate_type_specifier(value, environment)
-                )
-            ]
+            [FHIRPathCollectionItem.wrap(self._validate_type_specifier(item, environment))]
         )
 
     def __str__(self):
@@ -250,12 +341,12 @@ class As(FHIRTypesOperator):
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
         """
-        value = self._get_singleton_collection_value(collection, environment)
-        if value is None:
+        item = self._get_singleton_item(collection, environment)
+        if item is None:
             return FHIRPathCollection()
         return (
-            FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
-            if self._validate_type_specifier(value, environment)
+            FHIRPathCollection([item])
+            if self._validate_type_specifier(item, environment)
             else FHIRPathCollection()
         )
 
@@ -297,3 +388,43 @@ class LegacyAs(FHIRPathFunction):
 
     def __str__(self):
         return f"as({self.type_specifier})"
+
+
+class Type(FHIRPathFunction):
+    """
+    A representation of the FHIRPath [`type()`](https://hl7.org/fhirpath/#type--collection) function.
+    """
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the type information for each item of the input collection: a `SimpleTypeInfo` for
+        primitive values (`System.Integer`, `FHIR.boolean`) and a `ClassInfo` for values of complex
+        types and resources (`FHIR.Patient`). Items whose type is unknown are left out, so an empty
+        input collection gives an empty result.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The type information of the input items.
+        """
+        return FHIRPathCollection(
+            info
+            for item in collection._items
+            if (info := type_info(item, environment)) is not None
+        )
+
+    def __str__(self):
+        return "type()"
+
+    def __repr__(self):
+        return "Type()"
+
+    def __eq__(self, other):
+        return isinstance(other, Type)
+
+    def __hash__(self):
+        return hash("type()")
