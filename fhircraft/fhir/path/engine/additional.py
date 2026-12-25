@@ -50,7 +50,12 @@ from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.resources.datatypes.registry import get_fhir_type_by_url
 from fhircraft.fhir.resources.datatypes.utils import is_fhir_primitive
-from fhircraft.exceptions import FHIRPathEvaluationError, FHIRPathWarning
+from fhircraft.exceptions import (
+    FHIRPathEvaluationError,
+    FHIRPathTypeError,
+    FHIRPathWarning,
+)
+from fhircraft.fhir.path.conversion import validate_fhirpath_parameter
 
 
 def _get_terminology_service(
@@ -1014,32 +1019,33 @@ class Comparable(FHIRPathFunction):
         Returns:
             FHIRPathCollection: The output collection.
         """
-        if len(collection) == 0:
+        argument = self._evaluate_argument(self.quantity, collection, environment)
+        if len(collection) > 1 or len(argument) > 1:
+            raise FHIRPathEvaluationError(
+                "comparable() requires a singleton input and a singleton argument."
+            )
+        if (
+            not collection
+            or not argument
+            or collection[0] is None
+            or argument[0] is None
+        ):
             return FHIRPathCollection()
-        elif len(collection) != 1:
-            raise FHIRPathException("comparable() requires a singleton collection.")
-        query_quantity = self._evaluate_argument(
-            self.quantity, collection, environment
-        ).single()
-        collection_value = collection[0]
-        if (collection_value is None) or (query_quantity is None):
-            return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
-        if collection_value and not Quantity.is_quantity(collection_value):
-            raise FHIRPathException(
-                f"Comparable() can only be called on Quantity types, got: {type(collection_value)}"
-            )
-        input_quantity: Quantity = Quantity.parse_quantity(collection_value)
-        query_quantity: Quantity = Quantity.parse_quantity(query_quantity)
+        # Quantities are taken as the comparison operators take them, so that
+        # comparable() is true exactly when those can order the quantities.
+        input_quantity = self._as_quantity(collection[0], "input")
+        other_quantity = self._as_quantity(argument[0], "argument")
+        return FHIRPathCollection.wrap(input_quantity.is_comparable_with(other_quantity))
 
-        if query_quantity and not Quantity.is_quantity(query_quantity):
-            raise FHIRPathException(
-                f"Comparable() input did not evaluate to a Quantity, it was: {type(query_quantity)}"
+    @staticmethod
+    def _as_quantity(value: Any, role: str) -> Quantity:
+        try:
+            quantity = validate_fhirpath_parameter(
+                value, (Quantity,), allow_unit_text=True
             )
-
-        return FHIRPathCollection(
-            [
-                FHIRPathCollectionItem.wrap(
-                    input_quantity.is_compatible_with(query_quantity)
-                )
-            ]
-        )
+        except FHIRPathTypeError as error:
+            raise FHIRPathTypeError(
+                f"comparable() {role} must be a Quantity, got {type(value).__name__}."
+            ) from error
+        assert isinstance(quantity, Quantity)
+        return quantity

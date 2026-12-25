@@ -138,6 +138,25 @@ CALENDAR_DURATIONS = {
     for suffix in ("", "s")
 }
 
+#: UCUM years and months, the definite durations above weeks.
+_UCUM_YEARS_AND_MONTHS = frozenset(
+    {"a", "a_t", "a_j", "a_g", "mo", "mo_s", "mo_j", "mo_g"}
+)
+
+
+def _is_calendar_vs_long_definite_duration(left: str, right: str) -> bool:
+    """Whether a calendar duration and a UCUM unit are uncomparable for their length.
+
+    Calendar durations and definite (UCUM) durations above days and weeks cannot
+    be compared: `1 year = 1 'a'` is empty, while `1 week = 1 'wk'` is true.
+    """
+    left_calendar = CALENDAR_DURATIONS.get(left)
+    right_calendar = CALENDAR_DURATIONS.get(right)
+    if (left_calendar is None) == (right_calendar is None):
+        return False
+    calendar, ucum = (left_calendar, right) if left_calendar else (right_calendar, left)
+    return calendar in ("year", "month") or ucum in _UCUM_YEARS_AND_MONTHS
+
 
 def format_decimal(value: Any) -> str:
     """A decimal in the FHIRPath `(-)?#0.0#` string format, keeping its precision.
@@ -556,11 +575,38 @@ class Quantity(FHIRPathLiteral):
             # A unit outside the registry is comparable with no other unit.
             return False
 
-    def __comparison__(self, other, op) -> bool:
+    def is_comparable_with(self, other: "Quantity") -> bool:
+        """Whether equality and ordering can relate this quantity to *other*.
+
+        Beyond compatible units, calendar durations and UCUM durations above
+        days and weeks are uncomparable (`1 year = 1 'a'` is empty), although
+        they are equivalent (`1 year ~ 1 'a'` is true).
+        """
+        return self.is_compatible_with(other) and (
+            self._has_same_unit(other)
+            or not _is_calendar_vs_long_definite_duration(
+                self.unit or "", other.unit or ""
+            )
+        )
+
+    def is_equivalent_to(self, other: "Quantity") -> bool:
+        """Whether this quantity is equivalent (`~`) to *other*.
+
+        Raises:
+            FHIRPathIncompatibleUnitsError: If the units are incompatible.
+        """
+        return self.__comparison__(other, operator.eq, equivalence=True)
+
+    def __comparison__(self, other, op, *, equivalence: bool = False) -> bool:
         if isinstance(other, PythonDecimal):
             other = float(other)
         if isinstance(other, Quantity):
-            if not self.is_compatible_with(other):
+            related = (
+                self.is_compatible_with(other)
+                if equivalence
+                else self.is_comparable_with(other)
+            )
+            if not related:
                 raise FHIRPathIncompatibleUnitsError(
                     f"Cannot perform logical comparisons between incompatible units: {self.unit} and {other.unit}"
                 )
