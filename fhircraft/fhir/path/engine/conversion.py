@@ -188,9 +188,12 @@ def _as_literal(value: Any) -> FHIRPathLiteral | None:
     if quantity is not None:
         return quantity
     try:
-        return to_fhirpath_literal(value)
+        literal = to_fhirpath_literal(value)
     except (FHIRPathTypeError, FHIRPathRuntimeError, TypeError):
         return None
+    if isinstance(literal, FHIRPathDecimal) and not FHIRPathDecimal.in_range(literal):
+        return None
+    return literal
 
 
 def _in_range(value: int, bounds: tuple[int, int]) -> bool:

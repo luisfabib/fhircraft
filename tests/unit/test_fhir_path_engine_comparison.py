@@ -2,6 +2,7 @@ from fhircraft.fhir.path.collection import FHIRPathCollection
 import pytest
 from collections import namedtuple
 from datetime import date, datetime
+from decimal import Decimal as PythonDecimal
 from operator import gt, lt, le, ge
 
 from fhircraft.exceptions import FHIRPathTypeError
@@ -95,6 +96,29 @@ def test_comparison_rejects_incompatible_types(comparison, left, right):
     )
     with pytest.raises(FHIRPathTypeError):
         comparison(Element("left"), Element("right")).evaluate(collection, env)
+
+
+@pytest.mark.parametrize(
+    "comparison, expected", [(GreaterThan, True), (LessThan, False)]
+)
+def test_comparison__decimal_beyond_decimal_range_is_compared(comparison, expected):
+    result = comparison(
+        Literal(PythonDecimal("1E+999999999")), Literal(1)
+    ).evaluate(FHIRPathCollection(), env)
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "comparison", [GreaterThan, LessThan, LessEqualThan, GreaterEqualThan]
+)
+def test_comparison__infinite_quantity_amount_in_other_units_returns_empty_collection(
+    comparison,
+):
+    left = FHIRPathQuantity(float("inf"), "kg")
+    result = comparison(Literal(left), Literal(FHIRPathQuantity(1, "g"))).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == FHIRPathCollection()
 
 
 @pytest.mark.parametrize(

@@ -1,8 +1,8 @@
 """The tree navigation module contains the object representations of the math category FHIRPath operators/functions."""
 
-from math import ceil, exp, floor, log, sqrt
+from math import ceil, exp, floor, isfinite, log, sqrt
 from typing import Callable
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathOperator,
@@ -68,14 +68,18 @@ def _is_decimal_operation(left, right) -> bool:
 
 def _out_of_decimal_range(*values) -> bool:
     """
-    Whether a decimal value lies outside the range of FHIRPath Decimals
-    (non-finite, or |value| >= 10**28). Operations on such values give an empty result.
+    Whether a decimal value, or the amount of a quantity, lies outside the range of
+    FHIRPath Decimals (see `FHIRPathDecimal.in_range`). Operations on such values
+    give an empty result.
     """
-    return any(
-        isinstance(value, Decimal)
-        and (not value.is_finite() or value.copy_abs() >= FHIRPathDecimal.MAX_ABS_VALUE)
-        for value in values
-    )
+    for value in values:
+        if isinstance(value, Quantity):
+            value = value.value
+        if isinstance(value, float) and not isfinite(value):
+            return True
+        if isinstance(value, Decimal) and not FHIRPathDecimal.in_range(value):
+            return True
+    return False
 
 
 def _numeric_operands(left, right) -> tuple:
@@ -169,6 +173,8 @@ class Addition(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        if _out_of_decimal_range(left, right):
+            return FHIRPathCollection()
         # Perform addition based on the types of the operands
         if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
@@ -176,9 +182,12 @@ class Addition(FHIRPathMathOperator):
             )
         else:
             try:
-                return FHIRPathCollection.wrap(left + right)
+                result = left + right
             except FHIRPathIncompatibleUnitsError:
                 return FHIRPathCollection()
+            if result is None:  # A date/time shifted beyond the range of dates
+                return FHIRPathCollection()
+            return FHIRPathCollection.wrap(result)
 
 
 class Subtraction(FHIRPathMathOperator):
@@ -226,6 +235,8 @@ class Subtraction(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        if _out_of_decimal_range(left, right):
+            return FHIRPathCollection()
         # Perform subtraction based on the types of the operands
         if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
@@ -233,9 +244,12 @@ class Subtraction(FHIRPathMathOperator):
             )
         else:
             try:
-                return FHIRPathCollection.wrap(left - right)
+                result = left - right
             except FHIRPathIncompatibleUnitsError:
                 return FHIRPathCollection()
+            if result is None:  # A date/time shifted beyond the range of dates
+                return FHIRPathCollection()
+            return FHIRPathCollection.wrap(result)
 
 
 class Multiplication(FHIRPathMathOperator):
@@ -283,6 +297,8 @@ class Multiplication(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        if _out_of_decimal_range(left, right):
+            return FHIRPathCollection()
         # Perform subtraction based on the types of the operands
         if _is_decimal_operation(left, right):
             return FHIRPathCollection.wrap(
@@ -342,6 +358,8 @@ class Division(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        if _out_of_decimal_range(left, right):
+            return FHIRPathCollection()
         if right == 0 or (isinstance(right, System.Quantity) and right.value == 0):
             return FHIRPathCollection()
         # Perform subtraction based on the types of the operands
@@ -713,13 +731,25 @@ class Round(FHIRPathMathFunction):
                 isinstance(precision, IntegerBase)
                 and (precision := precision.value) is None
             )
-            or precision < 0
         ):
             raise FHIRPathRuntimeError(
-                "The precision argument of the round function must be a non-negative integer."
+                "The precision argument of the round function must be an integer."
             )
-        self.math_operation = lambda x: round(x, precision)
+        # A negative precision, or one beyond the precision of FHIRPath Decimals
+        # (`1.5.round(2000000000)` would have two billion digits), gives empty.
+        if not 0 <= precision <= FHIRPathDecimal.MAX_PRECISION:
+            return FHIRPathCollection()
+        self.math_operation = lambda x: _round(x, precision)
         return super().evaluate(collection, environment)
+
+
+def _round(value, precision: int):
+    """*value* rounded to *precision* decimal places, keeping all its integer digits."""
+    if not isinstance(value, Decimal):
+        return round(value, precision)
+    with localcontext() as context:
+        context.prec = max(context.prec, value.adjusted() + precision + 2)
+        return round(value, precision)
 
 
 class Sqrt(FHIRPathMathFunction):

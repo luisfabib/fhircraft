@@ -89,6 +89,28 @@ def test_addition__incompatible_units_returns_empty_collection():
     assert result == FHIRPathCollection()
 
 
+@pytest.mark.parametrize("operator", [Addition, Subtraction, Multiplication, Division])
+@pytest.mark.parametrize(
+    "left",
+    [
+        PythonDecimal("1E+999999999"),
+        PythonDecimal("1E-999999999"),
+        FHIRDecimal(value="1e999999999"),
+    ],
+)
+def test_arithmetic__out_of_range_decimal_returns_empty_collection(operator, left):
+    result = operator(Literal(left), Literal(2)).evaluate(FHIRPathCollection(), env)
+    assert result == FHIRPathCollection()
+
+
+@pytest.mark.parametrize("operator", [Addition, Subtraction, Multiplication, Division])
+def test_arithmetic__infinite_quantity_amount_returns_empty_collection(operator):
+    result = operator(
+        Literal(Quantity(float("inf"), "kg")), Literal(Quantity(2, "kg"))
+    ).evaluate(FHIRPathCollection(), env)
+    assert result == FHIRPathCollection()
+
+
 def test_addition_string_representation():
     expression = Addition(Element("left"), Element("right"))
     assert str(expression) == "left + right"
@@ -214,6 +236,24 @@ def test_date_time_subtraction(value, quantity, expected):
 def test_date_time_arithmetic_warns_when_fraction_is_ignored():
     with pytest.warns(FHIRPathWarning, match="fractional portion"):
         assert Date("@2020-01-01") + Quantity(1.5, "day") == Date("@2020-01-02")
+
+
+@pytest.mark.parametrize("operator", [Addition, Subtraction])
+@pytest.mark.parametrize(
+    "value, quantity",
+    [
+        (Date("@2020-01-01"), Quantity(float("inf"), "d")),
+        (Date("@2020-01-01"), Quantity(100000, "years")),
+        (DateTime("@2020-01-01T00:00:00"), Quantity(10**12, "seconds")),
+    ],
+)
+def test_date_time_arithmetic__beyond_date_range_returns_empty_collection(
+    operator, value, quantity
+):
+    result = operator(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == FHIRPathCollection()
 
 
 @pytest.mark.parametrize(
@@ -988,6 +1028,20 @@ def test_round__out_of_range_decimal_returns_empty_collection():
         FHIRPathCollection(collection), env
     )
     assert result == FHIRPathCollection()
+
+
+@pytest.mark.parametrize("precision", [-1, 29, 2000000000])
+def test_round__precision_outside_decimal_precision_returns_empty_collection(precision):
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=System.Decimal("1.5"))])
+    result = Round(precision).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+def test_round__rounds_to_the_greatest_decimal_precision():
+    value = System.Decimal("123456789.5")
+    collection = FHIRPathCollection([FHIRPathCollectionItem(value=value)])
+    result = Round(28).evaluate(collection, env)
+    assert str(result[0]) == "123456789." + "5" + "0" * 27
 
 
 def test_round__returns_correct_value_with_fhirpath():

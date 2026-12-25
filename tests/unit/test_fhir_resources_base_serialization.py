@@ -855,6 +855,21 @@ def test_model_dump__decimal__json_mode_handles_large_exponents():
     assert '"value":1E+999999999' in obs.model_dump_json()
 
 
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("1e-999999999", '"value":1E-999999999'),
+        ("0e-999999999", '"value":0E-999999999'),
+        ("1e-28", '"value":0.0000000000000000000000000001'),
+    ],
+)
+def test_model_dump_json__decimal__writes_small_exponents_without_expanding(
+    value, expected
+):
+    obs = Observation(status="final", code={"text": "x"}, valueQuantity={"value": value})
+    assert expected in obs.model_dump_json()
+
+
 def test_serialize_as_xml__decimal__keeps_precision(decimal_observation_json):
     obs = Observation.model_validate_json(decimal_observation_json)
     element = obs.valueQuantity.value._serialize_as_xml("value")
