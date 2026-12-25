@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -4268,6 +4268,34 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Decimal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal.in_range" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        in_range
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal.from_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        from_data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -8949,6 +8977,34 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Decimal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal.in_range" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        in_range
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Decimal.from_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        from_data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -27971,6 +28027,45 @@ through their shortest string representation to avoid binary rounding artefacts.
 
 
 
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;in_range&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-classmethod&quot;&gt;&lt;code&gt;classmethod&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Decimal.in_range&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Decimal.in_range">in_range</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Whether <em>value</em> lies in the range of FHIRPath Decimals that arithmetic is</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;from_data&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-classmethod&quot;&gt;&lt;code&gt;classmethod&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Decimal.from_data&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Decimal.from_data">from_data</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>A Decimal for a finite value read from data, which may lie beyond the</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
 
 
 
@@ -27985,6 +28080,61 @@ through their shortest string representation to avoid binary rounding artefacts.
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Decimal.in_range" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">in_range</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#fhircraft.fhir.path.engine.Decimal.in_range" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">in_range</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;decimal.Decimal&lt;/code&gt;" href="https://docs.python.org/3/library/decimal.html#decimal.Decimal">Decimal</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether <em>value</em> lies in the range of FHIRPath Decimals that arithmetic is
+carried out on: finite, |value| &lt; <code>MAX_ABS_VALUE</code>, and zero or with an
+adjusted exponent of at least <code>MIN_ADJUSTED_EXPONENT</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Decimal.from_data" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">from_data</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#fhircraft.fhir.path.engine.Decimal.from_data" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_data</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;decimal.Decimal&lt;/code&gt;" href="https://docs.python.org/3/library/decimal.html#decimal.Decimal">Decimal</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Decimal&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Decimal&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.literals.Decimal&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Decimal">Decimal</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A Decimal for a finite value read from data, which may lie beyond the
+FHIRPath Decimal range (<code>1E+999999999</code>). Such a value can be compared, but
+arithmetic on it gives an empty result.</p>
+
+
+    </div>
+
+</div>
 
 
 
@@ -43098,7 +43248,7 @@ accessor where a value could be added.</p>
       <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../assets/js/landing.js"></script>

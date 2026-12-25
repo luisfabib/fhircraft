@@ -29,7 +29,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -40,7 +40,7 @@
       
         
       
-      <link rel="stylesheet" href="../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -5422,6 +5422,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="exec-5--fixed">Fixed<a class="headerlink" href="#exec-5--fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Fixed <code>model_dump_json()</code> and XML serialization writing a decimal with a very small exponent out in full (<code>1e-999999999</code> as a billion-character <code>0.000…1</code>). A decimal is written in fixed-point notation only up to 28 leading zeros, and otherwise in scientific notation (<code>1E-999999999</code>)</li>
+<li>Fixed FHIRPath expressions on decimals beyond the FHIRPath Decimal range (<code>1e999999999</code>, <code>1e-999999999</code>) raising errors. Such a value read from a resource can now be compared (<code>= 1</code> is <code>false</code>, <code>&gt; 1</code> is <code>true</code>, <code>~ 1</code> is <code>false</code>, and a tiny value <code>~ 0</code> is <code>true</code>), while <code>+</code>, <code>-</code>, <code>*</code> and <code>/</code> on it, or on a Quantity with such an amount, return an empty collection, as <code>div</code>, <code>mod</code> and the math functions already did</li>
+<li>Fixed FHIRPath <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code> converting a Quantity whose amount is beyond the range of numbers (<code>1e999999999 'kg'</code>) to other units: they now return an empty collection, and <code>~</code> returns <code>false</code></li>
+<li>Fixed FHIRPath date/time arithmetic raising a Python <code>ValueError</code> or <code>OverflowError</code> when the result is beyond the range of dates and times (<code>@2020-01-01 + 100000 years</code>, or a huge duration). It now returns an empty collection</li>
+<li>Fixed the FHIRPath <code>round()</code> function raising an error for a negative precision and a <code>decimal.InvalidOperation</code> for a precision above 27 digits. A precision from 0 to 28 now rounds, and any other precision returns an empty collection</li>
 <li>Fixed the FHIRPath operator precedence of <code>*</code>, <code>/</code>, <code>div</code> and <code>mod</code> over <code>+</code>, <code>-</code> and <code>&amp;</code>, and of <code>is</code> and <code>as</code> over <code>|</code>, so that <code>1 + 2 * 3 + 4</code> evaluated to <code>21</code> instead of <code>11</code> and <code>1 | 1 is Integer</code> parsed as <code>(1 | 1) is Integer</code></li>
 <li>Fixed the FHIRPath <code>=</code>, <code>~</code>, <code>!=</code> and <code>!~</code> operators comparing a FHIR Quantity in a raw dictionary as a plain dictionary, so that <code>Observation.value = 185 '[lb_av]'</code> was <code>false</code> on JSON input. A dictionary that a known FHIR model declares as a Quantity (or a profile of it) now compares like a Quantity model</li>
 <li>Fixed the FHIRPath <code>distinct()</code> and <code>isDistinct()</code> functions comparing items by Python hashing, which raised a <code>TypeError</code> for Dates, DateTimes and Times and missed equal values of different types (<code>1</code> and <code>1.0</code>). They now use FHIRPath <code>=</code> equality, <code>distinct()</code> keeps the last of each repeated value, and both return an empty collection when items cannot be compared (<code>@2020</code> and <code>@2020-01-01</code>)</li>
@@ -6441,7 +6446,7 @@ Ensured that the <code>List</code> exposed in the <code>fhircraft.fhir.resourcre
       <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.sections","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":{"alias":true,"provider":"mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../assets/js/landing.js"></script>
