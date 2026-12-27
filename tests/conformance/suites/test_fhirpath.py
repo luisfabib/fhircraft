@@ -9,6 +9,7 @@ from .fhirpath import (
     is_optional_mode,
     load_case_input,
     load_fhirpath_cases,
+    requires_static_analysis,
 )
 
 _CASES = load_fhirpath_cases()
@@ -18,6 +19,11 @@ for _case in _CASES:
     if is_optional_mode(_case):
         _marks = pytest.mark.xfail(
             reason=f"FHIRPath suite mode {_case.mode!r} requires optional host features",
+            strict=True,
+        )
+    elif requires_static_analysis(_case):
+        _marks = pytest.mark.xfail(
+            reason="Fhircraft does not type check FHIRPath expressions before evaluation",
             strict=True,
         )
     for _input_kind in ("model", "dict"):
