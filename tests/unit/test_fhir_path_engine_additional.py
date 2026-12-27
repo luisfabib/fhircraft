@@ -514,12 +514,13 @@ def test_conformsto_returns_empty_for_empty_collection():
     assert result == []
 
 
-def test_conformsto_returns_empty_for_non_singleton_collection():
+def test_conformsto__raises_error_for_non_singleton_collection():
     collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=2)]
-    result = ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
-        FHIRPathCollection(collection), FHIRPathEnvironment.empty()
-    )
-    assert result == []
+    with pytest.raises(FHIRPathEvaluationError, match="requires a singleton input"):
+        ConformsTo("http://hl7.org/fhir/StructureDefinition/Patient").evaluate(
+            FHIRPathCollection(collection),
+            FHIRPathEnvironment.from_environmental(fhirRelease="R4"),
+        )
 
 
 def test_conformsto_raises_error_when_fhir_release_not_in_environment():
@@ -556,16 +557,15 @@ def test_conformsto_returns_false_for_non_conforming_resource():
     assert result[0] == False
 
 
-def test_conformsto_returns_empty_for_unresolvable_structure_definition():
+def test_conformsto__raises_error_for_unresolvable_structure_definition():
     collection = [
         FHIRPathCollectionItem(value={"resourceType": "Patient", "gender": "female"})
     ]
-    with pytest.warns(FHIRPathWarning, match="Could not resolve structure definition"):
-        result = ConformsTo("http://example.org/StructureDefinition/Unknown").evaluate(
+    with pytest.raises(FHIRPathEvaluationError, match="could not resolve the structure"):
+        ConformsTo("http://example.org/StructureDefinition/Unknown").evaluate(
             FHIRPathCollection(collection),
             FHIRPathEnvironment.from_environmental(fhirRelease="R4"),
         )
-    assert result == []
 
 
 # -------------
