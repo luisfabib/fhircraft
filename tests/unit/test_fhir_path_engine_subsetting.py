@@ -427,6 +427,20 @@ def test_intersection_returns_common_items_without_duplicates():
     ]
 
 
+def test_intersect__eliminates_duplicates_of_the_input_collection():
+    collection = [FHIRPathCollectionItem(value=1), FHIRPathCollectionItem(value=1)]
+    other_collection = [FHIRPathCollectionItem(value=1)]
+    result = Intersect(FHIRPathCollection(other_collection)).evaluate(
+        FHIRPathCollection(collection), env
+    )
+    assert result == [FHIRPathCollectionItem(value=1)]
+
+
+def test_intersect__matches_items_with_fhirpath_equality():
+    result = parse_fhirpath("(1 | 2).intersect(1.0 | 3)").values(None)
+    assert result == [1]
+
+
 def test_intersection_string_representation():
     expression = Intersect(Element("other"))
     assert str(expression) == "intersect(other)"

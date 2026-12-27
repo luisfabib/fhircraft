@@ -313,8 +313,9 @@ class Intersect(FHIRPathFunction):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Returns the set of elements that are in both collections. Duplicate items will be eliminated
-        by this function. Order of items is preserved in the result of this function.
+        Returns the set of elements that are in both collections, determined with the `=` (Equals)
+        operator. Duplicate items are eliminated, keeping the first occurrence, and the order of
+        the input collection is preserved.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -323,12 +324,28 @@ class Intersect(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        from fhircraft.fhir.path.engine.equality import Equals
+
         other_collection = self._evaluate_argument(
             self.other_collection, collection, environment
         )
-        return FHIRPathCollection(
-            [item for item in collection._items if item in other_collection._items]
-        )
+
+        def contains(items: list[FHIRPathCollectionItem], item) -> bool:
+            return any(
+                Equals(FHIRPathCollection([item]), FHIRPathCollection([other]))
+                .evaluate(collection, environment)
+                .first()
+                is True
+                for other in items
+            )
+
+        common_items: list[FHIRPathCollectionItem] = []
+        for item in collection._items:
+            if contains(other_collection._items, item) and not contains(
+                common_items, item
+            ):
+                common_items.append(item)
+        return FHIRPathCollection(common_items)
 
 
 class Exclude(FHIRPathFunction):
