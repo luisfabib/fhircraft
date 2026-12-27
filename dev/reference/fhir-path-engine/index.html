@@ -3191,6 +3191,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollection.with_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        with_values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathCollection.first" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -6373,6 +6384,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         targets
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.collection.FHIRPathCollection.with_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        with_values
       </span>
     </span>
   </a>
@@ -7967,6 +7989,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollection.with_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        with_values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathCollection.first" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -11149,6 +11182,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         targets
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.collection.FHIRPathCollection.with_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        with_values
       </span>
     </span>
   </a>
@@ -20823,6 +20867,14 @@ functions (<code>first()</code>, <code>skip()</code>, <code>[0]</code>, ...) rej
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;with_values&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection.with_values&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection.with_values">with_values</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>The collection without its FHIR primitives that have no value.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;first&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection.first&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection.first">first</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -21014,6 +21066,31 @@ functions (<code>first()</code>, <code>skip()</code>, <code>[0]</code>, ...) rej
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.FHIRPathCollection.with_values" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">with_values</span>
+
+
+<a href="#fhircraft.fhir.path.engine.FHIRPathCollection.with_values" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_values</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'FHIRPathCollection'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The collection without its FHIR primitives that have no value.</p>
+<p>A FHIR primitive can carry an <code>id</code> or extensions but no value (e.g. one
+with a data-absent-reason extension). It is an element in the tree, but
+it has no system value, so functions and operators that need the value
+get this collection as their input. Returns the collection itself when
+it has no such item.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -22290,6 +22367,9 @@ not against the collection the function is invoked on. Only the scoped functions
 <code>select</code>, <code>repeat</code>, <code>all</code>, <code>exists</code>, <code>iif</code>, <code>trace</code>, <code>aggregate</code>, ...) define <code>$this</code>/<code>$index</code>
 for their arguments by iterating over their input, and evaluate them directly with
 <code>environment.with_context(...)</code>.</p>
+<p>Functions that need the value of their input set <code>requires_value</code>: FHIR
+primitives without a value (only an <code>id</code> or extensions) are then left out of
+their input, so that such a primitive is taken as empty.</p>
 
 
 
@@ -43323,6 +43403,14 @@ functions (<code>first()</code>, <code>skip()</code>, <code>[0]</code>, ...) rej
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;with_values&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.collection.FHIRPathCollection.with_values&lt;/code&gt;)" href="./#fhircraft.fhir.path.collection.FHIRPathCollection.with_values">with_values</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>The collection without its FHIR primitives that have no value.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;first&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.collection.FHIRPathCollection.first&lt;/code&gt;)" href="./#fhircraft.fhir.path.collection.FHIRPathCollection.first">first</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -43514,6 +43602,31 @@ functions (<code>first()</code>, <code>skip()</code>, <code>[0]</code>, ...) rej
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="fhircraft.fhir.path.collection.FHIRPathCollection.with_values" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">with_values</span>
+
+
+<a href="#fhircraft.fhir.path.collection.FHIRPathCollection.with_values" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">with_values</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'FHIRPathCollection'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The collection without its FHIR primitives that have no value.</p>
+<p>A FHIR primitive can carry an <code>id</code> or extensions but no value (e.g. one
+with a data-absent-reason extension). It is an element in the tree, but
+it has no system value, so functions and operators that need the value
+get this collection as their input. Returns the collection itself when
+it has no such item.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
