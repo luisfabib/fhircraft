@@ -15187,7 +15187,7 @@ are empty, and empty value is returned.</p>
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.ConformsTo.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.ConformsTo.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Returns <code>true</code> if the single input element conforms to the profile specified by the <code>structure</code> argument, and false otherwise. If the input is not a single item, the structure is empty, or the structure cannot be resolved to a valid profile, the result is empty.</p>
+                  <p>Returns <code>true</code> if the single input element conforms to the profile specified by the <code>structure</code> argument, and false otherwise. If the input is empty, the result is empty.</p>
                 </div>
               </td>
             </tr>
@@ -15232,7 +15232,7 @@ are empty, and empty value is returned.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Returns <code>true</code> if the single input element conforms to the profile specified by the <code>structure</code> argument, and false otherwise. If the input is not a single item, the structure is empty, or the structure cannot be resolved to a valid profile, the result is empty.</p>
+        <p>Returns <code>true</code> if the single input element conforms to the profile specified by the <code>structure</code> argument, and false otherwise. If the input is empty, the result is empty.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15307,6 +15307,33 @@ are empty, and empty value is returned.</p>
             <td>
               <div class="doc-md-description">
                 <p>The output collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEvaluationError&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathEvaluationError&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathEvaluationError">FHIRPathEvaluationError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the input has more than one item, the <code>%fhirRelease</code>
+environment variable is not set, or the structure cannot be resolved to a profile.</p>
               </div>
             </td>
           </tr>
