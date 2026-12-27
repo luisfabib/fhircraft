@@ -60,6 +60,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed FHIRPath operators and functions taking primitives of raw dictionaries for System values instead of the FHIR type their element declares, as on models: `Period.start <= Period.end` compared two dateTimes as strings, `start.lowBoundary()` took a `dateTime` for a `date`, and `Patient.birthDate + 1 day` raised an `AttributeError`
 * Fixed the FHIRPath `children()` function on raw dictionaries returning `resourceType` and the JSON primitive extensions (`_birthDate`) as children, and raising a `FHIRPathEvaluationError` for type-choice elements (`deceasedBoolean`)
 * Fixed the R4 `code` type alias also accepting `String`, so that FHIRPath took `code` elements of raw R4 dictionaries (`Patient.gender`) for `string` values and `Patient.gender.is(code)` was `false`
 * Fixed FHIRPath environment variables written as delimited identifiers (`` %`sct` ``) not being found, since their backticks were kept as part of the name

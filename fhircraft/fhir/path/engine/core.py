@@ -417,7 +417,7 @@ class FHIRPathFunction(FHIRPathNode, ABC):
             raise FHIRPathException(
                 f"FHIRPath function {self.__str__()} expected a single-item collection, instead got a {len(collection)}-items collection."
             )
-        return collection[0]
+        return collection._items[0].typed_value
 
     @staticmethod
     def _evaluate_argument(
@@ -513,7 +513,7 @@ class FHIRPathOperator(FHIRPathNode, ABC):
                     "Operand must be an empty or singleton collection."
                 )
             return operand_collection
-        return operand_collection[0]
+        return operand_collection._items[0].typed_value
 
     def _evaluate_left_and_right(
         self,

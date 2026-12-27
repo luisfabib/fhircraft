@@ -767,3 +767,53 @@ def test_evaluate__primitive_without_value_is_empty_where_value_is_needed(
         else valueless_given_patient
     )
     assert parse_fhirpath(expression).values(data, env) == expected
+
+
+# --------------------------------------------------------------------------- #
+# Raw JSON primitives typed by their location
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def period_patient():
+    return {
+        "resourceType": "Patient",
+        "birthDate": "1974-12-25",
+        "identifier": [
+            {
+                "value": "12345",
+                "period": {"start": "2001-05-06", "end": "2001-05-06T10:10:10Z"},
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        # A dateTime of day precision and one of second precision are not comparable.
+        ("Patient.identifier.period.start <= Patient.identifier.period.end", []),
+        (
+            "Patient.identifier.period.start.lowBoundary() < "
+            "Patient.identifier.period.end.highBoundary()",
+            [True],
+        ),
+        ("Patient.birthDate + 1 day = @1974-12-26", [True]),
+    ],
+)
+@pytest.mark.parametrize("input_kind", ["model", "dict"])
+def test_evaluate__json_primitive_has_the_type_its_element_declares(
+    period_patient, input_kind, expression, expected
+):
+    data = (
+        core.Patient.model_validate(period_patient)
+        if input_kind == "model"
+        else period_patient
+    )
+    assert parse_fhirpath(expression).values(data, env) == expected
+
+
+def test_evaluate__json_primitive_keeps_its_raw_value_in_results(period_patient):
+    assert parse_fhirpath("Patient.birthDate").values(period_patient, env) == [
+        "1974-12-25"
+    ]
