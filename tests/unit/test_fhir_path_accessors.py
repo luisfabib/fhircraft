@@ -956,3 +956,59 @@ def test_element_accessor_lacks__checks_model_of_raw_resource():
     accessor = RootAccessor(resource, model=R4Patient)
     assert accessor.lacks("namexyz") is True
     assert accessor.lacks("name") is False
+
+
+# --------------------------------------------------------------------------- #
+# Primitives without a value in raw mappings
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def valueless_given_root():
+    return RootAccessor(
+        {
+            "resourceType": "Patient",
+            "name": [
+                {
+                    "given": [None, "James", None],
+                    "_given": [{"extension": [{"url": "u", "valueString": "x"}]}],
+                }
+            ],
+            "_birthDate": {"id": "b"},
+        },
+        model=R4Patient,
+    )
+
+
+def test_valueless_primitive__builds_list_entry_from_underscore_key(valueless_given_root):
+    given = valueless_given_root.child("name").at(0).child("given")
+    primitive = given.at(0).valueless_primitive()
+    assert type(primitive).__name__ == "String"
+    assert primitive.value is None
+    assert primitive.extension == [{"url": "u", "valueString": "x"}]
+
+
+def test_valueless_primitive__none_for_entry_without_elements(valueless_given_root):
+    given = valueless_given_root.child("name").at(0).child("given")
+    assert given.at(2).valueless_primitive() is None
+
+
+def test_valueless_primitive__builds_single_primitive_from_underscore_key(
+    valueless_given_root,
+):
+    primitive = valueless_given_root.child("birthDate").valueless_primitive()
+    assert primitive.value is None
+    assert primitive.id == "b"
+
+
+def test_valueless_primitive__lists_entries_of_absent_list_value():
+    root = RootAccessor(
+        {"name": [{"_given": [{"id": "g"}, None]}]}, model=R4Patient
+    )
+    entries = root.child("name").at(0).child("given").valueless_primitive()
+    assert [entry.id if entry else None for entry in entries] == ["g", None]
+
+
+def test_valueless_primitive__none_without_a_primitive_model():
+    root = RootAccessor({"_status": {"id": "s"}})
+    assert root.child("status").valueless_primitive() is None

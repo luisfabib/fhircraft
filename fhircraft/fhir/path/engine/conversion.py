@@ -783,6 +783,8 @@ class FHIRTypeConversionFunction(FHIRPathFunction):
     empty input gives an empty result, and more than one item is an error.
     """
 
+    requires_value = True
+
     def validate_collection(self, collection: FHIRPathCollection):
         """
         Validates the input collection of a FHIRPath type conversion function.

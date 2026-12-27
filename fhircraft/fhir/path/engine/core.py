@@ -1,4 +1,5 @@
 import datetime
+import functools
 import inspect
 import logging
 import warnings
@@ -368,7 +369,35 @@ class FHIRPathFunction(FHIRPathNode, ABC):
     `select`, `repeat`, `all`, `exists`, `iif`, `trace`, `aggregate`, ...) define `$this`/`$index`
     for their arguments by iterating over their input, and evaluate them directly with
     `environment.with_context(...)`.
+
+    Functions that need the value of their input set `requires_value`: FHIR
+    primitives without a value (only an `id` or extensions) are then left out of
+    their input, so that such a primitive is taken as empty.
     """
+
+    #: Whether the function evaluates FHIR primitives without a value as empty input.
+    requires_value: bool = False
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        evaluate = cls.__dict__.get("evaluate")
+        if (
+            not cls.requires_value
+            or evaluate is None
+            or getattr(evaluate, "_takes_values", False)
+        ):
+            return
+
+        @functools.wraps(evaluate)
+        def evaluate_values(
+            self: "FHIRPathFunction",
+            collection: FHIRPathCollection,
+            environment: FHIRPathEnvironment,
+        ) -> FHIRPathCollection:
+            return evaluate(self, collection.with_values(), environment)
+
+        evaluate_values._takes_values = True  # type: ignore[attr-defined]
+        cls.evaluate = evaluate_values  # type: ignore[method-assign]
 
     def _validate_as_singleton(self, collection: FHIRPathCollection) -> str:
         """
@@ -465,13 +494,16 @@ class FHIRPathOperator(FHIRPathNode, ABC):
             environment (FHIRPathEnvironment): The environment context for the evaluation.
 
         Returns:
-            Any | None: The value of the operand, or None if the operand evaluates to an empty collection.
+            Any | None: The value of the operand, or None if the operand evaluates to an empty collection
+                or, for a singleton operand, to a FHIR primitive without a value.
         """
         # Evaluate the operand within the given context.
         if isinstance(operand, FHIRPathNode):
             operand_collection = operand.evaluate(collection, environment)
         else:
             operand_collection = operand
+        if singleton:
+            operand_collection = operand_collection.with_values()
 
         if len(operand_collection) == 0:
             return None
@@ -743,13 +775,14 @@ class Element(FHIRPathNode):
                     f"fhirpath_typed_choice_names to allow typed names."
                 )
             targets.append(accessor)
-            value = accessor.get()
+            value = accessor.element_value()
             if isinstance(value, list):
-                items.extend(
-                    FHIRPathCollectionItem(child, accessor.at(index))
-                    for index, child in enumerate(value)
-                    if child is not None
-                )
+                for index, child in enumerate(value):
+                    child_accessor = accessor.at(index)
+                    if child is None:
+                        child = child_accessor.valueless_primitive()
+                    if child is not None:
+                        items.append(FHIRPathCollectionItem(child, child_accessor))
             elif value is not None:
                 items.append(FHIRPathCollectionItem(value, accessor))
         # An element no type defines holds no values; only then is it worth checking.

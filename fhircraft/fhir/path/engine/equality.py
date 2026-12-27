@@ -33,6 +33,7 @@ from fhircraft.fhir.path.engine.literals import (
     Quantity,
     TypePrecisionError,
 )
+from fhircraft.fhir.path.collection import is_valueless_primitive
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import _evaluate_left_right_expressions
 
@@ -127,8 +128,13 @@ class Equals(FHIRPathOperator):
         left, right = _evaluate_left_right_expressions(
             self.left, self.right, collection, environment
         )
-        # If either left or right is empty (or a missing value), return empty collection.
-        if any(len(side) == 0 or (len(side) == 1 and side[0] is None) for side in (left, right)):
+        # If either left or right is empty (or a missing value, such as a FHIR primitive
+        # without a value), return empty collection.
+        if any(
+            len(side) == 0
+            or (len(side) == 1 and (side[0] is None or is_valueless_primitive(side[0])))
+            for side in (left, right)
+        ):
             return FHIRPathCollection()
         left_values = _operand_values(left)
         right_values = _operand_values(right)

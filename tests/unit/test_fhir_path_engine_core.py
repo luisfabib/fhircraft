@@ -12,6 +12,7 @@ from fhircraft.fhir.path.engine.core import (
     Invocation,
     Literal,
     FHIRPathException,
+    FHIRPathFunction,
     This,
 )
 from fhircraft.fhir.path.engine.strings import Upper
@@ -697,3 +698,72 @@ def test_element__evaluate_returns_empty_for_unknown_element_within_allow_unknow
         assert parse_fhirpath("name.given1").values(patient) == []
     with pytest.raises(FHIRPathEvaluationError):
         parse_fhirpath("name.given1").values(patient)
+
+
+# --------------------------------------------------------------------------- #
+# Primitives without a value
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def valueless_given_patient():
+    return {
+        "resourceType": "Patient",
+        "name": [
+            {
+                "given": [None, "James"],
+                "_given": [{"extension": [{"url": "u", "valueString": "x"}]}],
+            }
+        ],
+    }
+
+
+def test_element__evaluate_keeps_json_primitive_without_value(valueless_given_patient):
+    result = parse_fhirpath("Patient.name.given")._evaluate_wrapped(
+        valueless_given_patient, env
+    )
+    assert len(result) == 2
+    assert result[0].value is None
+    assert result[0].extension == [{"url": "u", "valueString": "x"}]
+    assert result._items[0].accessor.index == 0
+    assert result[1] == "James"
+
+
+class _ValueFunction(FHIRPathFunction):
+    requires_value = True
+
+    def evaluate(self, collection, environment):
+        return collection
+
+
+def test_function_requires_value__leaves_valueless_primitives_out_of_input():
+    valueless = primitive.String.model_construct(id="a")
+    result = _ValueFunction().evaluate(FHIRPathCollection([valueless, "b"]), env)
+    assert list(result) == ["b"]
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("Patient.name.given.first().exists()", [True]),
+        ("Patient.name.given.first().hasValue()", [False]),
+        ("Patient.name.given.first() is string", [True]),
+        ("Patient.name.given.first().length()", []),
+        ("Patient.name.given.first().upper()", []),
+        ("Patient.name.given.first().toString()", []),
+        ("Patient.name.given.first() < 'x'", []),
+        ("Patient.name.given.first() = 'x'", []),
+        ("Patient.name.given.first().extension.value", ["x"]),
+        ("Patient.name.given.last().length()", [5]),
+    ],
+)
+@pytest.mark.parametrize("input_kind", ["model", "dict"])
+def test_evaluate__primitive_without_value_is_empty_where_value_is_needed(
+    valueless_given_patient, input_kind, expression, expected
+):
+    data = (
+        core.Patient.model_validate(valueless_given_patient)
+        if input_kind == "model"
+        else valueless_given_patient
+    )
+    assert parse_fhirpath(expression).values(data, env) == expected

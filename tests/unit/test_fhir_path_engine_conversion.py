@@ -750,7 +750,6 @@ NOT_STRING = (
     BaseException,
     {"family": "Chalmers"},
     R4_Quantity(value=Decimal("12.5"), unit="mg"),
-    FHIRString(extension=[{"url": "http://example.org", "valueString": "x"}]),
 )
 
 
@@ -774,3 +773,11 @@ def test_convertsToString__returns_true_for_valid_values(value, env):
 @pytest.mark.parametrize("value", NOT_STRING)
 def test_convertsToString__returns_false_for_other_values(value, env):
     assert _apply(ConvertsToString(), value, env) == [False]
+
+
+@pytest.mark.parametrize("function", [ToString(), ConvertsToString()])
+def test_toString_convertsToString__return_empty_for_primitive_without_value(
+    function, env
+):
+    value = FHIRString(extension=[{"url": "http://example.org", "valueString": "x"}])
+    assert _apply(function, value, env) == []

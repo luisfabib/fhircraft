@@ -266,6 +266,8 @@ class DefineVariable(FHIRPathFunction):
 class BoundaryFunction(FHIRPathFunction, ABC):
     """Abstract base class for boundary functions in FHIRPath."""
 
+    requires_value = True
+
     #: The greatest precision a decimal boundary can be computed to.
     MAX_DECIMAL_PRECISION = 28
     #: Decimals with this many digits or this large an exponent have no boundary.
@@ -546,6 +548,8 @@ class Precision(FHIRPathFunction):
     A representation of the FHIRPath [`precision()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#precision--integer) function.
     """
 
+    requires_value = True
+
     # Cumulative digits of precision contributed by each temporal component
     _TEMPORAL_DIGITS: dict[type, tuple[tuple[str, int], ...]] = {
         System.Date: (("year", 4), ("month", 6), ("day", 8)),
@@ -704,6 +708,8 @@ class TemporalComponentFunction(FHIRPathFunction, ABC):
 
     Subclasses declare the types they accept in `_TYPES` and implement `_extract`.
     """
+
+    requires_value = True
 
     #: The accepted types, in the order an input is converted to them.
     _TYPES: tuple[type, ...]

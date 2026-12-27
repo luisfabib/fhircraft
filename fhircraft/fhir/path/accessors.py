@@ -414,6 +414,25 @@ class ElementAccessor(ABC):
         """The type-choice element this location addresses through its base name, if any."""
         return None
 
+    def valueless_primitive(self) -> Any:
+        """The primitive here when the data gives it no value, only an `id` or extensions.
+
+        Models hold such a primitive as a value, so only raw FHIR JSON has one
+        to give (see `DictAccessor.valueless_primitive`). `None` here.
+        """
+        return None
+
+    def element_value(self) -> Any:
+        """The value at this location as FHIRPath sees it.
+
+        That is the stored value, or else the primitive without a value that
+        the data gives here (see `valueless_primitive`): a list of them, with
+        `None` for absent entries, for a list-valued location addressed without
+        an index.
+        """
+        value = self.get()
+        return value if value is not None else self.valueless_primitive()
+
     def _declared_model(self) -> type | None:
         """The model class the element is declared with, if known."""
         info = self.field_info
@@ -1048,6 +1067,38 @@ class DictAccessor(ElementAccessor):
         sibling._value_model = self._value_model
         return sibling
 
+    def valueless_primitive(self) -> Any:
+        """The primitive here when FHIR JSON gives it no value, only an `id` or extensions.
+
+        In FHIR JSON such a primitive has no (or a `null`) value, and its
+        `_`-prefixed key holds its elements (`"given": [null, "James"]` with
+        `"_given": [{"extension": [...]}]`). Returns it as its (declared) FHIR
+        primitive model without a value, or a list of them (`None` where the
+        entry has no elements) for a list-valued location addressed without an
+        index. Returns `None` when there is no such primitive.
+        """
+        from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+
+        model = self._value_model
+        if not (isinstance(model, type) and issubclass(model, FHIRPrimitiveModel)):
+            return None
+        if self.field.startswith("_"):
+            # The value key is absent, so this location addresses the `_` key itself.
+            elements = self.get()
+        else:
+            sibling = self._primitive_element_sibling(None)
+            elements = sibling.get() if sibling is not None else None
+        if isinstance(elements, list) and self.index is None:
+            return [_valueless_primitive(model, entry) for entry in elements]
+        return _valueless_primitive(model, elements)
+
+    def element_value(self) -> Any:
+        if self.field.startswith("_"):
+            primitive = self.valueless_primitive()
+            if primitive is not None:
+                return primitive
+        return super().element_value()
+
     def _read_field(self) -> Any:
         container = self.container
         return container.get(self.field) if isinstance(container, Mapping) else None
@@ -1079,6 +1130,17 @@ _PRIMITIVE_ELEMENT_CHILDREN = frozenset({"id", "extension"})
 
 #: The Python types of primitive values in FHIR JSON (decimals parsed as Decimal).
 _JSON_PRIMITIVES = (str, bool, int, float, Decimal)
+
+
+def _valueless_primitive(model: type, elements: Any) -> Any:
+    """An instance of the primitive *model* with the JSON *elements* (`id`, `extension`) and no value."""
+    if not isinstance(elements, Mapping) or not any(
+        elements.get(name) not in (None, []) for name in _PRIMITIVE_ELEMENT_CHILDREN
+    ):
+        return None
+    return model.model_construct(
+        **{name: elements[name] for name in _PRIMITIVE_ELEMENT_CHILDREN if name in elements}
+    )
 
 
 def _model_field_info(model: type, key: str) -> FieldInfo | None:
