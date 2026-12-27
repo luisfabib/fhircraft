@@ -723,8 +723,7 @@ class ConformsTo(FHIRPathFunction):
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
-        Returns `true` if the single input element conforms to the profile specified by the `structure` argument, and false otherwise. If the input is not a single item, the structure is empty, or the structure cannot be resolved to a valid profile, the result is empty.
-
+        Returns `true` if the single input element conforms to the profile specified by the `structure` argument, and false otherwise. If the input is empty, the result is empty.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -732,9 +731,18 @@ class ConformsTo(FHIRPathFunction):
 
         Returns:
             FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathEvaluationError: If the input has more than one item, the `%fhirRelease`
+                environment variable is not set, or the structure cannot be resolved to a profile.
         """
-        if len(collection) != 1:
+        if not collection:
             return FHIRPathCollection()
+        if len(collection) > 1:
+            raise FHIRPathEvaluationError(
+                "conformsTo() requires a singleton input, "
+                f"but the input has {len(collection)} items."
+            )
         fhir_release = environment.get("%fhirRelease", None)
         if isinstance(fhir_release, FHIRPathCollectionItem):
             fhir_release = fhir_release
@@ -742,18 +750,17 @@ class ConformsTo(FHIRPathFunction):
             raise FHIRPathEvaluationError(
                 "The %fhirRelease environment variable is required for evaluating conformsTo()."
             )
-        try:
-            get_fhir_type_by_url(
-                self.structure, release=fhir_release, fail_if_not_found=True
-            ).model_validate(collection[0])
-        except AttributeError:
-            warnings.warn(
-                f"Could not resolve structure definition '{self.structure}' for conformsTo() function."
-                f" Current implementation is limited to core resources. Returning empty result.",
-                FHIRPathWarning,
+        model = get_fhir_type_by_url(
+            self.structure, release=fhir_release, fail_if_not_found=False
+        )
+        if model is None:
+            raise FHIRPathEvaluationError(
+                f"conformsTo() could not resolve the structure '{self.structure}' to a "
+                f"FHIR {fhir_release} profile. Only core structures are supported."
             )
-            return FHIRPathCollection()
-        except ValidationError as e:
+        try:
+            model.model_validate(collection[0])
+        except ValidationError:
             return FHIRPathCollection([FHIRPathCollectionItem.wrap(False)])
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(True)])
 
