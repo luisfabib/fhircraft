@@ -631,7 +631,7 @@ class FHIRPathParser:
             p[0] = math.Log(*p[3])
         elif check(p, "power", nargs=1):
             p[0] = math.Power(*p[3])
-        elif check(p, "round", nargs=1):
+        elif check(p, "round", nargs=[0, 1]):
             p[0] = math.Round(*p[3])
         elif check(p, "sqrt", nargs=0):
             p[0] = math.Sqrt()

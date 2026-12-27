@@ -302,6 +302,7 @@ parser_test_cases = (
     ("parent.exp()", Invocation(Element("parent"), Exp())),
     ("parent.ln()", Invocation(Element("parent"), Ln())),
     ("parent.power(2)", Invocation(Element("parent"), Power(Literal(2)))),
+    ("parent.round()", Invocation(Element("parent"), Round())),
     ("parent.round(2)", Invocation(Element("parent"), Round(Literal(2)))),
     ("parent.truncate()", Invocation(Element("parent"), Truncate())),
     # ----------------------------------
