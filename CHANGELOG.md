@@ -101,6 +101,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 * Fixed the FHIRPath `~` and `!~` operators returning an empty collection for quantities with incomparable units (`1 'kg' ~ 1 'm'`), and raising an error for units outside the UCUM registry (`1 'x' ~ 1 year`). Such quantities are not equivalent
 * Fixed FHIRPath navigation to the `id` and `extension` of primitives on raw dictionaries (`Patient.birthDate.extension`), which FHIR JSON keeps under the `_`-prefixed key (`_birthDate`, entry by entry for lists)
 * Fixed the FHIRPath `is` and `as` operators, and the `is()` and `as()` functions, coercing values into FHIR primitive types. A value is now of a primitive type only if it already holds that type's value: `'1'.is(Integer)`, `true.is(Integer)` and `1.is(Decimal)` are false. The mapping language's source type conditions follow the same rule, and an implicit `cast()` now relies on `convertsToDecimal()` and `convertsToDate()`
+* Fixed the FHIRPath `round()` function requiring its precision argument, so that `1.round()` failed to parse. The precision is optional and defaults to 0
 
 ## v0.10.0 - 2026-11-28
 
