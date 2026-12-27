@@ -54,6 +54,8 @@ class StringManipulationFunction(FHIRPathFunction):
     Abstract class definition for category of string manipulation FHIRPath functions.
     """
 
+    requires_value = True
+
     def _process_regex_flags(
         self,
         flags: Literal | FHIRPathNode | None,

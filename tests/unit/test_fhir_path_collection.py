@@ -1,6 +1,8 @@
 """Unit tests for ``fhircraft.fhir.path.collection"""
 
 from __future__ import annotations
+from fhircraft.fhir.path.collection import is_valueless_primitive
+from fhircraft.fhir.resources.datatypes.R4.primitive import String as R4String
 
 from typing import ClassVar, Optional
 
@@ -383,3 +385,34 @@ def test_single__raises_for_multiple_items(patient):
     result = select(patient, "telecom")
     with pytest.raises(FHIRPathEvaluationError):
         result.single()
+
+
+# =========================================================================== #
+# Primitives without a value
+# =========================================================================== #
+
+
+@pytest.fixture
+def valueless_string():
+    return R4String.model_construct(extension=[{"url": "u", "valueString": "x"}])
+
+
+def test_is_valueless_primitive__true_for_primitive_with_only_extensions(valueless_string):
+    assert is_valueless_primitive(valueless_string) is True
+
+
+@pytest.mark.parametrize("value", [R4String("a"), "a", None, {"value": None}])
+def test_is_valueless_primitive__false_for_values_and_non_primitives(value):
+    assert is_valueless_primitive(value) is False
+
+
+def test_with_values__drops_primitives_without_a_value(valueless_string):
+    collection = FHIRPathCollection([valueless_string, "a"], unordered=True)
+    result = collection.with_values()
+    assert list(result) == ["a"]
+    assert result.unordered is True
+
+
+def test_with_values__returns_same_collection_when_all_have_values():
+    collection = FHIRPathCollection(["a", "b"])
+    assert collection.with_values() is collection

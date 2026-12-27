@@ -25,6 +25,13 @@ __all__ = [
 Collection = list
 
 
+def is_valueless_primitive(value: Any) -> bool:
+    """Whether *value* is a FHIR primitive without a value (only an `id` or extensions)."""
+    from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+
+    return isinstance(value, FHIRPrimitiveModel) and value.value is None
+
+
 @dataclass(slots=True, eq=False)
 class FHIRPathCollectionItem:
     """One item of a FHIRPath collection: a value plus a record of its origin.
@@ -130,6 +137,22 @@ class FHIRPathCollection(list[Any]):
     # -------------------------------------------------
     # Collection Utilities
     # -------------------------------------------------
+
+    def with_values(self) -> "FHIRPathCollection":
+        """The collection without its FHIR primitives that have no value.
+
+        A FHIR primitive can carry an `id` or extensions but no value (e.g. one
+        with a data-absent-reason extension). It is an element in the tree, but
+        it has no system value, so functions and operators that need the value
+        get this collection as their input. Returns the collection itself when
+        it has no such item.
+        """
+        items = [item for item in self._items if not is_valueless_primitive(item.value)]
+        if len(items) == len(self._items):
+            return self
+        return FHIRPathCollection(
+            items, targets=self._targets, unordered=self.unordered
+        )
 
     def first(self) -> Any:
         """Return the first item in the collection, or None if the collection is empty."""

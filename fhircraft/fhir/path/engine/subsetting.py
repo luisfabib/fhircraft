@@ -94,7 +94,7 @@ class Index(FHIRPathNode):
             and self.index >= 0
         ):
             slot = field_targets[0].at(self.index)
-            value = slot.get()
+            value = slot.element_value()
             items = [FHIRPathCollectionItem(value, slot)] if value is not None else []
             return FHIRPathCollection(items, targets=[slot])
         if len(targets) == 1 and targets[0].index is not None and self.index == 0:

@@ -493,6 +493,8 @@ class FHIRPathMathFunction(FHIRPathFunction):
     Abstract class definition for the category of math FHIRPath functions.
     """
 
+    requires_value = True
+
     math_operation: Callable
 
     def _validate_collection(self, collection: FHIRPathCollection):
@@ -819,7 +821,7 @@ class Polarity(FHIRPathNode):
             FHIRPathRuntimeError: If the operand has more than one item.
             FHIRPathTypeError: If the operand is not an Integer, Long, Decimal or Quantity.
         """
-        operand = self.operand.evaluate(collection, environment.copy())
+        operand = self.operand.evaluate(collection, environment.copy()).with_values()
         if not operand:
             return FHIRPathCollection()
         if len(operand) > 1:
