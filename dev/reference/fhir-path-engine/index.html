@@ -39160,7 +39160,7 @@ is empty (<code>[]</code>), take returns an empty collection.</p>
               <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Intersect.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Intersect.evaluate">evaluate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Returns the set of elements that are in both collections. Duplicate items will be eliminated</p>
+                  <p>Returns the set of elements that are in both collections, determined with the <code>=</code> (Equals)</p>
                 </div>
               </td>
             </tr>
@@ -39205,8 +39205,9 @@ is empty (<code>[]</code>), take returns an empty collection.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Returns the set of elements that are in both collections. Duplicate items will be eliminated
-by this function. Order of items is preserved in the result of this function.</p>
+        <p>Returns the set of elements that are in both collections, determined with the <code>=</code> (Equals)
+operator. Duplicate items are eliminated, keeping the first occurrence, and the order of
+the input collection is preserved.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
