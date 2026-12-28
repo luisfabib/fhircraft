@@ -4255,6 +4255,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Sort" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sort
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sort">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Sort.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathLiteral" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -9064,6 +9092,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Sort" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sort
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sort">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.Sort.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathLiteral" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -12511,6 +12567,17 @@
             <td>
               <div class="doc-md-description">
                 <p>Representation of the FHIRPath <a href="http://hl7.org/fhirpath/N1/#oftypetype-type-specifier-collection"><code>ofType()</code></a> function.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Sort&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.Sort&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.engine.Sort">Sort</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Representation of the FHIRPath <a href="https://build.fhir.org/ig/HL7/FHIRPath/en/#sortkeyselector-expression-collection"><code>sort()</code></a> function.</p>
               </div>
             </td>
           </tr>
@@ -28190,6 +28257,273 @@ or a subclass thereof. If the input collection is empty (<code>[]</code>), the r
             <td>
               <div class="doc-md-description">
                 <p>FHIRPathCollection): The output collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="fhircraft.fhir.path.engine.Sort" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Sort</span>
+            <p class="module-import-path">
+                Path: <code>fhircraft.fhir.path.engine.Sort</code>
+            </p>
+
+
+<a href="#fhircraft.fhir.path.engine.Sort" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Sort</span><span class="p">(</span><span class="o">*</span><span class="n">key_selectors</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathFunction&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathFunction&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathFunction&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathFunction">FHIRPathFunction</a></code></p>
+
+
+
+        <p>Representation of the FHIRPath <a href="https://build.fhir.org/ig/HL7/FHIRPath/en/#sortkeyselector-expression-collection"><code>sort()</code></a> function.</p>
+<p>A key selector prefixed with the <code>-</code> polarity operator (<code>sort(-family)</code>) sorts in
+descending order; any other key selector sorts in ascending order. Items with an
+empty key sort before the others in both orders, as the official FHIRPath test cases expect.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="fhircraft.fhir.path.engine.Sort.key_selectors">key_selectors</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a>[<a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The key selectors as written, polarity included.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;evaluate&lt;/span&gt; (&lt;code&gt;fhircraft.fhir.path.engine.Sort.evaluate&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Sort.evaluate">evaluate</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Returns the input collection sorted by the key selectors. Each key selector is evaluated</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="fhircraft.fhir.path.engine.Sort.evaluate" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">evaluate</span>
+
+
+<a href="#fhircraft.fhir.path.engine.Sort.evaluate" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span><span class="n">collection</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span><span class="p">,</span> <span class="n">environment</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Returns the input collection sorted by the key selectors. Each key selector is evaluated
+on each item (as <code>$this</code>) and must yield an empty or singleton collection; items are ordered
+by the first key, and items with equal keys by the next one. An empty key sorts before any
+other value, whatever the order of its key selector. Without key selectors the items are
+sorted by their own values. Items whose keys are all equal keep their input order. If the
+input collection is empty, the result is empty.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>collection</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The input collection.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>environment</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathEnvironment&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.environment.FHIRPathEnvironment&lt;/code&gt;
+            &lt;/p&gt;" href="./#fhircraft.fhir.path.environment.FHIRPathEnvironment">FHIRPathEnvironment</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The environment context for the evaluation.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>FHIRPathCollection</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathCollection&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathCollection&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathCollection&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathCollection">FHIRPathCollection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The output collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathRuntimeError&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathRuntimeError&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathRuntimeError">FHIRPathRuntimeError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a key selector yields more than one item.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathTypeError&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.exceptions.FHIRPathTypeError&lt;/code&gt;
+            &lt;/p&gt;" href="../exceptions/#fhircraft.exceptions.FHIRPathTypeError">FHIRPathTypeError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If keys of different items cannot be ordered against each other.</p>
               </div>
             </td>
           </tr>
