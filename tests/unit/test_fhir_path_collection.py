@@ -408,10 +408,13 @@ def test_is_valueless_primitive__false_for_values_and_non_primitives(value):
 
 
 def test_with_values__drops_primitives_without_a_value(valueless_string):
-    collection = FHIRPathCollection([valueless_string, "a"], unordered=True)
+    collection = FHIRPathCollection(
+        [valueless_string, "a"], unordered=True, declared_types=[R4String]
+    )
     result = collection.with_values()
     assert list(result) == ["a"]
     assert result.unordered is True
+    assert result.declared_types == (R4String,)
 
 
 def test_with_values__returns_same_collection_when_all_have_values():

@@ -92,6 +92,14 @@ def test_descendants_returns_correct_elements():
     assert result[6] == 6
 
 
+def test_descendants__keeps_nodes_equal_to_other_nodes():
+    resource = {"a": {"code": "x"}, "b": {"code": "x"}}
+    result = Descendants().evaluate(
+        FHIRPathCollection([FHIRPathCollectionItem(value=resource)]), env
+    )
+    assert list(result) == [{"code": "x"}, {"code": "x"}, "x", "x"]
+
+
 def test_descendants_string_representation():
     expression = Descendants()
     assert str(expression) == "descendants()"

@@ -168,9 +168,16 @@ class FHIRXMLMixin:
         from fhircraft.fhir.resources.base.models import FHIRBaseModel, FHIRList
 
         element = xml.Element(f"{{{XML_NAMESPACE}}}{name}")
+        # `model_dump` keys fields by their alias (`property`), the attribute is named
+        # after the field (`property_`).
+        fields_by_alias = {
+            field_info.alias or field: field
+            for field, field_info in type(self).model_fields.items()  # type: ignore[attr-defined]
+        }
 
         for subelement_name in self.model_dump(**kwargs):  # type: ignore[attr-defined]
-            if subelement := getattr(self, subelement_name, None):
+            attribute = fields_by_alias.get(subelement_name, subelement_name)
+            if subelement := getattr(self, attribute, None):
                 if isinstance(subelement, FHIRBaseModel):
                     element.append(
                         subelement._serialize_as_xml(subelement_name, **kwargs)
@@ -242,6 +249,8 @@ class FHIRXMLMixin:
             if field_type is not None and not issubclass(field_type, FHIRBaseModel):
                 continue
 
+            # Elements are named after the field's alias (`property` for `property_`).
+            field = field_info.alias or field
             if is_list_field(field_info):
                 children = element.findall(f"{{{XML_NAMESPACE}}}{field}")
                 if children and field_type is not None:
