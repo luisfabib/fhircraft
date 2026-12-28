@@ -5428,6 +5428,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="exec-5--fixed">Fixed<a class="headerlink" href="#exec-5--fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Fixed FHIRPath operators and functions taking primitives of raw dictionaries for System values instead of the FHIR type their element declares, as on models: <code>Period.start &lt;= Period.end</code> compared two dateTimes as strings, <code>start.lowBoundary()</code> took a <code>dateTime</code> for a <code>date</code>, and <code>Patient.birthDate + 1 day</code> raised an <code>AttributeError</code></li>
 <li>Fixed the FHIRPath <code>children()</code> function on raw dictionaries returning <code>resourceType</code> and the JSON primitive extensions (<code>_birthDate</code>) as children, and raising a <code>FHIRPathEvaluationError</code> for type-choice elements (<code>deceasedBoolean</code>)</li>
 <li>Fixed the R4 <code>code</code> type alias also accepting <code>String</code>, so that FHIRPath took <code>code</code> elements of raw R4 dictionaries (<code>Patient.gender</code>) for <code>string</code> values and <code>Patient.gender.is(code)</code> was <code>false</code></li>
 <li>Fixed FHIRPath environment variables written as delimited identifiers (<code>%`sct`</code>) not being found, since their backticks were kept as part of the name</li>

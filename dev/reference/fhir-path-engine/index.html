@@ -3340,6 +3340,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.typed_value" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        typed_value
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.wrap" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -8131,6 +8142,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         canonical_path
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.typed_value" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        typed_value
       </span>
     </span>
   </a>
@@ -21507,6 +21529,33 @@ it has no such item.</p>
 
         <p>Canonical, index-qualified FHIRPath to this item, e.g. <code>'Patient.name[0].given[1]'</code>.</p>
 <p>Items without an accessor are labelled by their own resource/datatype name.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="fhircraft.fhir.path.engine.FHIRPathCollectionItem.typed_value" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">typed_value</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#fhircraft.fhir.path.engine.FHIRPathCollectionItem.typed_value" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">typed_value</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Any&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The value as a value of the FHIR type its location declares.</p>
+<p>A raw JSON primitive becomes an instance of its FHIR primitive model, so
+it is converted like the primitive of a model (see
+<code>ElementAccessor.typed_value</code>). Any other value is returned unchanged.</p>
 
     </div>
 
