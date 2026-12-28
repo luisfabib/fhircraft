@@ -18,7 +18,7 @@ for _case in _CASES:
     _marks = ()
     if is_optional_mode(_case):
         _marks = pytest.mark.xfail(
-            reason=f"FHIRPath suite mode {_case.mode!r} requires optional host features",
+            reason="FHIRPath suite case requires optional host features",
             strict=True,
         )
     elif requires_static_analysis(_case):

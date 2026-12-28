@@ -64,6 +64,8 @@ class FHIRPathCase:
     context_type: str | None = None
     #: Why the outputs differ from the corpus, if an erratum corrected them.
     erratum: str | None = None
+    #: Mode of the group the case is in, which a case setting its own mode replaces.
+    group_mode: str | None = None
     #: Whether the outputs are the result converted to a Boolean, as a predicate.
     predicate: bool = False
 
@@ -209,6 +211,7 @@ def _walk_tests(
                 context=child.get("context"),
                 context_type=child.get("contextType"),
                 predicate=child.get("predicate", "false").lower() == "true",
+                group_mode=inherited_mode,
             )
 
 
@@ -637,8 +640,17 @@ def _output_mismatch(actual: Any, expected: ExpectedOutput) -> str | None:
     return None
 
 
+#: Suite modes of cases that need functions or services outside the FHIRPath engine.
+_OPTIONAL_MODES = frozenset({"custom", "cda", "tx"})
+
+
 def is_optional_mode(case: FHIRPathCase) -> bool:
-    return case.mode in {"custom", "cda", "tx"}
+    """Whether a case needs optional host features, by its own mode or its group's.
+
+    A case in an optional group stays optional when it sets another mode: the
+    `documentFunctions` group (`custom`) has cases in the `element` mode.
+    """
+    return case.mode in _OPTIONAL_MODES or case.group_mode in _OPTIONAL_MODES
 
 
 def requires_static_analysis(case: FHIRPathCase) -> bool:
