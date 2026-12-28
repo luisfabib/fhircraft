@@ -161,6 +161,27 @@ def test_equivalent__incompatible_quantity_units_are_not_equivalent(
 @pytest.mark.parametrize(
     "left, right, expected",
     [
+        (Quantity(4, "g"), Quantity(4040, "mg"), True),
+        (Quantity(4040, "mg"), Quantity(4, "g"), True),
+        (Quantity(PythonDecimal("4.1"), "g"), Quantity(4400, "mg"), False),
+        (Quantity(PythonDecimal("4.04"), "g"), Quantity(4040, "mg"), True),
+        (Quantity(PythonDecimal("4.04"), "g"), Quantity(4050, "mg"), False),
+        (Quantity(1, "[in_i]"), Quantity(PythonDecimal("2.54"), "cm"), True),
+        (Quantity(PythonDecimal("1.2"), "g"), Quantity(PythonDecimal("1.23"), "g"), True),
+    ],
+)
+def test_equivalent__quantities_are_compared_at_the_least_precise_precision(
+    left, right, expected
+):
+    result = Equivalent(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
         (PythonDecimal("1E+999999999"), 1, False),
         (PythonDecimal("1E+999999999"), PythonDecimal("1E+999999999"), True),
         (PythonDecimal("1E-999999999"), 0, True),

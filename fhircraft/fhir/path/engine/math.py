@@ -2,7 +2,7 @@
 
 from math import ceil, exp, floor, isfinite, log, sqrt
 from typing import Callable
-from decimal import Decimal, localcontext
+from decimal import Decimal, InvalidOperation, localcontext
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathOperator,
@@ -103,6 +103,16 @@ def _numeric_operands(left, right) -> tuple:
     return left, right
 
 
+def _power(base, exponent):
+    """*base* raised to *exponent*, or `None` when no real number represents the
+    result, as for `(-1).power(0.5)`."""
+    try:
+        result = pow(base, exponent)
+    except (InvalidOperation, ValueError, ZeroDivisionError, OverflowError):
+        return None
+    return None if isinstance(result, complex) else result
+
+
 class FHIRPathMathOperator(FHIRPathOperator):
     """
     Abstract class definition for the category of math FHIRPath operators.
@@ -184,6 +194,10 @@ class Addition(FHIRPathMathOperator):
             try:
                 result = left + right
             except FHIRPathIncompatibleUnitsError:
+                # Quantities of incompatible units give nothing, but only a
+                # time-valued quantity shifts a date or time.
+                if isinstance(left, (Date, DateTime, Time)):
+                    raise
                 return FHIRPathCollection()
             if result is None:  # A date/time shifted beyond the range of dates
                 return FHIRPathCollection()
@@ -223,7 +237,6 @@ class Subtraction(FHIRPathMathOperator):
             System.Integer,
             System.Decimal,
             System.Quantity,
-            System.String,
             System.Date,
             System.DateTime,
             System.Time,
@@ -246,6 +259,10 @@ class Subtraction(FHIRPathMathOperator):
             try:
                 result = left - right
             except FHIRPathIncompatibleUnitsError:
+                # Quantities of incompatible units give nothing, but only a
+                # time-valued quantity shifts a date or time.
+                if isinstance(left, (Date, DateTime, Time)):
+                    raise
                 return FHIRPathCollection()
             if result is None:  # A date/time shifted beyond the range of dates
                 return FHIRPathCollection()
@@ -538,6 +555,8 @@ class FHIRPathMathFunction(FHIRPathFunction):
             raise FHIRPathRuntimeError(
                 f"FHIRPath function {self.__class__.__name__}() cannot compute abs for {value} ({type(value).__name__})."
             )
+        if value is None:  # A result that no number represents
+            return FHIRPathCollection()
         if isinstance(value, (float, Decimal)) and not isinstance(value, FHIRPathDecimal):
             value = FHIRPathDecimal(value)
         return FHIRPathCollection([FHIRPathCollectionItem.wrap(value)])
@@ -684,7 +703,7 @@ class Power(FHIRPathMathFunction):
             raise FHIRPathRuntimeError(
                 "The exponent argument of the power function must be a number."
             )
-        self.math_operation = lambda x: pow(x, exponent)
+        self.math_operation = lambda x: _power(x, exponent)
         return super().evaluate(collection, environment)
 
 

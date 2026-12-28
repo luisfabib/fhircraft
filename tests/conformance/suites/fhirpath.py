@@ -97,7 +97,39 @@ _HOUR_ONLY_HIGH_BOUNDARY = Erratum(
 ERRATA: dict[tuple[str, str], Erratum] = {
     ("HighBoundary", "HighBoundaryDateTimeMillisecond1"): _HOUR_ONLY_HIGH_BOUNDARY,
     ("HighBoundary", "HighBoundaryDateTimeMillisecond3"): _HOUR_ONLY_HIGH_BOUNDARY,
+    ("testPlus", "testPlusDate19"): Erratum(
+        outputs=(ExpectedOutput("dateTime", "@1973-12-25T00:00:00.100+10:00"),),
+        reason=(
+            "The R4 and R4B corpora drop the 0.1 second (`.000`). FHIRPath ignores "
+            "the decimal portion of a time-valued quantity only above seconds, and "
+            "the R5 corpus expects `.100`."
+        ),
+    ),
 }
+
+
+@dataclass(frozen=True)
+class InputErratum:
+    """A suite input replaced by another release's copy, which corrects it."""
+
+    release: str
+    reason: str
+
+
+#: Corrections to suite inputs, keyed by input file and applied in every release.
+INPUT_ERRATA: dict[str, InputErratum] = {
+    "explanationofbenefit-example.json": InputErratum(
+        release="R4B",
+        reason=(
+            "The R4 and R5 copies lack the elements an ExplanationOfBenefit requires "
+            "(status, type, use, patient, ...); the R4B copy adds them."
+        ),
+    ),
+}
+
+#: Cases whose `strict` mode error only type checking reports: at runtime they
+#: follow singleton evaluation, where a single String criterion counts as true.
+_STRICT_TYPE_ERRORS = {("testIif", "testIif6")}
 
 
 def _apply_erratum(case: FHIRPathCase) -> FHIRPathCase:
@@ -169,7 +201,8 @@ def _walk_tests(
                 input_file=child.get("inputfile"),
                 outputs=tuple(outputs),
                 invalid=expression.get("invalid"),
-                mode=child.get("mode", inherited_mode),
+                # R4 and R4B set the mode of some cases on their expression.
+                mode=expression.get("mode") or child.get("mode", inherited_mode),
                 ordered=child.get("ordered", "true").lower() != "false",
                 context=child.get("context"),
                 context_type=child.get("contextType"),
@@ -195,7 +228,9 @@ def load_fhirpath_cases() -> tuple[FHIRPathCase, ...]:
 @lru_cache(maxsize=None)
 def load_resource_input(release: str, input_file: str) -> ResourceInput:
     """Load one suite input into a release-specific model and a raw dictionary."""
-    release_root = (FHIR_TEST_CASES / release.lower()).resolve()
+    erratum = INPUT_ERRATA.get(input_file)
+    source_release = erratum.release if erratum else release
+    release_root = (FHIR_TEST_CASES / source_release.lower()).resolve()
     relative = Path(input_file)
     if (
         relative.is_absolute()
@@ -588,7 +623,7 @@ def _output_mismatch(actual: Any, expected: ExpectedOutput) -> str | None:
 
 
 def is_optional_mode(case: FHIRPathCase) -> bool:
-    return case.mode in {"custom", "cda", "html", "tx"}
+    return case.mode in {"custom", "cda", "tx"}
 
 
 def requires_static_analysis(case: FHIRPathCase) -> bool:
@@ -596,5 +631,11 @@ def requires_static_analysis(case: FHIRPathCase) -> bool:
 
     In the `semantic` mode an expression is checked against the declared types of
     its focus (`contextType`) before it runs, and the data it runs on would not raise.
+    A few `strict` mode cases likewise expect a type error that evaluation does not
+    raise.
     """
-    return case.mode == "semantic" and case.invalid == "semantic"
+    if case.invalid != "semantic":
+        return False
+    return case.mode == "semantic" or (
+        case.mode == "strict" and (case.group, case.name) in _STRICT_TYPE_ERRORS
+    )

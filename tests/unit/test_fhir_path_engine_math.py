@@ -238,6 +238,29 @@ def test_date_time_arithmetic_warns_when_fraction_is_ignored():
         assert Date("@2020-01-01") + Quantity(1.5, "day") == Date("@2020-01-02")
 
 
+@pytest.mark.parametrize(
+    "value, quantity, expected",
+    [
+        (
+            DateTime("@1973-12-25T00:00:00.000+10:00"),
+            Quantity(PythonDecimal("0.1"), "s"),
+            DateTime("@1973-12-25T00:00:00.100+10:00"),
+        ),
+        (
+            DateTime("@1973-12-25T00:00:00.000+10:00"),
+            Quantity(PythonDecimal("1.5"), "ms"),
+            DateTime("@1973-12-25T00:00:00.0015+10:00"),
+        ),
+        (Time("@T10:00:00"), Quantity(PythonDecimal("0.5"), "s"), Time("@T10:00:00.5")),
+    ],
+)
+def test_date_time_arithmetic__decimal_seconds_are_added(value, quantity, expected):
+    result = Addition(Literal(value), Literal(quantity)).evaluate(
+        FHIRPathCollection(), env
+    )
+    assert result == [expected]
+
+
 @pytest.mark.parametrize("operator", [Addition, Subtraction])
 @pytest.mark.parametrize(
     "value, quantity",
@@ -370,6 +393,22 @@ def test_subtraction__incompatible_units_returns_empty_collection():
         collection, env
     )
     assert result == FHIRPathCollection()
+
+
+def test_subtraction__strings_raise_type_error():
+    with pytest.raises(FHIRPathTypeError):
+        Subtraction(Literal("a"), Literal("b")).evaluate(FHIRPathCollection(), env)
+
+
+@pytest.mark.parametrize("operator", [Addition, Subtraction])
+@pytest.mark.parametrize(
+    "value", [Date("@1974-12-25"), DateTime("@1974-12-25T10:00"), Time("@T10:00")]
+)
+def test_date_time_arithmetic__quantity_without_time_unit_raises(operator, value):
+    with pytest.raises(FHIRPathIncompatibleUnitsError):
+        operator(Literal(value), Literal(Quantity(1, "cm"))).evaluate(
+            FHIRPathCollection(), env
+        )
 
 
 def test_multiplication__string_representation():
@@ -900,6 +939,15 @@ def test_power___empty_input_returns_empty_collection():
 def test_power___empty_parameters_returns_empty_collection():
     collection = FHIRPathCollection([4])
     result = Power(EmptyCollection()).evaluate(collection, env)
+    assert result == FHIRPathCollection()
+
+
+@pytest.mark.parametrize(
+    "value, exponent",
+    [(-1, PythonDecimal("0.5")), (PythonDecimal("-1.0"), PythonDecimal("0.5")), (0, -1)],
+)
+def test_power__unrepresentable_result_returns_empty_collection(value, exponent):
+    result = Power(exponent).evaluate(FHIRPathCollection([value]), env)
     assert result == FHIRPathCollection()
 
 

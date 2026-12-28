@@ -12,6 +12,7 @@ __all__ = [
 ]
 
 from abc import ABC
+from typing import Any
 
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
@@ -20,7 +21,7 @@ from fhircraft.fhir.path.engine.core import (
     FHIRPathFunction,
     FHIRPathOperator,
 )
-from fhircraft.exceptions import FHIRPathRuntimeError
+from fhircraft.exceptions import FHIRPathRuntimeError, FHIRPathTypeError
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 import fhircraft.fhir.path.engine.literals as System
 
@@ -29,6 +30,14 @@ class FHIRPathLogicalOperator(FHIRPathOperator, ABC):
     """
     Abstract base class for all FHIRPath logical operators.
     """
+
+    def _as_boolean(self, value: Any) -> bool:
+        """*value* evaluated as a Boolean by [singleton evaluation](https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections):
+        a single item that is not a Boolean is `True` (`true and 'foo'` is `true`)."""
+        try:
+            return self.validate_parameter(value, (System.Boolean,)).to_python()
+        except FHIRPathTypeError:
+            return True
 
     def _evaluate_left_and_right_as_booleans(
         self,
@@ -39,13 +48,9 @@ class FHIRPathLogicalOperator(FHIRPathOperator, ABC):
             collection, environment
         )
         if left_boolean is not None:
-            left_boolean = self.validate_parameter(
-                left_boolean, (System.Boolean,)
-            ).to_python()
+            left_boolean = self._as_boolean(left_boolean)
         if right_boolean is not None:
-            right_boolean = self.validate_parameter(
-                right_boolean, (System.Boolean,)
-            ).to_python()
+            right_boolean = self._as_boolean(right_boolean)
         return left_boolean, right_boolean
 
 
