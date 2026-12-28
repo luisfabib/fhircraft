@@ -13546,10 +13546,10 @@
 
 
 <a href="#fhircraft.fhir.path.engine.Extension" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Extension</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Literal&lt;/span&gt;
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Extension</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
             &lt;p class=&quot;module-import-path&quot;&gt;
-                Path: &lt;code&gt;fhircraft.fhir.path.engine.Literal&lt;/code&gt;
-            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.Literal&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.Literal">Literal</a></span><span class="p">)</span>
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13577,11 +13577,15 @@
           <tr class="doc-section-item">
             <td><code><span title="fhircraft.fhir.path.engine.Extension.url">url</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FHIRPathNode&lt;/span&gt;
+            &lt;p class=&quot;module-import-path&quot;&gt;
+                Path: &lt;code&gt;fhircraft.fhir.path.engine.FHIRPathNode&lt;/code&gt;
+            &lt;/p&gt; (&lt;code&gt;fhircraft.fhir.path.engine.core.FHIRPathNode&lt;/code&gt;)" href="./#fhircraft.fhir.path.engine.FHIRPathNode">FHIRPathNode</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>URL to query the extensions.</p>
+                <p>Expression giving the URL of the extensions to select, such as a
+string literal or an environment variable (<code>%</code>ext-patient-birthTime``).</p>
               </div>
             </td>
           </tr>
@@ -13740,6 +13744,30 @@ Will return an empty collection if the input collection is empty or the url is e
             <td>
               <div class="doc-md-description">
                 <p>The output collection.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="fhircraft.fhir.path.engine.core.FHIRPathException">FHIRPathException</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the url evaluates to more than one item or to a value that
+is not a String.</p>
               </div>
             </td>
           </tr>
