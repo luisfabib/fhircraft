@@ -160,6 +160,8 @@ class Repeat(FHIRPathFunction):
         """
         A version of select that will repeat the projection and add it to the output collection, as
         long as the projection yields new items (as determined by the = (Equals) (=) operator).
+        Items the output already holds are neither added again nor projected again, so the
+        repetition ends on cycles such as `repeat($this)`.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -168,30 +170,33 @@ class Repeat(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        from fhircraft.fhir.path.engine.existence import _items_equal
 
-        def project_recursively(
-            input_collection: FHIRPathCollection,
-        ) -> FHIRPathCollection:
-            output_collection = FHIRPathCollection()
-            for item in input_collection._items:
-                new_collection = self.projection.evaluate(
+        output: list[FHIRPathCollectionItem] = []
+
+        def is_new(item: FHIRPathCollectionItem) -> bool:
+            # Items whose equality is unknown (dates of different precision) count as new.
+            return not any(
+                _items_equal(item, seen, collection, environment) for seen in output
+            )
+
+        def project_recursively(input_items: list[FHIRPathCollectionItem]) -> None:
+            for item in input_items:
+                projected = self.projection.evaluate(
                     FHIRPathCollection([item]),
                     environment.with_context(item),
                 )
-                output_collection.extend(new_collection._items)
-                if len(new_collection) > 0:
-                    # The projection's results need not have the type of its input,
-                    # so unknown elements of them are not errors when projected again.
-                    output_collection.extend(
-                        project_recursively(
-                            FHIRPathCollection(
-                                item.loosened() for item in new_collection._items
-                            )
-                        )._items
-                    )
-            return output_collection
+                new_items = []
+                for projected_item in projected._items:
+                    if is_new(projected_item):
+                        output.append(projected_item)
+                        new_items.append(projected_item)
+                # The projection's results need not have the type of its input,
+                # so unknown elements of them are not errors when projected again.
+                project_recursively([new.loosened() for new in new_items])
 
-        return project_recursively(collection)
+        project_recursively(collection._items)
+        return FHIRPathCollection(output)
 
     def __str__(self):
         return f"{self.__class__.__name__.lower()}({self.projection.__str__()})"

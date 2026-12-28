@@ -61,6 +61,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `repeat()` function never ending (`RecursionError`) when its projection yields items it has already returned (`(1 | 2).repeat($this)`, `Patient.name.repeat('test')`). As the specification requires, items equal to one already in the output are no longer added or projected again
 * Fixed FHIRPath elements named `contains` or `in` failing to parse where no left operand precedes them (`ValueSet.expansion.repeat(contains)` raised a `FHIRPathParsingError`)
 * Fixed `model_validate_xml()` and `model_dump_xml()` skipping elements of fields renamed after Python keywords or builtins (`property`, `class`, `for`, ...), so that `ValueSet.compose.include.filter.property` was reported missing when read from XML
 * Fixed FHIRPath elements named like an operator keyword (`div`, `mod`, `and`, `or`, `xor`, `implies`) failing to parse after a `.`, so that `text.div.htmlChecks()` raised a `FHIRPathParsingError` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
