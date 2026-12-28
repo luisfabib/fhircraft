@@ -14485,7 +14485,10 @@ If the input is empty, the output will be empty.</p>
     <div class="doc doc-contents ">
 
         <p>When invoked on a single xhtml element returns true if the rules around HTML usage are met, and false if they are not.
+On a string (<code>string</code>, <code>markdown</code>, ...), its contents are checked as the content of a <code>div</code>.
 The return value is empty on any other kind of element, or a collection of xhtml elements.</p>
+<p>An xhtml element is an <code>xhtml</code> primitive or a plain <code>str</code> (<code>Narrative.div</code> is one),
+while a string is a FHIR <code>string</code> primitive, as resource elements hold.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
