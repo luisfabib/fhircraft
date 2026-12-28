@@ -2771,7 +2771,11 @@ models and raw dictionaries. Failed comparisons include the expression and
 expected and actual values. Cases without declared outputs are run as
 evaluation-only checks. Optional host modes (<code>custom</code>, <code>cda</code>, <code>html</code>, and <code>tx</code>)
 are reported as expected failures because they depend on functions or services
-outside the FHIRPath engine.</p>
+outside the FHIRPath engine.
+Cases with a <code>context</code> are evaluated on the nodes that expression selects. In the
+<code>semantic</code> mode, cases that expect an error for a declared <code>contextType</code> are
+expected failures too: the error comes from static type checking, which Fhircraft
+does not do.</p>
 <p>Each run that executes FHIRPath cases writes a machine-readable ledger to
 <code>tests/conformance/ledger/latest.json</code> and archives the same snapshot under
 <code>tests/conformance/ledger/runs/</code>. The ledger records each case/input-kind
