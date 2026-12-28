@@ -13592,8 +13592,8 @@
 <details class="note" open>
   <summary>Note</summary>
   <p>This class is a syntactical shortcut equivalent to:</p>
-<div class="language-text highlight"><pre><span></span><code>Invocation(Element('extension'), Where(Equals(Element('url'), url)))
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Invocation(Element('extension'), Where(Equals(Element('url'), url)))
+</span></code></pre></div>
 </details>
 
 
@@ -27967,7 +27967,9 @@ input collection is empty (<code>[]</code>), the result is empty as well.</p>
     <div class="doc doc-contents ">
 
         <p>A version of select that will repeat the projection and add it to the output collection, as
-long as the projection yields new items (as determined by the = (Equals) (=) operator).</p>
+long as the projection yields new items (as determined by the = (Equals) (=) operator).
+Items the output already holds are neither added again nor projected again, so the
+repetition ends on cycles such as <code>repeat($this)</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -32955,9 +32957,10 @@ the nodes in the input collection themselves.</p>
 
 <details class="note" open>
   <summary>Note</summary>
-  <p>This function is a shorthand for <code>repeat(children())</code>. Like that of <code>children()</code>, the
-order of the result is undefined, so order-dependent functions such as <code>first()</code>
-reject it.</p>
+  <p>This function is a shorthand for <code>repeat(children())</code>, except that nodes equal to
+others in value are kept: every node of the tree is its own descendant, and a tree
+has no cycles for <code>repeat()</code> to break. Like that of <code>children()</code>, the order of the
+result is undefined, so order-dependent functions such as <code>first()</code> reject it.</p>
 </details>
 
     </div>
