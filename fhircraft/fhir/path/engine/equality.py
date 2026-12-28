@@ -10,7 +10,7 @@ __all__ = [
 import re
 from collections.abc import Mapping
 from datetime import date, time
-from decimal import Decimal as PythonDecimal, localcontext
+from decimal import Decimal as PythonDecimal
 from typing import Any, cast
 
 from pydantic import BaseModel
@@ -32,6 +32,7 @@ from fhircraft.fhir.path.engine.literals import (
     FHIRPathLiteral,
     Quantity,
     TypePrecisionError,
+    numbers_equivalent,
 )
 from fhircraft.fhir.path.collection import is_valueless_primitive
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
@@ -261,36 +262,7 @@ class Equivalent(FHIRPathOperator):
 
         # Numeric equivalence
         elif left_is_numeric and right_is_numeric:
-            def to_decimal(val: int | float | PythonDecimal) -> PythonDecimal:
-                return PythonDecimal(repr(val) if isinstance(val, float) else val)
-
-            # Get decimal places for each operand
-            def decimal_places(val: PythonDecimal) -> int:
-                # Counted from the digits, without trailing zeros: `normalize()`
-                # would overflow on `1E+999999999`.
-                _, digits, exponent = val.as_tuple()
-                if not isinstance(exponent, int) or not any(digits):
-                    return 0
-                trailing_zeros = len(digits) - len(
-                    "".join(map(str, digits)).rstrip("0")
-                )
-                return max(0, -(exponent + trailing_zeros))
-
-            def round_to(val: PythonDecimal, places: int) -> PythonDecimal:
-                _, digits, exponent = val.as_tuple()
-                # Rounding keeps a value without digits beyond `places` as it is; so
-                # `1E+999999999` is never expanded to its billion integer digits.
-                if not isinstance(exponent, int) or exponent >= -places:
-                    return val
-                with localcontext() as context:
-                    context.prec = max(context.prec, len(digits) + 1)
-                    return round(val, places)
-
-            left_decimal = to_decimal(left)
-            right_decimal = to_decimal(right)
-            precision = min(decimal_places(left_decimal), decimal_places(right_decimal))
-            # Round both to the least precise
-            return round_to(left_decimal, precision) == round_to(right_decimal, precision)
+            return numbers_equivalent(left, right)
 
         # Quantity equivalence: calendar durations match their UCUM durations
         elif isinstance(left, Quantity) and isinstance(right, Quantity):

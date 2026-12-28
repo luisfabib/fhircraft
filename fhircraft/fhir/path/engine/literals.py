@@ -24,7 +24,7 @@ from abc import ABC, abstractmethod
 from calendar import monthrange
 from copy import copy
 from dataclasses import dataclass
-from decimal import Decimal as PythonDecimal, DefaultContext, InvalidOperation
+from decimal import Decimal as PythonDecimal, DefaultContext, InvalidOperation, localcontext
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import ClassVar, Optional, Union, Any, TYPE_CHECKING
@@ -421,6 +421,41 @@ def _is_infinite(amount: Any) -> bool:
     return isinstance(amount, float) and not math.isfinite(amount)
 
 
+def _as_decimal(value: int | float | PythonDecimal) -> PythonDecimal:
+    return PythonDecimal(repr(value) if isinstance(value, float) else value)
+
+
+def _decimal_places(value: PythonDecimal) -> int:
+    # Counted from the digits, without trailing zeros: `normalize()` would overflow
+    # on `1E+999999999`.
+    _, digits, exponent = value.as_tuple()
+    if not isinstance(exponent, int) or not any(digits):
+        return 0
+    trailing_zeros = len(digits) - len("".join(map(str, digits)).rstrip("0"))
+    return max(0, -(exponent + trailing_zeros))
+
+
+def _round_to(value: PythonDecimal, places: int) -> PythonDecimal:
+    _, digits, exponent = value.as_tuple()
+    # Rounding keeps a value without digits beyond `places` as it is; so
+    # `1E+999999999` is never expanded to its billion integer digits.
+    if not isinstance(exponent, int) or exponent >= -places:
+        return value
+    with localcontext() as context:
+        context.prec = max(context.prec, len(digits) + 1)
+        return round(value, places)
+
+
+def numbers_equivalent(
+    left: int | float | PythonDecimal, right: int | float | PythonDecimal
+) -> bool:
+    """Whether two numbers are equivalent (`~`): equal once both are rounded to the
+    decimal places of the less precise one (`1.2 ~ 1.23` is true)."""
+    left_decimal, right_decimal = _as_decimal(left), _as_decimal(right)
+    places = min(_decimal_places(left_decimal), _decimal_places(right_decimal))
+    return _round_to(left_decimal, places) == _round_to(right_decimal, places)
+
+
 @dataclass
 class Quantity(FHIRPathLiteral):
     """A FHIRPath quantity.
@@ -592,21 +627,34 @@ class Quantity(FHIRPathLiteral):
     def is_equivalent_to(self, other: "Quantity") -> bool:
         """Whether this quantity is equivalent (`~`) to *other*.
 
+        The amounts are compared in the coarser of both units, rounded to the
+        precision of the less precise one, as numbers are (`4 'g' ~ 4040 'mg'`).
+
         Raises:
             FHIRPathIncompatibleUnitsError: If the units are incompatible.
         """
-        return self.__comparison__(other, operator.eq, equivalence=True)
+        if not self.is_compatible_with(other):
+            raise FHIRPathIncompatibleUnitsError(
+                f"Cannot compare quantities with incompatible units: {self.unit} and {other.unit}"
+            )
+        if self._has_same_unit(other):
+            return numbers_equivalent(self.value, other.value)
+        if _is_infinite(self.value) or _is_infinite(other.value):
+            raise FHIRPathIncompatibleUnitsError(
+                f"Cannot convert {self} to compare it with {other}"
+            )
+        coarse, fine = self, other
+        if (1 * fine.registry_unit).to(coarse.registry_unit).magnitude > 1:
+            coarse, fine = fine, coarse
+        converted = (fine.value * fine.registry_unit).to(coarse.registry_unit).magnitude
+        # Fifteen significant digits drop the noise of the unit conversion factor.
+        return numbers_equivalent(coarse.value, PythonDecimal(format(converted, ".15g")))
 
-    def __comparison__(self, other, op, *, equivalence: bool = False) -> bool:
+    def __comparison__(self, other, op) -> bool:
         if isinstance(other, PythonDecimal):
             other = float(other)
         if isinstance(other, Quantity):
-            related = (
-                self.is_compatible_with(other)
-                if equivalence
-                else self.is_comparable_with(other)
-            )
-            if not related:
+            if not self.is_comparable_with(other):
                 raise FHIRPathIncompatibleUnitsError(
                     f"Cannot perform logical comparisons between incompatible units: {self.unit} and {other.unit}"
                 )
@@ -843,6 +891,14 @@ def _add_time_quantity(
         return None
 
 
+def _duration(amount: Any, unit: str) -> timedelta:
+    """A duration of *amount* units (`week` to `millisecond`); `timedelta` takes no
+    `Decimal`, so a decimal amount (`0.1 's'`) is passed as a float."""
+    if isinstance(amount, PythonDecimal):
+        amount = float(amount)
+    return timedelta(**{f"{unit}s": amount})
+
+
 def _shift_time_value(
     value: "Date | DateTime | Time", quantity: Quantity, direction: int
 ) -> "Date | DateTime | Time":
@@ -901,7 +957,7 @@ def _shift_time_value(
             )
         amount = int(amount)
     if _UNIT_ORDER[unit] > _UNIT_ORDER[target_unit]:
-        amount = amount * _UNIT_DAYS[unit] / _UNIT_DAYS[target_unit]
+        amount = float(amount) * _UNIT_DAYS[unit] / _UNIT_DAYS[target_unit]
         unit = target_unit
         if unit not in {"second", "millisecond"} and amount != int(amount):
             warnings.warn(
@@ -945,15 +1001,7 @@ def _shift_time_value(
         elif unit == "month":
             result = _add_months(current, int(amount))
         else:
-            duration = {
-                "week": timedelta(weeks=amount),
-                "day": timedelta(days=amount),
-                "hour": timedelta(hours=amount),
-                "minute": timedelta(minutes=amount),
-                "second": timedelta(seconds=amount),
-                "millisecond": timedelta(milliseconds=amount),
-            }[unit]
-            result = current + duration
+            result = current + _duration(amount, unit)
         output = copy(value)
         output.year = result.year
         if value.month is not None:
@@ -971,13 +1019,7 @@ def _shift_time_value(
 
     current_time = value.to_time()
     current = datetime.combine(date(2000, 1, 1), current_time)
-    duration = {
-        "hour": timedelta(hours=amount),
-        "minute": timedelta(minutes=amount),
-        "second": timedelta(seconds=amount),
-        "millisecond": timedelta(milliseconds=amount),
-    }[unit]
-    result_time = (current + duration).time()
+    result_time = (current + _duration(amount, unit)).time()
     output = copy(value)
     output.hour = result_time.hour
     if value.minute is not None:
@@ -1256,7 +1298,7 @@ class DateTime(FHIRPathLiteral):
     ):
         if valuestring:
             match = re.match(
-                r"\@([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?(?:T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?)?)?",
+                r"\@([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2}))?)?(?:T(?:(\d{2})(?:\:(\d{2})(?:\:(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:\d{2})?)?)?",
                 valuestring,
             )
             if match:

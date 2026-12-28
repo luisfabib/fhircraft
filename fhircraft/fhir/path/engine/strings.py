@@ -138,14 +138,11 @@ class IndexOf(StringManipulationFunction):
         substring = self._evaluate_argument(
             self.substring, collection, environment
         ).single()
+        if substring is None:
+            return FHIRPathCollection()
         # Validate all components
         string_item = self.validate_parameter(string_item, (System.String,))
         substring = self.validate_parameter(substring, (System.String,))
-        # Do not allow empty substring
-        if substring is None:
-            raise FHIRPathException(
-                "IndexOf() argument must resolve in a non-empty string."
-            )
         return FHIRPathCollection.wrap(collection[0].find(substring))
 
 

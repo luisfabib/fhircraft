@@ -61,6 +61,14 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `and`, `or`, `xor` and `implies` operators raising a `FHIRPathTypeError` for an operand that is a single non-Boolean item. By singleton evaluation, such an item is `true`, so `(true and 'foo').empty()` is `false`
+* Fixed the FHIRPath `power()` function raising a `decimal.InvalidOperation` when no real number represents the result (`(-1).power(0.5)`). It now returns an empty collection
+* Fixed the FHIRPath `-` operator raising a Python `TypeError` for Strings (`'a' - 'b'`) instead of a `FHIRPathTypeError`
+* Fixed FHIRPath `+` and `-` on a Date, DateTime or Time with a quantity that is not time-valued (`@1974-12-25 - 1 'cm'`) returning an empty collection. They now raise a `FHIRPathIncompatibleUnitsError`, while quantities of incompatible units still give an empty collection
+* Fixed FHIRPath date/time arithmetic raising a Python `TypeError` for decimal amounts that are not added in days or months (`@1973-12-25T00:00:00.000+10:00 + 0.1 's'`)
+* Fixed FHIRPath DateTime literals with an hour but no minutes rejecting a timezone (`@2015-02-04T10Z` failed to parse)
+* Fixed the FHIRPath `indexOf()` function raising an error for an empty argument instead of returning an empty collection (`'abc'.indexOf({})`)
+* Fixed the FHIRPath `~` operator comparing quantities in different units exactly (`4 'g' ~ 4040 'mg'` was `false`). Like decimals, their amounts are now compared rounded to the precision of the less precise one, in the coarser unit
 * Fixed FHIRPath operators and functions taking primitives of raw dictionaries for System values instead of the FHIR type their element declares, as on models: `Period.start <= Period.end` compared two dateTimes as strings, `start.lowBoundary()` took a `dateTime` for a `date`, and `Patient.birthDate + 1 day` raised an `AttributeError`
 * Fixed the FHIRPath `children()` function on raw dictionaries returning `resourceType` and the JSON primitive extensions (`_birthDate`) as children, and raising a `FHIRPathEvaluationError` for type-choice elements (`deceasedBoolean`)
 * Fixed the R4 `code` type alias also accepting `String`, so that FHIRPath took `code` elements of raw R4 dictionaries (`Patient.gender`) for `string` values and `Patient.gender.is(code)` was `false`

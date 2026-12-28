@@ -69,6 +69,25 @@ def test_and__returns_correct_logic_boolean(left, right, expected):
     assert result == expected
 
 
+@pytest.mark.parametrize(
+    "operator, left, right, expected",
+    [
+        (And, True, "foo", True),
+        (And, "foo", False, False),
+        (Or, False, 1, True),
+        (Xor, True, "foo", False),
+        (Implies, "foo", False, False),
+    ],
+)
+def test_logical_operator__evaluates_non_boolean_singleton_as_true(
+    operator, left, right, expected
+):
+    result = operator(Literal(left), Literal(right)).evaluate(
+        FHIRPathCollection([]), env
+    )
+    assert result == [expected]
+
+
 def test_and__string_representation():
     expression = And(Element("left"), Element("right"))
     assert str(expression) == "left and right"

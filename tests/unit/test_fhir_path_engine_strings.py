@@ -53,6 +53,12 @@ def test_indexof_returns_empty_if_substring_evaluates_to_empty_collection():
     assert result == []
 
 
+def test_indexof__empty_substring_on_string_returns_empty_collection():
+    collection = [FHIRPathCollectionItem(value="LogicalModel-Person")]
+    result = IndexOf(EmptyCollection()).evaluate(FHIRPathCollection(collection), env)
+    assert result == []
+
+
 def test_indexof_returns_correct_index_of_substring():
     collection = [FHIRPathCollectionItem(value="mySubstringValue")]
     result = IndexOf("Substring").evaluate(FHIRPathCollection(collection), env)
