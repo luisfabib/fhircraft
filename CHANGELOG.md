@@ -61,7 +61,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
-* Fixed FHIRPath type specifiers that name no FHIR or System type (`Patient.gender.as(string1)`) raising a Python `NameError`. `is`, `as`, `ofType()` and the other type functions now raise a `FHIRPathEvaluationError`
+* Fixed FHIRPath type specifiers that name no FHIR or System type (`Patient.gender.as(string1)`) raising a Python `NameError`. `is`, `as`, `ofType()` and the other type functions now raise a `FHIRPathEvaluationError` ([#681](https://github.com/luisfabib/fhircraft/pull/681))
 * Fixed FHIRPath elements named like an operator keyword (`div`, `mod`, `and`, `or`, `xor`, `implies`) failing to parse after a `.`, so that `text.div.htmlChecks()` raised a `FHIRPathParsingError` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
 * Fixed the FHIRPath `htmlChecks()` function on strings returning `false` or an empty collection. As the specification requires, a `string` (or `markdown`, ...) is now checked as the content of a `div` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
 * Fixed the FHIRPath `htmlChecks()` function allowing block content in a `<p>` (`<p><table>...</table></p>`). A `<p>` may now contain only inline elements, so narratives that nest block content in a paragraph fail `txt-1` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
