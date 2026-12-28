@@ -5,6 +5,7 @@ from fhircraft.fhir.path.collection import is_valueless_primitive
 from fhircraft.fhir.resources.datatypes.R4.primitive import String as R4String
 
 from typing import ClassVar, Optional
+from unittest.mock import MagicMock
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field
@@ -416,3 +417,14 @@ def test_with_values__drops_primitives_without_a_value(valueless_string):
 def test_with_values__returns_same_collection_when_all_have_values():
     collection = FHIRPathCollection(["a", "b"])
     assert collection.with_values() is collection
+
+
+def test_typed_value__returns_value_of_item_without_accessor():
+    assert FHIRPathCollectionItem("2001-05-06").typed_value == "2001-05-06"
+
+
+def test_typed_value__delegates_to_accessor():
+    accessor = MagicMock()
+    accessor.typed_value.return_value = "typed"
+    assert FHIRPathCollectionItem("raw", accessor).typed_value == "typed"
+    accessor.typed_value.assert_called_once_with("raw")

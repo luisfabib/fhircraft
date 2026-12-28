@@ -10,7 +10,7 @@ from contextvars import ContextVar
 from decimal import Decimal
 from typing import Any, ClassVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from pydantic.fields import FieldInfo
 
 from fhircraft.exceptions import FHIRPathEvaluationError
@@ -20,7 +20,12 @@ from fhircraft.fhir.resources.base.choice import (
     get_type_choices,
     resolve_type_choice_name,
 )
-from fhircraft.utils import contains_list_type, ensure_list, get_fhir_model_from_field
+from fhircraft.utils import (
+    _get_deepest_args,
+    contains_list_type,
+    ensure_list,
+    get_fhir_model_from_field,
+)
 
 __all__ = [
     "allow_typed_choice_names",
@@ -421,6 +426,14 @@ class ElementAccessor(ABC):
         to give (see `DictAccessor.valueless_primitive`). `None` here.
         """
         return None
+
+    def typed_value(self, value: Any) -> Any:
+        """*value*, read from this location, as a value of the FHIR type declared here.
+
+        Models already hold their primitives as FHIR primitive models, so the
+        value is returned unchanged here (see `DictAccessor.typed_value`).
+        """
+        return value
 
     def element_value(self) -> Any:
         """The value at this location as FHIRPath sees it.
@@ -1091,6 +1104,38 @@ class DictAccessor(ElementAccessor):
         if isinstance(elements, list) and self.index is None:
             return [_valueless_primitive(model, entry) for entry in elements]
         return _valueless_primitive(model, elements)
+
+    def typed_value(self, value: Any) -> Any:
+        """*value*, read from this location, as an instance of its declared FHIR primitive model.
+
+        A raw JSON primitive does not tell its FHIR type: `"2001-05-06"` is a
+        `dateTime` in `Period.start` and a `date` in `Patient.birthDate`. Its
+        model gives it that type, as on models, so operators and functions
+        convert it like the primitive of a model (the JSON number `185` in a
+        `decimal` is a Decimal, not an Integer). Other values, values whose
+        location declares no primitive model, and values that are not valid
+        for it are returned unchanged.
+        """
+        from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+
+        if not isinstance(value, _JSON_PRIMITIVES):
+            return value
+        # A primitive member of a type-choice element is declared by its annotation
+        # (`Annotated[str | DateTime, ...]`).
+        model = next(
+            (
+                arg
+                for arg in _get_deepest_args(self._value_model)
+                if isinstance(arg, type) and issubclass(arg, FHIRPrimitiveModel)
+            ),
+            None,
+        )
+        if model is None:
+            return value
+        try:
+            return model.model_validate(value)
+        except ValidationError:
+            return value
 
     def element_value(self) -> Any:
         if self.field.startswith("_"):
