@@ -539,6 +539,36 @@ def test_model_validate_xml__resource__observation():
     assert str(obs.valueString) == "72 kg"
 
 
+def test_model_validate_xml__reads_element_of_aliased_field():
+    from fhircraft.fhir.resources.datatypes.R4.core.value_set import (
+        ValueSetComposeIncludeFilter,
+    )
+
+    xml_str = """
+    <filter xmlns="http://hl7.org/fhir">
+        <property value="parent"/>
+        <op value="="/>
+        <value value="LP43571-6"/>
+    </filter>
+    """
+    value_set_filter = ValueSetComposeIncludeFilter.model_validate_xml(xml_str)
+
+    assert value_set_filter.property_ == "parent"
+
+
+def test_model_dump_xml__writes_element_of_aliased_field():
+    from fhircraft.fhir.resources.datatypes.R4.core.value_set import (
+        ValueSetComposeIncludeFilter,
+    )
+
+    value_set_filter = ValueSetComposeIncludeFilter(
+        property="parent", op="=", value="LP43571-6"
+    )
+    root = xml.fromstring(value_set_filter.model_dump_xml())
+
+    assert root.find(f"{{{XML_NAMESPACE}}}property").get("value") == "parent"
+
+
 def test_model_validate_xml__narrative__xhtml_div():
     xml_str = """
     <Narrative xmlns="http://hl7.org/fhir">
