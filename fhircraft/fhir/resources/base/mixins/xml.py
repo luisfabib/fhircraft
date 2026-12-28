@@ -24,6 +24,29 @@ XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 xml.register_namespace("", XML_NAMESPACE)  # Register as the default FHIR XML namespace
 
 
+def _resource_type(
+    field_type: "type[FHIRBaseModel]", type_name: str
+) -> "type[FHIRBaseModel] | None":
+    """The class of the resource type *type_name* that a field of type *field_type*
+    (`Resource`, `DomainResource`, a resource) holds, or `None` if it holds none."""
+    from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
+
+    if getattr(field_type, "_type", None) == type_name:
+        return field_type
+    release = getattr(field_type, "_fhir_release", None)
+    resource_type = release and get_fhir_type(type_name, release, fail_if_not_found=False)
+    if isinstance(resource_type, type) and issubclass(resource_type, field_type):
+        return resource_type
+    return next(
+        (
+            subclass
+            for subclass in field_type._get_all_subclasses(field_type)
+            if getattr(subclass, "_type", None) == type_name
+        ),
+        None,
+    )
+
+
 def _serialize_xhtml(element: xml.Element) -> str:
     def serialize(node: xml.Element, is_root: bool = False) -> str:
         if not isinstance(node.tag, str):
@@ -226,7 +249,7 @@ class FHIRXMLMixin:
                     shadows: list = []
                     has_shadow = False
                     for child in children:
-                        child_result = field_type._parse_xml_to_dict(child)
+                        child_result = cls._parse_xml_child(field_type, child)
                         item_value = child_result.get(field)
                         shadow_value = child_result.get(f"_{field}")
                         values.append(item_value)
@@ -241,6 +264,28 @@ class FHIRXMLMixin:
             else:
                 child = element.find(f"{{{XML_NAMESPACE}}}{field}")
                 if child is not None and field_type is not None:
-                    deserialized_data.update(field_type._parse_xml_to_dict(child))
+                    deserialized_data.update(cls._parse_xml_child(field_type, child))
 
         return {element_name: deserialized_data}
+
+    @staticmethod
+    def _parse_xml_child(
+        field_type: "type[FHIRBaseModel]", element: xml.Element
+    ) -> dict[str, Any]:
+        """
+        Parse the XML element of a field of type *field_type*, as `_parse_xml_to_dict`.
+
+        A resource field (`Bundle.entry.resource`, `contained`) wraps the resource in an
+        element named after its type (`<resource><Basic>...</Basic></resource>`): that
+        type's class parses it, and its name is given as `resourceType`.
+        """
+        if field_type._is_resource():
+            resource = next(iter(element), None)
+            if resource is not None:
+                type_name = resource.tag.split("}", 1)[-1]
+                resource_type = _resource_type(field_type, type_name)
+                if resource_type is not None:
+                    data = next(iter(resource_type._parse_xml_to_dict(resource).values()))
+                    element_name = element.tag.split("}", 1)[-1]
+                    return {element_name: {"resourceType": type_name, **data}}
+        return field_type._parse_xml_to_dict(element)
