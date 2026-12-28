@@ -17,14 +17,17 @@ from fhircraft.fhir.path.accessors import (
     RootAccessor,
     allow_typed_choice_names,
     allow_unknown_elements,
+    models_lack,
     resolve_field,
     typed_choice_names_allowed,
     unknown_elements_allowed,
 )
 from fhircraft.config import override_config
+from fhircraft.fhir.resources.datatypes.R4.complex import Period as R4Period
 from fhircraft.fhir.resources.datatypes.R4.complex import Quantity as R4Quantity
 from fhircraft.fhir.resources.datatypes.R4.core import Observation as R4Observation
 from fhircraft.fhir.resources.datatypes.R4.core import Patient as R4Patient
+from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
 
 # --------------------------------------------------------------------------- #
 # Domain fixtures
@@ -1050,3 +1053,17 @@ def test_typed_value__keeps_value_without_declared_model():
 def test_typed_value__keeps_value_read_from_model(patient):
     accessor = RootAccessor(patient).child("gender")
     assert accessor.typed_value("female") == "female"
+
+
+def test_models_lack__is_true_only_when_every_model_lacks_element():
+    assert models_lack([R4Period], "unit") is True
+    assert models_lack([R4Period, R4Quantity], "unit") is False
+
+
+def test_models_lack__is_false_without_models():
+    assert models_lack([], "unit") is False
+
+
+def test_models_lack__is_false_for_abstract_resource_types():
+    resource = get_fhir_type("Resource", "R4")
+    assert models_lack([resource], "namexyz") is False

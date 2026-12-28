@@ -219,6 +219,16 @@ class FHIRTypesOperator(FHIRPathNode):
             return False
         return isinstance(value, type_)
 
+    def _declared_types(self, environment: FHIRPathEnvironment) -> tuple[type, ...]:
+        """The FHIR model classes the type specifier declares a cast's items to have.
+
+        Empty for System types, which have no elements.
+        """
+        namespace, type_ = self.type_specifier.resolve(environment)
+        if namespace != "FHIR" or getattr(type_, "model_fields", None) is None:
+            return ()
+        return (type_,)
+
     def __str__(self):
         raise NotImplementedError("Subclasses must implement __str__ method.")
 
@@ -344,10 +354,10 @@ class As(FHIRTypesOperator):
         item = self._get_singleton_item(collection, environment)
         if item is None:
             return FHIRPathCollection()
-        return (
-            FHIRPathCollection([item])
-            if self._validate_type_specifier(item, environment)
-            else FHIRPathCollection()
+        # Even when the cast leaves nothing, its result has the type it names.
+        return FHIRPathCollection(
+            [item] if self._validate_type_specifier(item, environment) else [],
+            declared_types=self._declared_types(environment),
         )
 
     def __str__(self):

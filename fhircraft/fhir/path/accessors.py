@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import copy
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Mapping, MutableMapping
+from collections.abc import Iterable, Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal
@@ -38,6 +38,7 @@ __all__ = [
     "DictAccessor",
     "RootAccessor",
     "resolve_field",
+    "models_lack",
     "Cardinality",
 ]
 
@@ -196,6 +197,21 @@ def _type_name(model: type | None) -> str | None:
 #: Abstract resource types: an element of one of them (`Bundle.entry.resource`,
 #: `DomainResource.contained`) holds a resource of any concrete type.
 _ABSTRACT_RESOURCE_TYPES = frozenset({"Resource", "DomainResource"})
+
+
+def models_lack(models: Iterable[type], element: str) -> bool:
+    """Whether none of the FHIR model classes *models* has an element *element*.
+
+    No models lack no element, nor do abstract resource types (`Resource`,
+    `DomainResource`), whose members depend on the resource they stand for, and
+    models that allow extra fields.
+    """
+    models = tuple(models)
+    return (
+        bool(models)
+        and not any(_type_name(model) in _ABSTRACT_RESOURCE_TYPES for model in models)
+        and all(_resolve_model_field(model, element) is None for model in models)
+    )
 
 
 def _allows_extra(model_cls: type) -> bool:
@@ -374,12 +390,7 @@ class ElementAccessor(ABC):
         type-choice element (`Observation.value`) lacks an element only when
         none of its types has it.
         """
-        if self.loose:
-            return False
-        models = self.value_types()
-        return bool(models) and all(
-            _resolve_model_field(model, element) is None for model in models
-        )
+        return not self.loose and models_lack(self.value_types(), element)
 
     def value_types(self) -> tuple[type, ...]:
         """The FHIR model classes the value at this location can have; empty when unknown.
