@@ -233,14 +233,16 @@ class OfType(FHIRPathFunction):
         Returns:
             FHIRPathCollection): The output collection.
         """
+        if not collection:
+            return FHIRPathCollection()
+        cast = As(This(), self.type)
         items = []
         for item in collection._items:
-            items.extend(
-                As(This(), self.type)
-                .evaluate(FHIRPathCollection([item]), environment)
-                ._items
-            )
-        return FHIRPathCollection(items)
+            items.extend(cast.evaluate(FHIRPathCollection([item]), environment)._items)
+        # Even when no item is of the type, the result has the type it names.
+        return FHIRPathCollection(
+            items, declared_types=cast._declared_types(environment)
+        )
 
     def __str__(self):
         return f"ofType({self.type})"
