@@ -58,6 +58,10 @@ class FHIRPathCase:
     invalid: str | None
     mode: str | None
     ordered: bool
+    #: Expression selecting the focus the case's expression is evaluated on.
+    context: str | None = None
+    #: Declared static types of that focus (`Period|Timing`), for semantic checks.
+    context_type: str | None = None
     #: Why the outputs differ from the corpus, if an erratum corrected them.
     erratum: str | None = None
 
@@ -167,6 +171,8 @@ def _walk_tests(
                 invalid=expression.get("invalid"),
                 mode=child.get("mode", inherited_mode),
                 ordered=child.get("ordered", "true").lower() != "false",
+                context=child.get("context"),
+                context_type=child.get("contextType"),
             )
 
 
@@ -283,15 +289,21 @@ def _evaluate_case(
         # Keep each evaluation independent of previous tests' model mutations. A deep
         # copy validates again, so it is as lenient as the input's loading.
         with override_config(validation_mode="lenient"):
-            model = resource.model.model_copy(deep=True)
-        return list(model.query(case.expression))
-    if input_kind == "dict":
+            data = resource.model.model_copy(deep=True)
+        environment = data._generate_fhirpath_environment()
+    else:
+        data = deepcopy(resource.raw)
         environment = FHIRPathEnvironment.from_environmental(fhirRelease=case.release)
-        return list(
-            parse_fhirpath(case.expression)._evaluate_wrapped(
-                deepcopy(resource.raw), environment
-            )
+    if case.context is None:
+        return list(parse_fhirpath(case.expression)._evaluate_wrapped(data, environment))
+    # The expression is evaluated on the nodes the context selects, while `%resource`
+    # still names the input resource.
+    focus = parse_fhirpath(case.context)._evaluate_wrapped(data, environment)
+    return list(
+        parse_fhirpath(case.expression).evaluate(
+            focus, environment.with_fhir_environment(data)
         )
+    )
 
 
 def assert_case_outputs(case: FHIRPathCase, actual: list[Any]) -> None:
@@ -305,6 +317,10 @@ def assert_case_outputs(case: FHIRPathCase, actual: list[Any]) -> None:
         f"Expected: {case.outputs!r}\n"
         f"Actual: {actual}"
     )
+    if case.context:
+        context += f"\nContext: {case.context}"
+    if case.context_type:
+        context += f"\nContext type: {case.context_type}"
     if case.erratum:
         context += f"\nErratum: {case.erratum}"
     if len(actual) != len(case.outputs):
@@ -573,3 +589,12 @@ def _output_mismatch(actual: Any, expected: ExpectedOutput) -> str | None:
 
 def is_optional_mode(case: FHIRPathCase) -> bool:
     return case.mode in {"custom", "cda", "html", "tx"}
+
+
+def requires_static_analysis(case: FHIRPathCase) -> bool:
+    """Whether a case expects an error that only static type checking reports.
+
+    In the `semantic` mode an expression is checked against the declared types of
+    its focus (`contextType`) before it runs, and the data it runs on would not raise.
+    """
+    return case.mode == "semantic" and case.invalid == "semantic"
