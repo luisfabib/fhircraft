@@ -2769,9 +2769,12 @@ specification suite can be run with:</p>
 <p>It evaluates each pinned R4, R4B, and R5 case against both release-specific
 models and raw dictionaries. Failed comparisons include the expression and
 expected and actual values. Cases without declared outputs are run as
-evaluation-only checks. Optional host modes (<code>custom</code>, <code>cda</code>, <code>html</code>, and <code>tx</code>)
-are reported as expected failures because they depend on functions or services
-outside the FHIRPath engine.
+evaluation-only checks. Cases in the optional host modes (<code>custom</code>, <code>cda</code>, and
+<code>tx</code>) are reported as expected failures because they depend on functions or
+services outside the FHIRPath engine. A case stays optional when its group has
+such a mode and the case sets another one (<code>documentFunctions</code> is <code>custom</code>, some
+of its cases are <code>element</code>). Optional cases that expect an error are skipped:
+Fhircraft raises for the functions they need, so that error says nothing.
 The result of a case marked <code>predicate="true"</code> is converted to a Boolean before it
 is compared: a single Boolean keeps its value, and any other result is true unless
 it is empty.
