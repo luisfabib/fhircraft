@@ -45,7 +45,7 @@ from fhircraft.fhir.path.engine.core import (
 from fhircraft.fhir.path.engine.equality import Equals
 from fhircraft.fhir.path.engine.filtering import Where
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
-from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
+from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, String, Time
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.resources.datatypes.registry import get_fhir_type_by_url
@@ -72,7 +72,8 @@ class Extension(FHIRPathFunction):
     A representation of the FHIRPath [`extension()`](https://build.fhir.org/fhirpath.html#functions) function.
 
     Attributes:
-        url (str): URL to query the extensions.
+        url (FHIRPathNode): Expression giving the URL of the extensions to select, such as a
+            string literal or an environment variable (`%`ext-patient-birthTime``).
 
     Note:
         This class is a syntactical shortcut equivalent to:
@@ -80,11 +81,13 @@ class Extension(FHIRPathFunction):
             Invocation(Element('extension'), Where(Equals(Element('url'), url)))
     """
 
-    def __init__(self, url: str | Literal):
-        if isinstance(url, Literal):
-            url = url.value
-        if not isinstance(url, str):
-            raise FHIRPathException("Extension() argument must be a string.")
+    def __init__(self, url: str | FHIRPathNode):
+        if isinstance(url, str):
+            url = Literal(url)
+        if not isinstance(url, FHIRPathNode):
+            raise FHIRPathException(
+                "Extension() argument must be a string literal or a valid FHIRPath."
+            )
         self.url = url
 
     def evaluate(
@@ -100,28 +103,32 @@ class Extension(FHIRPathFunction):
 
         Returns:
             FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathException: If the url evaluates to more than one item or to a value that
+                is not a String.
         """
+        url = self._evaluate_argument(self.url, collection, environment)
+        if not collection or not url:
+            return FHIRPathCollection()
+        url = self.validate_parameter(url.single(), (String,)).to_python()
+        if not url:
+            return FHIRPathCollection()
         return Invocation(
             Element("extension"),
             Where(
                 Equals(
                     Element("url"),
-                    FHIRPathCollection([FHIRPathCollectionItem.wrap(self.url)]),
+                    FHIRPathCollection([FHIRPathCollectionItem.wrap(url)]),
                 )
             ),
         ).evaluate(collection, environment)
-
-    def __str__(self):
-        return f'Extension("{self.url}")'
-
-    def __repr__(self):
-        return f'Extension("{self.url}")'
 
     def __eq__(self, other):
         return isinstance(other, Extension) and str(other.url) == str(self.url)
 
     def __hash__(self):
-        return hash((self.url))
+        return hash(str(self.url))
 
 
 class TypeChoice(FHIRPathNode):
