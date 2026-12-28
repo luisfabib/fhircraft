@@ -13,6 +13,7 @@ from fhircraft.exceptions import (
 from fhircraft.fhir.path.engine.additional import *
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
+from fhircraft.fhir.path import parse_fhirpath
 from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity
@@ -113,6 +114,53 @@ def test_extension_selects_correct_extension_by_url():
         FHIRPathCollection(collection), env
     )
     assert result[0] == resource.extension[1]
+
+
+@pytest.fixture
+def raw_patient_with_extensions():
+    return {
+        "resourceType": "Patient",
+        "extension": [
+            {"url": "http://domain.org/extension1", "valueInteger": 1},
+            {"url": "http://domain.org/extension2", "valueInteger": 2},
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "Patient.extension('http://domain.org/' + 'extension2').value",
+        "Patient.extension(%url).value",
+        "Patient.extension(('http://domain.org/extension2' | 'ignored').first()).value",
+    ],
+)
+def test_extension__evaluates_url_expressions(raw_patient_with_extensions, expression):
+    environment = FHIRPathEnvironment.from_environmental(
+        fhirRelease="R4", url="http://domain.org/extension2"
+    )
+    result = parse_fhirpath(expression)._evaluate_wrapped(
+        raw_patient_with_extensions, environment
+    )
+    assert result == [2]
+
+
+@pytest.mark.parametrize("url", ["''", "{}"])
+def test_extension__returns_empty_for_empty_url(raw_patient_with_extensions, url):
+    result = parse_fhirpath(f"Patient.extension({url})")._evaluate_wrapped(
+        raw_patient_with_extensions, env
+    )
+    assert result == []
+
+
+@pytest.mark.parametrize("url", ["1", "('a' | 'b')"])
+def test_extension__rejects_url_that_is_not_a_single_string(
+    raw_patient_with_extensions, url
+):
+    with pytest.raises(FHIRPathException):
+        parse_fhirpath(f"Patient.extension({url})")._evaluate_wrapped(
+            raw_patient_with_extensions, env
+        )
 
 
 # -------------

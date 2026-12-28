@@ -61,6 +61,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `extension()` function accepting only a string literal as its URL. The URL may now be any expression that evaluates to a String, such as an environment variable (``Patient.birthDate.extension(%`ext-patient-birthTime`)``) or a concatenation, and an empty URL returns an empty collection
 * Fixed FHIRPath elements named like an operator keyword (`div`, `mod`, `and`, `or`, `xor`, `implies`) failing to parse after a `.`, so that `text.div.htmlChecks()` raised a `FHIRPathParsingError` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
 * Fixed the FHIRPath `htmlChecks()` function on strings returning `false` or an empty collection. As the specification requires, a `string` (or `markdown`, ...) is now checked as the content of a `div` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
 * Fixed the FHIRPath `htmlChecks()` function allowing block content in a `<p>` (`<p><table>...</table></p>`). A `<p>` may now contain only inline elements, so narratives that nest block content in a paragraph fail `txt-1` ([#678](https://github.com/luisfabib/fhircraft/pull/678))
