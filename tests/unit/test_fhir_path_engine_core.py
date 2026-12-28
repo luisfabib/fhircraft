@@ -152,7 +152,7 @@ def test_type_specifier_resolve__searches_fhir_then_system_model(
     "type_specifier", ["FHIR.Boolean", "FHIR.patient", "Unknown", "Other.Patient"]
 )
 def test_type_specifier_resolve__rejects_unknown_types(type_specifier):
-    with pytest.raises(NameError):
+    with pytest.raises(FHIRPathEvaluationError):
         TypeSpecifier(type_specifier).resolve(env)
 
 
