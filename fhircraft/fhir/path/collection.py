@@ -123,6 +123,11 @@ class FHIRPathCollection(list[Any]):
     ``unordered`` marks a collection whose order is undefined: the result of
     `children()` or `descendants()`, or one derived from it. Order-dependent
     functions (`first()`, `skip()`, `[0]`, ...) reject such collections.
+
+    ``declared_types`` are the FHIR model classes a type cast (`as`, `ofType()`)
+    declares its items to have. They outlive the values too: elements none of
+    them defines are unknown even when the cast leaves nothing
+    (`(Observation.value as Period).unit`).
     """
 
     def __init__(
@@ -131,8 +136,12 @@ class FHIRPathCollection(list[Any]):
         *,
         targets: Iterable[ElementAccessor] | None = None,
         unordered: bool = False,
+        declared_types: Iterable[type] | None = None,
     ) -> None:
         self.unordered = unordered
+        self.declared_types: tuple[type, ...] | None = (
+            None if declared_types is None else tuple(declared_types)
+        )
         if isinstance(items, FHIRPathCollection):
             self._items = items._items
             self._targets = items._targets if targets is None else tuple(targets)
@@ -163,7 +172,10 @@ class FHIRPathCollection(list[Any]):
         if len(items) == len(self._items):
             return self
         return FHIRPathCollection(
-            items, targets=self._targets, unordered=self.unordered
+            items,
+            targets=self._targets,
+            unordered=self.unordered,
+            declared_types=self.declared_types,
         )
 
     def first(self) -> Any:
