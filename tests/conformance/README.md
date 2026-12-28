@@ -50,7 +50,8 @@ evaluation-only checks. Cases in the optional host modes (`custom`, `cda`, and
 `tx`) are reported as expected failures because they depend on functions or
 services outside the FHIRPath engine. A case stays optional when its group has
 such a mode and the case sets another one (`documentFunctions` is `custom`, some
-of its cases are `element`).
+of its cases are `element`). Optional cases that expect an error are skipped:
+Fhircraft raises for the functions they need, so that error says nothing.
 The result of a case marked `predicate="true"` is converted to a Boolean before it
 is compared: a single Boolean keeps its value, and any other result is true unless
 it is empty.

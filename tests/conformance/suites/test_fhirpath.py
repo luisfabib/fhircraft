@@ -16,7 +16,13 @@ _CASES = load_fhirpath_cases()
 _PARAMETERS = []
 for _case in _CASES:
     _marks = ()
-    if is_optional_mode(_case):
+    if is_optional_mode(_case) and _case.invalid is not None:
+        # The functions these cases need are unknown to Fhircraft, which raises for
+        # them: the expected error cannot be told apart from that one.
+        _marks = pytest.mark.skip(
+            reason="FHIRPath suite case expects an error from optional host features"
+        )
+    elif is_optional_mode(_case):
         _marks = pytest.mark.xfail(
             reason="FHIRPath suite case requires optional host features",
             strict=True,
