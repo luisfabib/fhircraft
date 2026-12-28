@@ -281,6 +281,29 @@ def test_repeat__allows_elements_unknown_to_projected_items():
     assert result == ["1.1"]
 
 
+def test_repeat__ends_when_projection_yields_only_items_already_in_output():
+    result = parse_fhirpath("(1 | 2).repeat($this)").values({})
+    assert result == [1, 2]
+
+
+def test_repeat__does_not_add_items_equal_to_ones_already_in_output():
+    result = parse_fhirpath("Patient.name.repeat('test')").values(
+        Patient(name=[{"family": "Doe"}, {"family": "Roe"}])
+    )
+    assert result == ["test"]
+
+
+def test_repeat__projects_items_through_element_named_like_operator_keyword():
+    expansion = {
+        "contains": [
+            {"code": "a", "contains": [{"code": "a.1"}, {"code": "a.2"}]},
+            {"code": "b"},
+        ]
+    }
+    result = parse_fhirpath("repeat(contains).code").values(expansion)
+    assert result == ["a", "b", "a.1", "a.2"]
+
+
 def test_where__raises_for_element_unknown_to_criteria_input():
     patient = Patient(name=[{"family": "Doe"}])
     with pytest.raises(FHIRPathEvaluationError, match="has no element 'familyx'"):

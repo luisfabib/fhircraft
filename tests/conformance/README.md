@@ -49,6 +49,9 @@ expected and actual values. Cases without declared outputs are run as
 evaluation-only checks. Optional host modes (`custom`, `cda`, `html`, and `tx`)
 are reported as expected failures because they depend on functions or services
 outside the FHIRPath engine.
+The result of a case marked `predicate="true"` is converted to a Boolean before it
+is compared: a single Boolean keeps its value, and any other result is true unless
+it is empty.
 Cases with a `context` are evaluated on the nodes that expression selects. In the
 `semantic` mode, cases that expect an error for a declared `contextType` are
 expected failures too: the error comes from static type checking, which Fhircraft

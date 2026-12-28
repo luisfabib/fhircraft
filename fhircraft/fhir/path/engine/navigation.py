@@ -11,9 +11,9 @@ from fhircraft.fhir.path.accessors import allow_typed_choice_names
 from fhircraft.fhir.path.engine.core import (
     Element,
     FHIRPathCollection,
+    FHIRPathCollectionItem,
     FHIRPathFunction,
 )
-from fhircraft.fhir.path.engine.filtering import Repeat
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
 
@@ -89,10 +89,20 @@ class Descendants(FHIRPathFunction):
             FHIRPathCollection: The output collection.
 
         Note:
-            This function is a shorthand for `repeat(children())`. Like that of `children()`, the
-            order of the result is undefined, so order-dependent functions such as `first()`
-            reject it.
+            This function is a shorthand for `repeat(children())`, except that nodes equal to
+            others in value are kept: every node of the tree is its own descendant, and a tree
+            has no cycles for `repeat()` to break. Like that of `children()`, the order of the
+            result is undefined, so order-dependent functions such as `first()` reject it.
         """
-        return FHIRPathCollection(
-            Repeat(Children()).evaluate(collection, environment), unordered=True
-        )
+
+        def descend(items: list[FHIRPathCollectionItem]) -> list[FHIRPathCollectionItem]:
+            descendants = []
+            for item in items:
+                children = Children().evaluate(
+                    FHIRPathCollection([item]), environment
+                )._items
+                descendants.extend(children)
+                descendants.extend(descend(children))
+            return descendants
+
+        return FHIRPathCollection(descend(collection._items), unordered=True)
