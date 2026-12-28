@@ -76,6 +76,18 @@ class FHIRPathCollectionItem:
         accessor = self.accessor or RootAccessor(self.value)
         return FHIRPathCollectionItem(self.value, accessor.loosened())
 
+    @property
+    def typed_value(self) -> Any:
+        """The value as a value of the FHIR type its location declares.
+
+        A raw JSON primitive becomes an instance of its FHIR primitive model, so
+        it is converted like the primitive of a model (see
+        `ElementAccessor.typed_value`). Any other value is returned unchanged.
+        """
+        if self.accessor is None:
+            return self.value
+        return self.accessor.typed_value(self.value)
+
     def has_element(self, name: str) -> bool:
         """Whether this item's value declares the FHIRPath element *name*."""
         return resolve_field(self.value, name) is not None

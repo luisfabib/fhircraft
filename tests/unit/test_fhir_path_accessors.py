@@ -1012,3 +1012,41 @@ def test_valueless_primitive__lists_entries_of_absent_list_value():
 def test_valueless_primitive__none_without_a_primitive_model():
     root = RootAccessor({"_status": {"id": "s"}})
     assert root.child("status").valueless_primitive() is None
+
+
+def test_typed_value__gives_json_primitive_its_declared_primitive_model():
+    accessor = RootAccessor(
+        {"effectivePeriod": {"start": "2001-05-06"}}, model=R4Observation
+    ).child("effective").child("start")
+    typed = accessor.typed_value("2001-05-06")
+    assert type(typed).__name__ == "DateTime"
+    assert typed.value == "2001-05-06"
+
+
+def test_typed_value__converts_json_number_to_declared_decimal():
+    accessor = RootAccessor({"value": 185}, model=R4Quantity).child("value")
+    typed = accessor.typed_value(185)
+    assert type(typed).__name__ == "Decimal"
+    assert typed.value == 185 and not isinstance(typed.value, int)
+
+
+def test_typed_value__gives_type_choice_member_its_primitive_model():
+    accessor = RootAccessor(
+        {"effectiveDateTime": "2001-05-06"}, model=R4Observation
+    ).child("effective")
+    assert type(accessor.typed_value("2001-05-06")).__name__ == "DateTime"
+
+
+def test_typed_value__keeps_value_that_is_invalid_for_declared_model():
+    accessor = RootAccessor({"value": "x"}, model=R4Quantity).child("value")
+    assert accessor.typed_value("x") == "x"
+
+
+def test_typed_value__keeps_value_without_declared_model():
+    accessor = RootAccessor({"status": "final"}).child("status")
+    assert accessor.typed_value("final") == "final"
+
+
+def test_typed_value__keeps_value_read_from_model(patient):
+    accessor = RootAccessor(patient).child("gender")
+    assert accessor.typed_value("female") == "female"
