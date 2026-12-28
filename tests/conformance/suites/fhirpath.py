@@ -64,6 +64,8 @@ class FHIRPathCase:
     context_type: str | None = None
     #: Why the outputs differ from the corpus, if an erratum corrected them.
     erratum: str | None = None
+    #: Whether the outputs are the result converted to a Boolean, as a predicate.
+    predicate: bool = False
 
     @property
     def case_id(self) -> str:
@@ -206,6 +208,7 @@ def _walk_tests(
                 ordered=child.get("ordered", "true").lower() != "false",
                 context=child.get("context"),
                 context_type=child.get("contextType"),
+                predicate=child.get("predicate", "false").lower() == "true",
             )
 
 
@@ -298,7 +301,19 @@ def evaluate_case(
 ) -> list[Any]:
     options = _MODE_CONFIG.get(case.mode or "")
     with override_config(**options) if options else nullcontext():
-        return _evaluate_case(case, input_kind, resource)
+        actual = _evaluate_case(case, input_kind, resource)
+    return [_as_predicate(actual)] if case.predicate else actual
+
+
+def _as_predicate(actual: list[Any]) -> bool:
+    """The result of a `predicate` case converted to a Boolean.
+
+    As the reference runners do, a single Boolean keeps its value, and any other
+    result is true unless it is empty.
+    """
+    if len(actual) == 1 and isinstance(value := _unwrap_primitive(actual[0]), bool):
+        return value
+    return bool(actual)
 
 
 def _evaluate_case(

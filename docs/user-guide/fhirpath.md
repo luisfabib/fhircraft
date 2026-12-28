@@ -106,6 +106,8 @@ except FHIRPathEvaluationError as error:
 
 The check uses the type of the data, so it also applies to raw dictionaries with a `resourceType` when the FHIR release is known (`%fhirRelease`). It is not made for untyped dictionaries and objects, for the results of `children()`, `descendants()` and `repeat()`, whose items have no common type, or for elements declared as any resource (`Bundle.entry.resource`). The base name of a type-choice element is checked against all of its types: `Observation.value.unit` is valid even when the value is a string.
 
+A type cast (`as`, `as()`, `ofType()`) gives its result the type it names, even when nothing in the input has that type. `(Observation.value as Period).unit` is an error because a `Period` has no `unit`, whatever the type of the value, while `(Observation.value as Period).start` gives an empty collection when the value is a `Quantity`.
+
 To evaluate unknown elements to an empty collection instead, set the `fhirpath_unknown_elements` configuration option (or the `FHIRCRAFT_FHIRPATH_UNKNOWN_ELEMENTS=true` environment variable):
 
 ```python

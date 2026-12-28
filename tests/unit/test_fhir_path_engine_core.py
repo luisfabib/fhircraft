@@ -700,6 +700,52 @@ def test_element__evaluate_returns_empty_for_unknown_element_within_allow_unknow
         parse_fhirpath("name.given1").values(patient)
 
 
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(Observation.value as Period).unit",
+        "Observation.value.as(Period).unit",
+        "Observation.value.ofType(Period).unit",
+    ],
+)
+def test_element__evaluate_raises_for_element_unknown_to_type_of_empty_cast(
+    observation, expression
+):
+    with pytest.raises(FHIRPathEvaluationError, match="Period has no element 'unit'"):
+        parse_fhirpath(expression).values(observation)
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(Observation.value as Period).start",
+        "Observation.value.ofType(Period).start",
+        "Observation.value.ofType(Resource).unit",
+        "(Observation.value as System.Integer).unit",
+    ],
+)
+def test_element__evaluate_returns_empty_for_element_of_type_of_empty_cast(
+    observation, expression
+):
+    assert parse_fhirpath(expression).values(observation) == []
+
+
+def test_element__evaluate_returns_empty_for_element_unknown_to_type_of_empty_cast_within_allow_unknown_elements(
+    observation,
+):
+    with allow_unknown_elements():
+        assert parse_fhirpath("(Observation.value as Period).unit").values(
+            observation
+        ) == []
+
+
+def test_element__evaluate_checks_declared_types_of_empty_input_collection():
+    collection = FHIRPathCollection([], declared_types=[complex.Period])
+    with pytest.raises(FHIRPathEvaluationError, match="Period has no element 'unit'"):
+        Element("unit").evaluate(collection, env)
+    assert Element("start").evaluate(collection, env) == []
+
+
 # --------------------------------------------------------------------------- #
 # Primitives without a value
 # --------------------------------------------------------------------------- #

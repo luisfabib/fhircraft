@@ -18,6 +18,7 @@ from fhircraft.fhir.path.accessors import (
     RootAccessor,
     _type_name,
     mapping_model_for,
+    models_lack,
     typed_choice_names_allowed,
     unknown_elements_allowed,
 )
@@ -750,6 +751,8 @@ class Element(FHIRPathNode):
                 Items of unknown type (untyped mappings, objects, the results of
                 `children()`, `descendants()` and `repeat()`) and elements declared
                 as an abstract resource (`Bundle.entry.resource`) are not checked.
+                An empty input is checked against the types a type cast declares
+                for it (`(Observation.value as Period).unit`).
         """
         parents = [
             item.accessor or _root_accessor(item.value, environment)
@@ -802,6 +805,17 @@ class Element(FHIRPathNode):
             raise FHIRPathEvaluationError(
                 f"'{parents[0].canonical_path}': {' | '.join(type_names)} has no "
                 f"element '{self.name}'."
+            )
+        declared_types = collection.declared_types
+        if (
+            not parents
+            and declared_types
+            and not unknown_elements_allowed()
+            and models_lack(declared_types, self.name)
+        ):
+            type_names = sorted({_display_type_name(model) for model in declared_types})
+            raise FHIRPathEvaluationError(
+                f"{' | '.join(type_names)} has no element '{self.name}'."
             )
         return FHIRPathCollection(items, targets=targets)
 

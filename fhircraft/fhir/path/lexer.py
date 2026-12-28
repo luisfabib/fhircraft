@@ -366,12 +366,29 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
             # After a `.` only an element or function can follow, so an operator
             # keyword there names an element (`Narrative.div`)
             t.type = "IDENTIFIER"
+        elif t.type in self._IDENTIFIER_OPERATORS and not self._follows_operand(t):
+            # A binary operator needs a left operand, so without one the keyword is the
+            # identifier the grammar also allows it to be (`repeat(contains)`).
+            t.type = "IDENTIFIER"
         t.value = value
         return t
 
     #: Keywords of binary operators that are not also function names (`is()`, `as()`,
     #: `contains()`, `ofType()`, ...), and so may name an element after a `.`.
     _INVOCABLE_OPERATORS = {"DIV", "MOD", "AND", "OR", "XOR", "IMPLIES"}
+
+    #: Keywords of binary operators that the grammar also allows as identifiers
+    #: (`as` and `is` are too, but there they name the type functions).
+    _IDENTIFIER_OPERATORS = {"CONTAINS", "IN"}
+
+    @staticmethod
+    def _follows_operand(t) -> bool:
+        """Whether the token *t* is preceded by the end of an operand (`name`, `)`, `'a'`,
+        `` `a` ``, `{}`, `[i]`, a number), ignoring whitespace."""
+        preceding = t.lexer.lexdata[: t.lexpos].rstrip()
+        return bool(preceding) and (
+            preceding[-1].isalnum() or preceding[-1] in "_)]}'`"
+        )
 
     @staticmethod
     def _follows_dot(t) -> bool:
