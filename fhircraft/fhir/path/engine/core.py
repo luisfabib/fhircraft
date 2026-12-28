@@ -998,11 +998,11 @@ class TypeSpecifier(FHIRPathNode):
                 not define resolves to `None`, a type no value has.
 
         Raises:
-            NameError: If the namespace is unknown, or the FHIR namespace, searched first or alone,
-                does not define the name and neither does the System namespace.
+            FHIRPathEvaluationError: If the namespace is unknown, or the FHIR namespace, searched
+                first or alone, does not define the name and neither does the System namespace.
         """
         if self.namespace not in (None, "FHIR", "System"):
-            raise NameError(
+            raise FHIRPathEvaluationError(
                 f"Unknown namespace '{self.namespace}' for type specifier '{self.specifier}'"
             )
         if self.namespace in (None, "FHIR"):
@@ -1010,12 +1010,12 @@ class TypeSpecifier(FHIRPathNode):
             if fhir_type is not None:
                 return "FHIR", fhir_type
             if self.namespace == "FHIR":
-                raise NameError(
+                raise FHIRPathEvaluationError(
                     f"Unknown type specifier '{self.specifier}' in FHIR namespace"
                 )
         system_type = _SYSTEM_TYPES.get(self.specifier)
         if system_type is None and self.namespace is None:
-            raise NameError(f"Unknown type specifier '{self.specifier}'")
+            raise FHIRPathEvaluationError(f"Unknown type specifier '{self.specifier}'")
         return "System", system_type
 
     def _resolve_fhir_type(self, environment: FHIRPathEnvironment) -> type | None:

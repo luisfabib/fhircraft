@@ -14,6 +14,7 @@ from fhircraft.fhir.path.engine.literals import Date, Quantity
 from fhircraft.fhir.path.engine.types import Is, As, LegacyIs, LegacyAs, Type
 from fhircraft.fhir.path.type_structures import ClassInfo, SimpleTypeInfo
 from fhircraft.fhir.path import parse_fhirpath
+from fhircraft.exceptions import FHIRPathEvaluationError
 from fhircraft.fhir.resources.datatypes.R4.primitive import (
     String as FHIRString,
     Integer as FHIRInteger,
@@ -290,6 +291,23 @@ def test_legacy_as__keeps_the_location_of_its_input(raw_patient):
         raw_patient, env
     )
     assert [item.canonical_path for item in result._items] == ["Patient.active"]
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "Patient.gender.as(string1)",
+        "Patient.gender.ofType(string1)",
+        "Patient.gender.is(string1)",
+        "Patient.gender is string1",
+        "Patient.gender as string1",
+    ],
+)
+def test_type_functions__raise_fhirpath_error_for_unknown_types(
+    raw_patient, expression
+):
+    with pytest.raises(FHIRPathEvaluationError, match="string1"):
+        parse_fhirpath(expression)._evaluate_wrapped(raw_patient, env)
 
 
 # -------------

@@ -179,7 +179,8 @@ class FHIRTypesOperator(FHIRPathNode):
         Whether the item's value is of the type the type specifier names, or a subtype of it.
 
         Raises:
-            NameError: If the type specifier cannot be resolved (see `TypeSpecifier.resolve`).
+            FHIRPathEvaluationError: If the type specifier cannot be resolved (see
+                `TypeSpecifier.resolve`).
         """
         # Lazy import to avoid circular dependencies
         from fhircraft.fhir.resources.datatypes import utils as type_utils
