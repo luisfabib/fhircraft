@@ -475,6 +475,8 @@ class FHIRPathParser:
             p[0] = filtering.Select(*p[3])
         elif check(p, "repeat", nargs=1):
             p[0] = filtering.Repeat(*p[3])
+        elif p[1] == "sort":
+            p[0] = filtering.Sort(*[arg for arg in ensure_list(p[3]) if arg is not None])
         # -------------------------------------------------------------------------------
         # Additional functions
         # -------------------------------------------------------------------------------

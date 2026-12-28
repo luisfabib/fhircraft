@@ -1,14 +1,24 @@
 """The filtering module contains the object representations of the filtering-category FHIRPath functions."""
 
+from functools import cmp_to_key
 from typing import Any
 
+from fhircraft.exceptions import (
+    FHIRPathIncompatibleUnitsError,
+    FHIRPathRuntimeError,
+    FHIRPathTypeError,
+)
+from fhircraft.fhir.path.engine.comparison import ComparisonOperator
 from fhircraft.fhir.path.engine.core import (
     FHIRPathNode,
     FHIRPathCollection,
+    FHIRPathCollectionItem,
     FHIRPathFunction,
     This,
     TypeSpecifier,
 )
+from fhircraft.fhir.path.engine.literals import TypePrecisionError
+from fhircraft.fhir.path.engine.math import Polarity
 from fhircraft.fhir.path.engine.types import As
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 
@@ -17,6 +27,7 @@ __all__ = [
     "Select",
     "Repeat",
     "OfType",
+    "Sort",
 ]
 
 
@@ -242,3 +253,115 @@ class OfType(FHIRPathFunction):
 
     def __hash__(self):
         return hash((self.type))
+
+
+class Sort(FHIRPathFunction):
+    """
+    Representation of the FHIRPath [`sort()`](https://build.fhir.org/ig/HL7/FHIRPath/en/#sortkeyselector-expression-collection) function.
+
+    A key selector prefixed with the `-` polarity operator (`sort(-family)`) sorts in
+    descending order; any other key selector sorts in ascending order. Items with an
+    empty key sort before the others in both orders, as the official FHIRPath test cases expect.
+
+    Attributes:
+        key_selectors (tuple[FHIRPathNode, ...]): The key selectors as written, polarity included.
+    """
+
+    def __init__(self, *key_selectors: FHIRPathNode):
+        self.key_selectors = key_selectors
+
+    @property
+    def _keys(self) -> list[tuple[FHIRPathNode, bool]]:
+        """The key expressions with whether each sorts in descending order."""
+        if not self.key_selectors:
+            return [(This(), False)]
+        return [
+            (
+                (selector.operand, True)
+                if isinstance(selector, Polarity) and selector.operator == "-"
+                else (selector, False)
+            )
+            for selector in self.key_selectors
+        ]
+
+    @staticmethod
+    def _compare_values(left: Any, right: Any) -> int:
+        left, right = ComparisonOperator._ordering_operands(left, right)
+        try:
+            return (left > right) - (left < right)
+        except TypePrecisionError:
+            # Values of different precision without an order keep their input order.
+            return 0
+        except FHIRPathIncompatibleUnitsError as error:
+            raise FHIRPathTypeError(
+                f"Cannot sort quantities with incompatible units: {error}"
+            ) from error
+
+    def evaluate(
+        self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
+    ) -> FHIRPathCollection:
+        """
+        Returns the input collection sorted by the key selectors. Each key selector is evaluated
+        on each item (as `$this`) and must yield an empty or singleton collection; items are ordered
+        by the first key, and items with equal keys by the next one. An empty key sorts before any
+        other value, whatever the order of its key selector. Without key selectors the items are
+        sorted by their own values. Items whose keys are all equal keep their input order. If the
+        input collection is empty, the result is empty.
+
+        Args:
+            collection (FHIRPathCollection): The input collection.
+            environment (FHIRPathEnvironment): The environment context for the evaluation.
+
+        Returns:
+            FHIRPathCollection: The output collection.
+
+        Raises:
+            FHIRPathRuntimeError: If a key selector yields more than one item.
+            FHIRPathTypeError: If keys of different items cannot be ordered against each other.
+        """
+        keys = self._keys
+
+        def key_values(item: FHIRPathCollectionItem) -> list[Any]:
+            values = []
+            for expression, _ in keys:
+                result = expression.evaluate(
+                    FHIRPathCollection([item]), environment.with_context(item)
+                ).with_values()
+                if len(result) > 1:
+                    raise FHIRPathRuntimeError(
+                        f"Key selector {expression} of sort() must evaluate to an empty "
+                        f"or singleton collection, but returned {len(result)} items."
+                    )
+                values.append(result._items[0].typed_value if result else None)
+            return values
+
+        def compare(left: tuple[list[Any], Any], right: tuple[list[Any], Any]) -> int:
+            for (_, descending), left_value, right_value in zip(
+                keys, left[0], right[0]
+            ):
+                if left_value is None or right_value is None:
+                    # An empty key sorts first, in descending order too.
+                    order = (left_value is not None) - (right_value is not None)
+                    if order:
+                        return order
+                    continue
+                order = self._compare_values(left_value, right_value)
+                if order:
+                    return -order if descending else order
+            return 0
+
+        keyed = [(key_values(item), item) for item in collection._items]
+        keyed.sort(key=cmp_to_key(compare))
+        return FHIRPathCollection([item for _, item in keyed])
+
+    def __str__(self):
+        return f"sort({', '.join(str(selector) for selector in self.key_selectors)})"
+
+    def __repr__(self):
+        return f"{self.__class__.__name__}({', '.join(repr(selector) for selector in self.key_selectors)})"
+
+    def __eq__(self, other):
+        return isinstance(other, Sort) and other.key_selectors == self.key_selectors
+
+    def __hash__(self):
+        return hash(self.key_selectors)

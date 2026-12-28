@@ -7,10 +7,16 @@ from fhircraft.fhir.path.engine.comparison import *
 from fhircraft.fhir.path.engine.core import *
 from fhircraft.fhir.path.engine.filtering import *
 from fhircraft.fhir.path.engine.literals import Date, Quantity
+from fhircraft.fhir.path.engine.math import Polarity
+from fhircraft.fhir.path.engine.subsetting import First
 from fhircraft.fhir.path.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import parse_fhirpath
 from fhircraft.fhir.resources.base import FHIRBaseModel
-from fhircraft.exceptions import FHIRPathEvaluationError
+from fhircraft.exceptions import (
+    FHIRPathEvaluationError,
+    FHIRPathRuntimeError,
+    FHIRPathTypeError,
+)
 from fhircraft.fhir.resources.datatypes.R4.core import (
     DomainResource,
     Patient,
@@ -279,3 +285,109 @@ def test_where__raises_for_element_unknown_to_criteria_input():
     patient = Patient(name=[{"family": "Doe"}])
     with pytest.raises(FHIRPathEvaluationError, match="has no element 'familyx'"):
         parse_fhirpath("name.where(familyx = 'Doe')").values(patient)
+
+
+# -------------
+# Sort
+# -------------
+
+
+@pytest.fixture
+def sortable_patient():
+    return Patient(
+        name=[
+            {"use": "official", "family": "Chalmers", "given": ["Peter", "James"]},
+            {"use": "usual", "given": ["Jim"]},
+            {"use": "maiden", "family": "Windsor", "given": ["Peter", "James"]},
+            {"use": "nickname", "family": "Chalmers", "given": ["Jimmy"]},
+        ]
+    )
+
+
+def test_sort__returns_empty_for_empty_collection():
+    result = Sort().evaluate(FHIRPathCollection([]), env)
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ("(3 | 1 | 2).sort()", [1, 2, 3]),
+        ("(3 | 1 | 2).sort($this)", [1, 2, 3]),
+        ("(1 | 3 | 2).sort(-$this)", [3, 2, 1]),
+        ("('c' | 'a' | 'b').sort()", ["a", "b", "c"]),
+        ("('a' | 'c' | 'b').sort(-$this)", ["c", "b", "a"]),
+        ("(1 | 2.5 | 2).sort()", [1, 2, 2.5]),
+    ],
+)
+def test_sort__orders_items_by_their_values(expression, expected):
+    assert parse_fhirpath(expression).values(None) == expected
+
+
+def test_sort__orders_quantities_with_compatible_units():
+    result = parse_fhirpath("(2 'cm' | 1 'm' | 3 'mm').sort()").values(None)
+    assert result == [Quantity(3, "mm"), Quantity(2, "cm"), Quantity(1, "m")]
+
+
+def test_sort__keeps_input_order_of_dates_without_an_order():
+    result = parse_fhirpath("(@2021 | @2020-05 | @2020 | @2019).sort()").values(None)
+    assert [str(value) for value in result] == ["2019", "2020-05", "2020", "2021"]
+
+
+def test_sort__uses_next_key_selector_for_equal_keys(sortable_patient):
+    result = parse_fhirpath("name.sort(family, -given.first()).use").values(
+        sortable_patient
+    )
+    assert result == ["usual", "official", "nickname", "maiden"]
+
+
+def test_sort__sorts_empty_keys_first_in_descending_order(sortable_patient):
+    result = parse_fhirpath("name.sort(-family, given.first()).use").values(
+        sortable_patient
+    )
+    assert result == ["usual", "maiden", "nickname", "official"]
+
+
+def test_sort__keeps_input_order_of_items_with_equal_keys(sortable_patient):
+    result = parse_fhirpath("name.sort(given.first().length()).use").values(sortable_patient)
+    assert result == ["usual", "official", "maiden", "nickname"]
+
+
+def test_sort__does_not_define_index_in_key_selectors():
+    with pytest.raises(FHIRPathEvaluationError):
+        parse_fhirpath("(2 | 1).sort($index)").values(None)
+
+
+def test_sort__raises_for_key_selector_with_several_items(sortable_patient):
+    with pytest.raises(FHIRPathRuntimeError, match="singleton"):
+        parse_fhirpath("name.sort(given)").values(sortable_patient)
+
+
+@pytest.mark.parametrize("expression", ["(1 | 'a').sort()", "(true | false).sort()"])
+def test_sort__raises_for_values_without_a_common_ordering(expression):
+    with pytest.raises(FHIRPathTypeError):
+        parse_fhirpath(expression).values(None)
+
+
+def test_sort__raises_for_quantities_with_incompatible_units():
+    with pytest.raises(FHIRPathTypeError, match="incompatible units"):
+        parse_fhirpath("(1 'cm' | 1 'g').sort()").values(None)
+
+
+def test_sort__parses_descending_key_selectors():
+    expression = parse_fhirpath("sort(-family, given.first())")
+    assert expression == Sort(
+        Polarity("-", Element("family")),
+        Invocation(Element("given"), First()),
+    )
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        (Sort(), "sort()"),
+        (Sort(Polarity("-", Element("family")), Element("given")), "sort(-family, given)"),
+    ],
+)
+def test_sort__string_representation(expression, expected):
+    assert str(expression) == expected
