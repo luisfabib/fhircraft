@@ -362,8 +362,21 @@ class FHIRPathLexer(metaclass=MergeLexerMetaclass):
             if value in self.root_nodes  # type: ignore
             else self.reserved_words.get(t.value, "IDENTIFIER")
         )
+        if t.type in self._INVOCABLE_OPERATORS and self._follows_dot(t):
+            # After a `.` only an element or function can follow, so an operator
+            # keyword there names an element (`Narrative.div`)
+            t.type = "IDENTIFIER"
         t.value = value
         return t
+
+    #: Keywords of binary operators that are not also function names (`is()`, `as()`,
+    #: `contains()`, `ofType()`, ...), and so may name an element after a `.`.
+    _INVOCABLE_OPERATORS = {"DIV", "MOD", "AND", "OR", "XOR", "IMPLIES"}
+
+    @staticmethod
+    def _follows_dot(t) -> bool:
+        """Whether the token *t* is preceded by a `.`, ignoring whitespace."""
+        return t.lexer.lexdata[: t.lexpos].rstrip().endswith(".")
 
     def t_NOT_EQUAL(self, t):
         r"!="

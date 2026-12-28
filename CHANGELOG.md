@@ -61,6 +61,10 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed FHIRPath elements named like an operator keyword (`div`, `mod`, `and`, `or`, `xor`, `implies`) failing to parse after a `.`, so that `text.div.htmlChecks()` raised a `FHIRPathParsingError` ([#677](https://github.com/luisfabib/fhircraft/pull/677))
+* Fixed the FHIRPath `htmlChecks()` function on strings returning `false` or an empty collection. As the specification requires, a `string` (or `markdown`, ...) is now checked as the content of a `div` ([#677](https://github.com/luisfabib/fhircraft/pull/677))
+* Fixed the FHIRPath `htmlChecks()` function allowing block content in a `<p>` (`<p><table>...</table></p>`). A `<p>` may now contain only inline elements, so narratives that nest block content in a paragraph fail `txt-1` ([#677](https://github.com/luisfabib/fhircraft/pull/677))
+* Fixed `model_validate_xml()` reading a resource held by a resource field (`Bundle.entry.resource`, `Parameters.parameter.resource`) as an empty resource of an arbitrary type. The resource now takes the type its XML element names (`<resource><Basic>...</Basic></resource>`) ([#677](https://github.com/luisfabib/fhircraft/pull/677))
 * Fixed the FHIRPath `and`, `or`, `xor` and `implies` operators raising a `FHIRPathTypeError` for an operand that is a single non-Boolean item. By singleton evaluation, such an item is `true`, so `(true and 'foo').empty()` is `false` ([#677](https://github.com/luisfabib/fhircraft/pull/677))
 * Fixed the FHIRPath `power()` function raising a `decimal.InvalidOperation` when no real number represents the result (`(-1).power(0.5)`). It now returns an empty collection ([#677](https://github.com/luisfabib/fhircraft/pull/677))
 * Fixed the FHIRPath `-` operator raising a Python `TypeError` for Strings (`'a' - 'b'`) instead of a `FHIRPathTypeError` ([#677](https://github.com/luisfabib/fhircraft/pull/677))

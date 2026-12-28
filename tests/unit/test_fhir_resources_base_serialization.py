@@ -553,6 +553,31 @@ def test_model_validate_xml__narrative__xhtml_div():
     )
 
 
+def test_model_validate_xml__resource_field__takes_the_type_of_its_resource():
+    from fhircraft.fhir.resources.datatypes.R4.core import Bundle
+
+    xml_str = """
+    <Bundle xmlns="http://hl7.org/fhir">
+        <type value="collection"/>
+        <entry>
+            <fullUrl value="urn:uuid:1"/>
+            <resource>
+                <Basic>
+                    <id value="b1"/>
+                    <code><text value="test"/></code>
+                </Basic>
+            </resource>
+        </entry>
+    </Bundle>
+    """
+    bundle = Bundle.model_validate_xml(xml_str)
+
+    resource = bundle.entry[0].resource
+    assert type(resource).__name__ == "Basic"
+    assert resource.id == "b1"
+    assert resource.code.text == "test"
+
+
 # ===================================================
 # Resources - XML Serialization
 # ===================================================

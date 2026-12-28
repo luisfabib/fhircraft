@@ -17,6 +17,7 @@ from fhircraft.fhir.terminology import TerminologyService
 from fhircraft.fhir.path.engine.environment import EnvironmentVariable
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity
 from fhircraft.fhir.resources.base import FHIRPrimitiveModel
+from fhircraft.fhir.resources.datatypes.registry import get_fhir_type
 from fhircraft.fhir.resources.datatypes.R4.complex import (
     Coding as R4_Coding,
     CodeableConcept as R4_CodeableConcept,
@@ -264,6 +265,47 @@ def test_htmlchecks_valid_xhtml():
     collection = [FHIRPathCollectionItem(value=html_snippet)]
     result = HtmlChecks().evaluate(FHIRPathCollection(collection), env)
     assert result[0] == True
+
+
+_XHTML_DIV = '<div xmlns="http://www.w3.org/1999/xhtml">{}</div>'
+
+
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        ("<p>Some <b>bold</b> and a <a href='http://example.org/'>link</a><br/></p>", True),
+        ("<p>Outer <p>inner</p></p>", False),
+        ("<p><table><tr><td>x</td></tr></table></p>", False),
+        ("<p>a</p><table><tr><td>x</td></tr></table>", True),
+    ],
+)
+def test_htmlchecks__p_allows_only_inline_content(content, expected):
+    collection = FHIRPathCollection([_XHTML_DIV.format(content)])
+    assert HtmlChecks().evaluate(collection, env) == [expected]
+
+
+@pytest.mark.parametrize(
+    "type_name, content, expected",
+    [
+        ("string", "<b>This</b> <i>is</i> valid <code>HTML</code>", True),
+        ("string", "<b>This</b> <i>is</i> valid <button>HTML</button>", False),
+        ("string", "<b>unclosed", False),
+        ("markdown", "plain text", True),
+    ],
+)
+def test_htmlchecks__checks_string_as_div_content(type_name, content, expected):
+    value = get_fhir_type(type_name, "R5")(value=content)
+    assert HtmlChecks().evaluate(FHIRPathCollection([value]), env) == [expected]
+
+
+def test_htmlchecks__checks_xhtml_primitive_as_element():
+    value = get_fhir_type("xhtml", "R5")(value=_XHTML_DIV.format("text"))
+    assert HtmlChecks().evaluate(FHIRPathCollection([value]), env) == [True]
+
+
+def test_htmlchecks__returns_empty_for_non_string_primitive():
+    value = get_fhir_type("integer", "R5")(value=5)
+    assert HtmlChecks().evaluate(FHIRPathCollection([value]), env) == []
 
 
 # -------------

@@ -460,6 +460,13 @@ class HtmlChecks(FHIRPathFunction):
         "onunload",
     }
 
+    # Inline elements: the only content a <p> may have (HTML 4.0, %inline)
+    INLINE_ELEMENTS = {
+        "b", "big", "i", "s", "small", "tt", "u", "strong", "em", "dfn", "code",
+        "samp", "kbd", "var", "cite", "abbr", "acronym", "sub", "sup", "span", "bdo",
+        "a", "img", "br",
+    }
+
     class XHTMLValidator(HTMLParser):
         def __init__(self):
             super().__init__()
@@ -467,8 +474,15 @@ class HtmlChecks(FHIRPathFunction):
             self.has_content = False
             self.in_div = False
             self.div_count = 0
+            self.open_tags: list[str] = []
 
         def handle_starttag(self, tag, attrs):
+            self._check_start(tag, attrs)
+            self.open_tags.append(tag.lower())
+
+        def _check_start(self, tag, attrs):
+            if "p" in self.open_tags and tag.lower() not in HtmlChecks.INLINE_ELEMENTS:
+                self.errors.append(f"Element '{tag}' is not allowed inside a 'p'")
             # Check if this is the root div
             if tag == "div":
                 self.div_count += 1
@@ -522,6 +536,10 @@ class HtmlChecks(FHIRPathFunction):
                     self.errors.append("External script references are not allowed")
 
         def handle_endtag(self, tag):
+            tag_name = tag.lower()
+            if tag_name in self.open_tags:
+                index = len(self.open_tags) - 1 - self.open_tags[::-1].index(tag_name)
+                del self.open_tags[index:]
             if tag == "div":
                 self.div_count -= 1
                 if self.div_count == 0:
@@ -535,14 +553,18 @@ class HtmlChecks(FHIRPathFunction):
             # Handle self-closing tags like <img/>, <br/>
             if tag == "img" and self.in_div:
                 self.has_content = True
-            self.handle_starttag(tag, attrs)
+            self._check_start(tag, attrs)
 
     def evaluate(
         self, collection: FHIRPathCollection, environment: FHIRPathEnvironment
     ) -> FHIRPathCollection:
         """
         When invoked on a single xhtml element returns true if the rules around HTML usage are met, and false if they are not.
+        On a string (`string`, `markdown`, ...), its contents are checked as the content of a `div`.
         The return value is empty on any other kind of element, or a collection of xhtml elements.
+
+        An xhtml element is an `xhtml` primitive or a plain `str` (`Narrative.div` is one),
+        while a string is a FHIR `string` primitive, as resource elements hold.
 
         Args:
             collection (FHIRPathCollection): The input collection.
@@ -557,10 +579,19 @@ class HtmlChecks(FHIRPathFunction):
         if len(collection) != 1:
             return FHIRPathCollection()  # Return empty for non-single collections
 
-        value = collection[0]
+        from fhircraft.fhir.resources.base.primitives import StringBase, XhtmlBase
 
-        # Check if the item is an XHTML string
-        if not isinstance(value, str):
+        value = collection._items[0].typed_value
+        if isinstance(value, StringBase):
+            if value.value is None:
+                return FHIRPathCollection()
+            value = (
+                value.value
+                if isinstance(value, XhtmlBase)
+                # A string is parsed as the content of a div
+                else f'<div xmlns="http://www.w3.org/1999/xhtml">{value.value}</div>'
+            )
+        elif not isinstance(value, str):
             return FHIRPathCollection()  # Return empty for non-string values
 
         xhtml_content = value.strip()
