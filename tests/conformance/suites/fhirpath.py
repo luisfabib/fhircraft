@@ -231,9 +231,28 @@ def load_fhirpath_cases() -> tuple[FHIRPathCase, ...]:
     return tuple(cases)
 
 
-@lru_cache(maxsize=None)
 def load_resource_input(release: str, input_file: str) -> ResourceInput:
-    """Load one suite input into a release-specific model and a raw dictionary."""
+    """Load one suite input into a release-specific model and a raw dictionary.
+
+    An input that fails to load is parsed only once: the error is cached and
+    raised again for every case that uses the input.
+    """
+    loaded = _load_resource_input(release, input_file)
+    if isinstance(loaded, Exception):
+        # Drop the previous raise's traceback so it does not grow with each case.
+        raise loaded.with_traceback(None)
+    return loaded
+
+
+@lru_cache(maxsize=None)
+def _load_resource_input(release: str, input_file: str) -> ResourceInput | Exception:
+    try:
+        return _read_resource_input(release, input_file)
+    except Exception as error:
+        return error
+
+
+def _read_resource_input(release: str, input_file: str) -> ResourceInput:
     erratum = INPUT_ERRATA.get(input_file)
     source_release = erratum.release if erratum else release
     release_root = (FHIR_TEST_CASES / source_release.lower()).resolve()
@@ -340,8 +359,9 @@ def _evaluate_case(
         raise ValueError(f"Missing input resource for {case.case_id}")
     if input_kind == "model":
         # Keep each evaluation independent of previous tests' model mutations. A deep
-        # copy validates again, so it is as lenient as the input's loading.
-        with override_config(validation_mode="lenient"):
+        # copy validates again; the input was validated when it was loaded, and
+        # running its invariants for every case costs ten times the copy itself.
+        with override_config(validation_mode="skip"):
             data = resource.model.model_copy(deep=True)
         environment = data._generate_fhirpath_environment()
     else:
