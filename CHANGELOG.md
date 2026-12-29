@@ -13,7 +13,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Added
 
-* Added a Conformance section to the documentation, which explains how Fhircraft's conformance to the FHIR standards is tested and shows the FHIRPath v3.0.0 (STU 3) conformance matrix by test group and FHIR release, generated from a run of the official HL7 test suites during the documentation build and cached until the sources change
+* Added a Conformance section to the documentation, which explains how Fhircraft's conformance to the FHIR standards is tested and shows the FHIRPath v3.0.0 (STU 3) conformance matrix by test group and FHIR release, generated from a run of the official HL7 test suites during the documentation build and cached until the sources change ([#687](https://github.com/luisfabib/fhircraft/pull/687))
 * Added the `TypeChoice` field marker and the `TypeChoiceSpec`, `get_type_choices()` and `resolve_type_choice_name()` helpers in `fhircraft.fhir.resources.base`
 * Added typing-only declarations of the typed names (`if TYPE_CHECKING:`) to generated models, so editors and type checkers accept `Observation(valueString=...)` and `observation.valueQuantity`
 * Added `get_type_choice_name()` in `fhircraft.fhir.resources.base`, which returns the typed name a type-choice element's value is set through (e.g. `valueQuantity`)
