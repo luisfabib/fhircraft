@@ -44,7 +44,21 @@ for _case in _CASES:
 
 
 @pytest.mark.parametrize(("case", "input_kind"), _PARAMETERS)
-def test_fhirpath_specification(case, input_kind):
+def test_fhirpath_specification(request, case, input_kind):
+    if request.node.get_closest_marker("xfail") is None:
+        _check_case(case, input_kind)
+        return
+    # An expected failure is reported without its traceback, which pytest would
+    # format at length for every such case (deep in the models and the engine)
+    # and never show.
+    try:
+        _check_case(case, input_kind)
+    except (Exception, pytest.fail.Exception) as error:
+        message = getattr(error, "msg", None) or f"{type(error).__name__}: {error}"
+        pytest.fail(message, pytrace=False)
+
+
+def _check_case(case, input_kind):
     resource = load_case_input(case)
     if case.invalid is not None:
         try:
