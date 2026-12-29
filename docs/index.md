@@ -22,7 +22,7 @@ hide:
 <a class="fhc-btn" href="#fhc-install">Install</a>
 </div>
 <div class="fhc-badges fhc-rise fhc-mono">
-<span data-fhc-badge="ci"><b>CI</b><i>status</i></span><span data-fhc-badge="release"><b>Release</b><i>latest</i></span><span><b>Pydantic</b><i>v2</i></span><span><b>FHIR</b><i>R4 R4B R5</i></span><a href="conformance/fhirpath/" title="Conforms to FHIRPath v3.0.0: passes every assessed case of the official HL7 test suites"><b>FHIRPath</b><i>v3.0.0 ✓</i></a><span><b>License</b><i>MIT</i></span>
+<span data-fhc-badge="ci"><b>CI</b><i>status</i></span><span data-fhc-badge="release"><b>Release</b><i>latest</i></span><span><b>Pydantic</b><i>v2</i></span><span><b>FHIR</b><i>R4 R4B R5</i></span><a href="conformance/fhirpath/" title="Conforms to FHIRPath v3.0.0: passes every assessed case of the official HL7 test suites"><b>FHIRPath</b><i>v3.0.0</i></a><span><b>License</b><i>MIT</i></span>
 </div>
 </div>
 <div class="fhc-term fhc-rise" aria-label="Animated example of Fhircraft validating a Patient resource and running a FHIRPath query">
