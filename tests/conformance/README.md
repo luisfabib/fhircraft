@@ -1,4 +1,4 @@
-# Conformance test foundation
+# Conformance testing
 
 This directory prepares reproducible inputs for FHIRPath, round-trip, and
 validator conformance tests. The existing unit tests live in `tests/unit/` and
@@ -99,6 +99,44 @@ the current corpus. Validator metadata refers to corpus dependencies and does
 not imply that a reference validator was run. The command exits successfully
 when the report is generated, even if the run contains failed cases; malformed
 or missing ledgers produce an error and nonzero exit status.
+
+## Render the matrix in the documentation
+
+The documentation's FHIRPath conformance page shows a matrix rendered by
+`tests/conformance/docs.py` during the build, from a run of the suite against the
+code being documented. Building it needs the development extras and the pinned
+corpora:
+
+```shell
+pip install -e '.[dev,docs]'
+python -m tests.conformance.corpora.fetch   # once
+python -m tests.conformance.docs            # optional: warm the cache before serving
+zensical serve
+```
+
+The run takes about a minute. Its ledger is cached in `ledger/docs-cache/`
+(ignored by Git), keyed by a fingerprint of the `fhircraft` sources, the parts of
+the harness that run the cases (`suites/`, `conftest.py`, the ledger store and
+the completeness check), the corpus manifest, `pyproject.toml`, `uv.lock` and the
+Python version. Later builds, including every rebuild of `zensical serve`, reuse
+the cached ledger until one of these changes; changes to the rendering, report or
+issue tools do not invalidate it. The cache is kept outside `.cache/`, which
+`zensical build --clean` empties. Zensical caches rendered pages itself, so a
+running `zensical serve` shows new results only once it renders the page again.
+
+Two environment variables control the build:
+
+| Variable | Effect |
+| --- | --- |
+| `FHIRCRAFT_DOCS_CONFORMANCE=auto` | Default. Runs the suite only if no cached ledger matches the current sources. |
+| `FHIRCRAFT_DOCS_CONFORMANCE=refresh` | Always runs the suite. `python -m tests.conformance.docs --refresh` does the same outside a build. |
+| `FHIRCRAFT_DOCS_CONFORMANCE=cached` | Never runs the suite. Renders the most recent local ledger, marked as out of date if the sources have changed since. |
+| `FHIRCRAFT_CONFORMANCE_LEDGER=PATH` | Renders the given ledger, for example one downloaded from the weekly workflow, without running the suite. |
+
+If pytest or the corpora are missing, the build does not fail: it renders the
+most recent local ledger, marked as out of date, or a notice explaining how to
+produce one. The documentation workflows install the development extras and
+download the corpora, caching them by manifest checksum.
 
 ## Draft issues from failures
 

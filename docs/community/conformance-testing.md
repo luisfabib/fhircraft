@@ -1,9 +1,9 @@
 ---
-icon: lucide/drafting-compass
+icon: lucide/badge-question-mark
 ---
 
 
-```python exec="on"
+```python exec="on" idprefix=""
 
 import os
 
@@ -14,7 +14,7 @@ if os.path.isfile(filename):
         content = f.read()
         print(content)
 else:
-    raise FileNotFoundError("File 'CODE_OF_CONDUCT.md' not found")
+    raise FileNotFoundError(f"File {filename!r} not found")
 
 
 ```

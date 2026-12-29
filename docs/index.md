@@ -22,7 +22,7 @@ hide:
 <a class="fhc-btn" href="#fhc-install">Install</a>
 </div>
 <div class="fhc-badges fhc-rise fhc-mono">
-<span data-fhc-badge="ci"><b>CI</b><i>status</i></span><span data-fhc-badge="release"><b>Release</b><i>latest</i></span><span><b>Pydantic</b><i>v2</i></span><span><b>FHIR</b><i>R4 R4B R5</i></span><span><b>License</b><i>MIT</i></span>
+<span data-fhc-badge="ci"><b>CI</b><i>status</i></span><span data-fhc-badge="release"><b>Release</b><i>latest</i></span><span><b>Pydantic</b><i>v2</i></span><span><b>FHIR</b><i>R4 R4B R5</i></span><a href="conformance/fhirpath/" title="Conforms to FHIRPath v3.0.0: passes every assessed case of the official HL7 test suites"><b>FHIRPath</b><i>v3.0.0</i></a><span><b>License</b><i>MIT</i></span>
 </div>
 </div>
 <div class="fhc-term fhc-rise" aria-label="Animated example of Fhircraft validating a Patient resource and running a FHIRPath query">
@@ -70,7 +70,7 @@ instance = <span data-fhc="rel">R5</span>.Observation.<span class="fhc-f">model_
 
 <div class="fhc-tile">
 <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v6"/><path d="M6 3v18h6"/><circle cx="16" cy="17" r="3"/><path d="m18.2 19.2 2.3 2.3"/></svg>FHIRPath integration</h3>
-<p>Query and validate FHIR data using the standard FHIRPath language, fully integrated with Python.</p>
+<p>Query and validate FHIR data with FHIRPath, fully integrated with Python. Conforms to FHIRPath v3.0.0 and passes every assessed case of the official HL7 test suites. <a class="fhc-tile-link" href="conformance/fhirpath/">See the conformance results</a></p>
 <div class="fhc-seg" data-fhc-seg="fp" role="group" aria-label="Example query"><button type="button" aria-pressed="true" data-v="name">family name</button><button type="button" aria-pressed="false" data-v="dob">birth date</button><button type="button" aria-pressed="false" data-v="mail">email</button></div>
 
 <div class="fhc-mini fhc-mono">fhirpath = <span class="fhc-s" data-fhc="fpq">"name.where(use='official').family"</span>
