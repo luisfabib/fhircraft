@@ -48,7 +48,7 @@
 .fhc a.fhc-btn.fhc-primary,.fhc a.fhc-btn.fhc-primary:hover{background:linear-gradient(135deg,var(--fhc-brand),var(--fhc-brand2));border:0;color:#fff;box-shadow:0 10px 30px -10px var(--fhc-brand)}
 .fhc a.fhc-btn.fhc-primary:hover{box-shadow:0 14px 38px -8px var(--fhc-brand)}
 .fhc .fhc-badges{display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px}
-.fhc .fhc-badges span{display:inline-flex;border:1px solid var(--fhc-line);border-radius:6px;overflow:hidden;background:var(--fhc-surface)}
+.fhc .fhc-badges span,.fhc .fhc-badges a{display:inline-flex;border:1px solid var(--fhc-line);border-radius:6px;overflow:hidden;background:var(--fhc-surface)}
 .fhc .fhc-badges b,.fhc .fhc-badges i{font-style:normal;padding:3px 9px;font-weight:500}
 .fhc .fhc-badges i{background:color-mix(in srgb,var(--fhc-brand) 16%,transparent);color:var(--fhc-accent)}
 
@@ -84,6 +84,9 @@
 .fhc .fhc-tile h3{margin:0;padding:0;font-size:20px;line-height:1.3;letter-spacing:-.015em;font-weight:600;color:var(--fhc-text);display:flex;gap:10px;align-items:center}
 .fhc .fhc-tile h3 svg{width:22px;height:22px;stroke:var(--fhc-brand2);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fhc .fhc-tile p{margin:0;color:var(--fhc-muted);font-size:15.5px;max-width:32em}
+.fhc .fhc-badges a{color:inherit;transition:border-color .15s}
+.fhc .fhc-badges a:hover{border-color:var(--fhc-accent)}
+.fhc .fhc-tile-link,.fhc .fhc-tile-link:hover{color:var(--fhc-accent);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .fhc .fhc-mini{margin-top:auto;position:relative;z-index:1;background:var(--fhc-term);color:var(--fhc-termtext);border:1px solid var(--fhc-line);border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.75;overflow-x:auto;white-space:pre-wrap;min-height:112px}
 .fhc .fhc-squig{text-decoration:underline wavy var(--fhc-err);text-underline-offset:4px}
 .fhc .fhc-msg{color:#ff9bbb}

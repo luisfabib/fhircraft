@@ -22,6 +22,12 @@
         <loc>https://luisfabib.github.io/fhircraft/dev/community/license/</loc>
       </url>
       <url>
+        <loc>https://luisfabib.github.io/fhircraft/dev/conformance/</loc>
+      </url>
+      <url>
+        <loc>https://luisfabib.github.io/fhircraft/dev/conformance/fhirpath/</loc>
+      </url>
+      <url>
         <loc>https://luisfabib.github.io/fhircraft/dev/quickstart/installation/</loc>
       </url>
       <url>
@@ -104,9 +110,6 @@
       </url>
       <url>
         <loc>https://luisfabib.github.io/fhircraft/dev/user-guide/configuration/</loc>
-      </url>
-      <url>
-        <loc>https://luisfabib.github.io/fhircraft/dev/user-guide/conformance/</loc>
       </url>
       <url>
         <loc>https://luisfabib.github.io/fhircraft/dev/user-guide/error-handling/</loc>

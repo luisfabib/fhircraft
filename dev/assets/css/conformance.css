@@ -1,0 +1,543 @@
+/* Conformance matrix (rendered by tests/conformance/docs.py). */
+
+.fc-conf {
+  --fc-good: #0aac23;
+  --fc-critical: #dc3c3d;
+  --fc-warning: #fbb315;
+  --fc-optional: #6f7c91;
+  --fc-skip: #c2c2c2;
+  --fc-none: #c2c2c2;
+  --fc-surface: var(--md-default-bg-color);
+  --fc-raised: var(--md-code-bg-color);
+  --fc-ink: var(--md-default-fg-color);
+  --fc-ink-muted: var(--md-default-fg-color--light);
+  --fc-hairline: var(--md-default-fg-color--lightest);
+  --fc-radius: 0.6rem;
+  display: block;
+  margin: 1.5em 0;
+  color: var(--fc-ink);
+  font-feature-settings: normal;
+}
+
+[data-md-color-scheme="slate"] .fc-conf {
+  --fc-optional: #8f9bb0;
+  --fc-skip: #474747;
+  --fc-none: #474747;
+}
+
+/* --- Input-kind switch: only the selected kind's spans are visible ------- */
+
+.fc-conf__radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fc-conf__k {
+  display: contents;
+}
+
+.fc-conf__k--model,
+.fc-conf__k--dict,
+.fc-conf:has([data-kind="model"]:checked) .fc-conf__k--all,
+.fc-conf:has([data-kind="dict"]:checked) .fc-conf__k--all {
+  display: none;
+}
+
+.fc-conf:has([data-kind="model"]:checked) .fc-conf__k--model,
+.fc-conf:has([data-kind="dict"]:checked) .fc-conf__k--dict {
+  display: contents;
+}
+
+/* --- Group filter -------------------------------------------------------- */
+
+.fc-conf__empty {
+  display: none;
+}
+
+.fc-conf:has([data-kind="all"]:checked):has([data-filter="attention"]:checked) tbody tr:not(.fc-conf__empty):not([data-all~="attention"]),
+.fc-conf:has([data-kind="all"]:checked):has([data-filter="optional"]:checked) tbody tr:not(.fc-conf__empty):not([data-all~="optional"]),
+.fc-conf:has([data-kind="model"]:checked):has([data-filter="attention"]:checked) tbody tr:not(.fc-conf__empty):not([data-model~="attention"]),
+.fc-conf:has([data-kind="model"]:checked):has([data-filter="optional"]:checked) tbody tr:not(.fc-conf__empty):not([data-model~="optional"]),
+.fc-conf:has([data-kind="dict"]:checked):has([data-filter="attention"]:checked) tbody tr:not(.fc-conf__empty):not([data-dict~="attention"]),
+.fc-conf:has([data-kind="dict"]:checked):has([data-filter="optional"]:checked) tbody tr:not(.fc-conf__empty):not([data-dict~="optional"]) {
+  display: none;
+}
+
+.fc-conf:has([data-kind="all"]:checked):has([data-filter="attention"]:checked) tr.fc-conf__empty[data-all~="attention"],
+.fc-conf:has([data-kind="all"]:checked):has([data-filter="optional"]:checked) tr.fc-conf__empty[data-all~="optional"],
+.fc-conf:has([data-kind="model"]:checked):has([data-filter="attention"]:checked) tr.fc-conf__empty[data-model~="attention"],
+.fc-conf:has([data-kind="model"]:checked):has([data-filter="optional"]:checked) tr.fc-conf__empty[data-model~="optional"],
+.fc-conf:has([data-kind="dict"]:checked):has([data-filter="attention"]:checked) tr.fc-conf__empty[data-dict~="attention"],
+.fc-conf:has([data-kind="dict"]:checked):has([data-filter="optional"]:checked) tr.fc-conf__empty[data-dict~="optional"] {
+  display: table-row;
+}
+
+.fc-conf__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Hero ---------------------------------------------------------------- */
+
+.fc-conf__hero > .fc-conf__k {
+  display: none;
+}
+
+.fc-conf__hero > .fc-conf__k--all,
+.fc-conf:has([data-kind="model"]:checked) .fc-conf__hero > .fc-conf__k--model,
+.fc-conf:has([data-kind="dict"]:checked) .fc-conf__hero > .fc-conf__k--dict {
+  display: flex;
+}
+
+.fc-conf:has([data-kind="model"]:checked) .fc-conf__hero > .fc-conf__k--all,
+.fc-conf:has([data-kind="dict"]:checked) .fc-conf__hero > .fc-conf__k--all {
+  display: none;
+}
+
+.fc-conf__hero > .fc-conf__k {
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+
+.fc-conf__hero-figure {
+  font-size: 3.6rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--fc-good), #2fd38f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fc-conf__hero-figure--fail {
+  background-image: linear-gradient(135deg, var(--fc-critical), #f18a59);
+}
+
+.fc-conf__hero-figure--xpass {
+  background-image: linear-gradient(135deg, #f18a59, var(--fc-warning));
+}
+
+.fc-conf__hero-figure--optional,
+.fc-conf__hero-figure--none {
+  background-image: none;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__hero-text {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.fc-conf__hero-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--fc-ink-muted);
+}
+
+/* --- Run metadata -------------------------------------------------------- */
+
+.fc-conf__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0.9rem 0 1.4rem;
+  font-size: 0.68rem;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__meta b {
+  color: var(--fc-ink);
+  font-weight: 600;
+}
+
+.fc-conf__run-id {
+  font-family: var(--md-code-font-family);
+  opacity: 0.75;
+}
+
+.fc-conf__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  color: var(--fc-ink);
+  background: color-mix(in srgb, var(--fc-good) 16%, transparent);
+}
+
+.fc-conf__badge::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--fc-good);
+  box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--fc-good) 30%, transparent);
+}
+
+.fc-conf__badge--supplied {
+  background: color-mix(in srgb, var(--fc-optional) 18%, transparent);
+}
+
+.fc-conf__badge--supplied::before {
+  background: var(--fc-optional);
+  box-shadow: none;
+}
+
+.fc-conf__badge--stale {
+  background: color-mix(in srgb, var(--fc-warning) 22%, transparent);
+}
+
+.fc-conf__badge--stale::before {
+  background: var(--fc-warning);
+  box-shadow: none;
+}
+
+/* --- Release cards ------------------------------------------------------- */
+
+.fc-conf__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.6rem;
+}
+
+.fc-conf__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--fc-hairline);
+  border-radius: var(--fc-radius);
+  background: var(--fc-raised);
+  min-width: 0;
+}
+
+.fc-conf__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fc-conf__release {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.fc-conf__card-figure {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.fc-conf__card-figure small {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.fc-conf__seg {
+  flex-basis: 0;
+  min-width: 3px;
+}
+
+.fc-conf__seg:first-child { border-radius: 4px 0 0 4px; }
+.fc-conf__seg:last-child { border-radius: 0 4px 4px 0; }
+.fc-conf__seg:only-child { border-radius: 4px; }
+
+.fc-conf__seg--pass, .fc-conf__swatch--pass { background: var(--fc-good); }
+.fc-conf__seg--fail, .fc-conf__swatch--fail { background: var(--fc-critical); }
+.fc-conf__seg--xpass, .fc-conf__swatch--xpass { background: var(--fc-warning); }
+.fc-conf__seg--optional, .fc-conf__swatch--optional { background: var(--fc-optional); }
+.fc-conf__seg--skip, .fc-conf__swatch--skip { background: var(--fc-skip); }
+
+.fc-conf__counts,
+.fc-conf__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+  font-size: 0.64rem;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__counts li,
+.fc-conf__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 !important;
+  padding-right: .5rem;
+}
+
+.fc-conf__counts b {
+  color: var(--fc-ink);
+  font-weight: 600;
+}
+
+.fc-conf__swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+}
+
+/* --- Controls ------------------------------------------------------------ */
+
+.fc-conf__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.fc-conf__segmented {
+  display: inline-flex;
+  padding: 0.18rem;
+  border-radius: 2rem;
+  background: var(--fc-raised);
+  border: 1px solid var(--fc-hairline);
+}
+
+.fc-conf__segmented label {
+  padding: 0.3rem 0.85rem;
+  border-radius: 2rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--fc-ink-muted);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+
+.fc-conf__segmented label:hover {
+  color: var(--fc-ink);
+}
+
+.fc-conf:has([id$="-kind-all"]:checked) label[for$="-kind-all"],
+.fc-conf:has([id$="-kind-model"]:checked) label[for$="-kind-model"],
+.fc-conf:has([id$="-kind-dict"]:checked) label[for$="-kind-dict"],
+.fc-conf:has([id$="-filter-any"]:checked) label[for$="-filter-any"],
+.fc-conf:has([id$="-filter-attention"]:checked) label[for$="-filter-attention"],
+.fc-conf:has([id$="-filter-optional"]:checked) label[for$="-filter-optional"] {
+  color: var(--md-accent-bg-color, #fff);
+  background: var(--md-primary-fg-color);
+}
+
+.fc-conf:has(.fc-conf__radio:focus-visible) .fc-conf__segmented {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.fc-conf__legend {
+  gap: 0.35rem 1.1rem;
+  margin-bottom: 0.7rem !important;
+}
+
+/* --- Status chips -------------------------------------------------------- */
+
+.fc-conf__chip {
+  --fc-chip: var(--fc-none);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.5rem 0.12rem 0.15rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--fc-chip) 15%, transparent);
+  font-size: 0.66rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-conf__legend .fc-conf__chip {
+  padding-right: 0.15rem;
+}
+
+.fc-conf__chip--pass { --fc-chip: var(--fc-good); }
+.fc-conf__chip--fail { --fc-chip: var(--fc-critical); }
+.fc-conf__chip--xpass { --fc-chip: var(--fc-warning); }
+.fc-conf__chip--optional { --fc-chip: var(--fc-optional); }
+
+.fc-conf__chip--none {
+  background: transparent;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--fc-chip);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.fc-conf__chip--xpass .fc-conf__icon { color: #0b0b0b; }
+
+.fc-conf__chip--none .fc-conf__icon {
+  background: transparent;
+  color: var(--fc-ink-muted);
+}
+
+.fc-conf__value {
+  font-weight: 600;
+}
+
+.fc-conf__note {
+  color: var(--fc-ink-muted);
+}
+
+/* --- Matrix -------------------------------------------------------------- */
+
+.fc-conf__table-wrap {
+  container-type: inline-size;
+  max-height: 34rem;
+  overflow: auto;
+  border: 1px solid var(--fc-hairline);
+  border-radius: var(--fc-radius);
+}
+
+.md-typeset .fc-conf__table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 0.7rem;
+}
+
+.md-typeset .fc-conf__table th:first-child {
+  width: 34%;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .fc-conf__table th,
+.md-typeset .fc-conf__table td {
+  padding: 0.3rem 0.6rem;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--fc-hairline);
+  vertical-align: middle;
+}
+
+.md-typeset .fc-conf__table thead th,
+.md-typeset .fc-conf__table tfoot th,
+.md-typeset .fc-conf__table tfoot td {
+  position: sticky;
+  z-index: 1;
+  background: var(--fc-raised);
+}
+
+.md-typeset .fc-conf__table thead th {
+  top: 0;
+  font-weight: 700;
+}
+
+.md-typeset .fc-conf__table tfoot th,
+.md-typeset .fc-conf__table tfoot td {
+  bottom: 0;
+  border-top: 1px solid var(--fc-hairline);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.md-typeset .fc-conf__table tbody th {
+  font-weight: 500;
+  font-family: var(--md-code-font-family);
+  font-size: 0.66rem;
+}
+
+.md-typeset .fc-conf__table tbody tr:hover {
+  background: color-mix(in srgb, var(--md-primary-fg-color) 6%, transparent);
+}
+
+.md-typeset .fc-conf__table tr.fc-conf__empty td {
+  padding: 1.2rem;
+  text-align: center;
+  color: var(--fc-ink-muted);
+}
+
+/* Narrow tables drop the optional-case notes of passing cells; their counts
+   stay in the tooltip and behind the "Has optional" filter. */
+@container (max-width: 46rem) {
+  .fc-conf__chip--pass .fc-conf__note,
+  .fc-conf__chip--optional .fc-conf__note {
+    display: none;
+  }
+}
+
+/* --- Overview summary card ----------------------------------------------- */
+
+.fc-conf.fc-conf__summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2rem 1.2rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--fc-hairline);
+  border-radius: var(--fc-radius);
+  background: var(--fc-raised);
+  color: var(--fc-ink);
+}
+
+.fc-conf__summary-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.fc-conf__hero-figure.fc-conf__summary-figure {
+  grid-row: span 2;
+  font-size: 2.4rem;
+}
+
+.fc-conf__summary-body {
+  font-size: 0.8rem;
+}
+
+.fc-conf__summary-releases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.fc-conf__summary .fc-conf__meta {
+  grid-column: 2;
+  margin: 0;
+}
+
+@media print, (forced-colors: active) {
+  .fc-conf__hero-figure,
+  .fc-conf__summary-figure {
+    background: none;
+    color: CanvasText;
+  }
+  .fc-conf__table-wrap {
+    max-height: none;
+  }
+}
