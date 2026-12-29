@@ -189,7 +189,7 @@ def validate_fhir_resource(resource: dict, resource_type: str) -> bool:
 ```
 tests/
 ├── unit/                              # Existing test modules and fixtures/
-└── conformance/                       # Pinned corpora and future conformance tests
+└── conformance/                       # Pinned corpora and conformance suites
 ```
 
 See the [conformance guide](./conformance-testing.md) for corpus setup.
@@ -280,11 +280,14 @@ use to run them.
    pytest
    ```
 
-The conformance directory currently contains no test cases, so the
-conformance-only command reports that no tests were collected. Once cases are
-added, selecting them without the required corpora will fail with a message
-showing the download command. See the [conformance guide](./conformance-testing.md)
-for corpus details, licensing, and version updates.
+Without the corpora, the conformance tests fail with a message showing the
+download command. See the [conformance guide](./conformance-testing.md) for
+corpus details, licensing, and version updates.
+
+The documentation build also runs the FHIRPath conformance suite, to render the
+[conformance matrix](../conformance/fhirpath.md). It reuses the cached results
+until the sources change; see
+[rendering the matrix](./conformance-testing.md#render-the-matrix-in-the-documentation).
 
 ### 6. Commit Your Changes
 

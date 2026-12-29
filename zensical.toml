@@ -29,12 +29,16 @@ nav = [
         { "Configuration" = "user-guide/configuration.md" },
         { "FHIRPath" = "user-guide/fhirpath.md" },
         { "FHIR Mapping" = "user-guide/mapper.md" },
-        { "Error Handling" = "user-guide/error-handling.md" },
-        { "Conformance" = "user-guide/conformance.md" }
+        { "Error Handling" = "user-guide/error-handling.md" }
     ]},
+  ]},
+  { "Conformance" = [
+    { "Overview" = "conformance/index.md" },
+    { "FHIRPath" = "conformance/fhirpath.md" },
   ]},
   { "Community" = [
     { "Contributing" = "community/contributing.md" },
+    { "Conformance Testing" = "community/conformance-testing.md" },
     { "Code of Conduct" = "community/code-of-conduct.md" },
     { "Alternatives" = "community/alternatives.md" },
     { "Credits" = "community/credits.md" },
@@ -91,6 +95,7 @@ extra_css = [
   "assets/css/extra.css",
   "assets/css/mkdocstrings.css",
   "assets/css/landing.css",
+  "assets/css/conformance.css",
 ]
 extra_javascript = [
   "assets/js/landing.js",

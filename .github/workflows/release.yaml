@@ -70,8 +70,20 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install .[docs]
+          pip install .[dev,docs]
           pip install mike@git+https://github.com/squidfunk/mike.git
+
+      # ==========================================================
+      # Conformance corpora: the build runs the FHIRPath suite to
+      # render the conformance matrix
+      # ==========================================================
+      - name: Cache conformance corpora
+        uses: actions/cache@v4
+        with:
+          path: tests/conformance/corpora/upstream
+          key: conformance-corpora-${{ hashFiles('tests/conformance/corpora/manifest.json') }}
+      - name: Download pinned corpora
+        run: python -m tests.conformance.corpora.fetch
 
       # ==========================================================
       # Push the new documentation version to the gh-pages branch

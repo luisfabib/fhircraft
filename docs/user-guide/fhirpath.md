@@ -4,7 +4,7 @@ icon: lucide/astroid
 
 # FHIRPath Querying
 
-This guide covers how to use [:lucide-flame: FHIRPath](https://hl7.org/fhirpath/N1/) expressions in Fhircraft to query and manipulate FHIR data. FHIRPath provides a standardized way to navigate through FHIR resource structures, similar to XPath for XML documents. Fhircraft implements the [:lucide-flame: FHIRPath Normative Release (v2.0.0)](https://hl7.org/fhirpath/N1/) as well as the [:lucide-flame: FHIR-specific add-on](https://www.hl7.org/fhir/fhirpath.html) variables and functions.  
+This guide covers how to use [:lucide-flame: FHIRPath](https://hl7.org/fhirpath/en/) expressions in Fhircraft to query and manipulate FHIR data. FHIRPath provides a standardized way to navigate through FHIR resource structures, similar to XPath for XML documents. Fhircraft implements [:lucide-flame: FHIRPath v3.0.0 (STU 3)](https://hl7.org/fhirpath/en/) as well as the [:lucide-flame: FHIR-specific add-on](https://www.hl7.org/fhir/fhirpath.html) variables and functions, and passes every assessed case of the official HL7 FHIRPath test suites for R4, R4B and R5. See the [conformance results](../conformance/fhirpath.md).
 
 ??? abstract "Technical Documentation"
 
@@ -52,8 +52,8 @@ FHIRPath also handles edge cases automatically - missing values, lists of values
 
     Checkout these resources for additional information:
 
-    - [:lucide-flame: FHIRPath Specification](https://hl7.org/fhirpath/N1/) - Official language specification
-    - [:lucide-flame: FHIRPath Tutorial](https://hl7.org/fhirpath/N1/#tutorial) - Interactive examples
+    - [:lucide-flame: FHIRPath Specification](https://hl7.org/fhirpath/en/) - Official language specification (v3.0.0)
+    - [:lucide-flame: FHIRPath Tutorial](https://hl7.org/fhirpath/N1/#tutorial) - Interactive examples (from the v2.0.0 specification)
     - [:lucide-flame: FHIR Data Types](https://hl7.org/fhir/datatypes.html) - Understanding FHIR structures
 
 
@@ -289,7 +289,7 @@ Each operation is atomic: if it fails, the model is left unchanged.
 
 ## Environment Variables
 
-FHIRPath supports [:lucide-flame: Environment Variables](https://hl7.org/fhirpath/N1/#environment-variables) that provide context during expression evaluation. Environment variables are prefixed with `%` and usually contain metadata or information from outside the evaluation context.
+FHIRPath supports [:lucide-flame: Environment Variables](https://hl7.org/fhirpath/en/#environment-variables) that provide context during expression evaluation. Environment variables are prefixed with `%` and usually contain metadata or information from outside the evaluation context.
 
 ### Available Environment Variables
 
