@@ -62,6 +62,7 @@ FHIR type-choice elements (`value[x]`) are now a single model field holding the 
 
 ### Fixed
 
+* Fixed the FHIRPath `+` and `-` operators raising a Python `TypeError` for operands that cannot be combined, such as a date and an integer (`@1974-12-25 + 7`), a string and a number, or two dates. They now raise a `FHIRPathTypeError`
 * Fixed the FHIRPath `extension()` function accepting only a string literal as its URL. The URL may now be any expression that evaluates to a String, such as an environment variable (``Patient.birthDate.extension(%`ext-patient-birthTime`)``) or a concatenation, and an empty URL returns an empty collection ([#682](https://github.com/luisfabib/fhircraft/pull/682))
 * Fixed FHIRPath type specifiers that name no FHIR or System type (`Patient.gender.as(string1)`) raising a Python `NameError`. `is`, `as`, `ofType()` and the other type functions now raise a `FHIRPathEvaluationError` ([#681](https://github.com/luisfabib/fhircraft/pull/681))
 * Fixed FHIRPath elements unknown to the type named by a type cast returning an empty collection when the cast leaves nothing (`(Observation.value as Period).unit` on a `Quantity` value). As for other unknown elements, they now raise a `FHIRPathEvaluationError` unless unknown elements are allowed; elements of that type (`(Observation.value as Period).start`) still give an empty collection ([#683](https://github.com/luisfabib/fhircraft/pull/683))
