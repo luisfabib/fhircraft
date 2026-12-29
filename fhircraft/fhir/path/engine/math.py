@@ -15,7 +15,11 @@ from fhircraft.fhir.path.engine.core import (
 import fhircraft.fhir.path.engine.literals as System
 from fhircraft.fhir.path.engine.literals import Date, DateTime, Quantity, Time
 from fhircraft.fhir.path.engine.literals import Decimal as FHIRPathDecimal
-from fhircraft.exceptions import FHIRPathIncompatibleUnitsError, FHIRPathRuntimeError
+from fhircraft.exceptions import (
+    FHIRPathIncompatibleUnitsError,
+    FHIRPathRuntimeError,
+    FHIRPathTypeError,
+)
 from fhircraft.fhir.path.engine.environment import FHIRPathEnvironment
 from fhircraft.fhir.path.utils import (
     _evaluate_and_prepare_collection_values,
@@ -103,6 +107,26 @@ def _numeric_operands(left, right) -> tuple:
     return left, right
 
 
+def _check_additive_operands(operator: str, left, right) -> None:
+    """
+    Raise `FHIRPathTypeError` unless *left* and *right* can be added or subtracted:
+    numbers and quantities with each other, strings with strings, and a date or
+    time with a quantity on its right, such as `@1974-12-25 + 7 days`.
+    """
+    temporal = (Date, DateTime, Time)
+    if isinstance(left, temporal):
+        valid = isinstance(right, Quantity)
+    elif isinstance(left, str):
+        valid = isinstance(right, str)
+    else:
+        valid = not isinstance(right, (str, *temporal))
+    if not valid:
+        raise FHIRPathTypeError(
+            f"Operator '{operator}' cannot be applied to "
+            f"{type(left).__name__} and {type(right).__name__}"
+        )
+
+
 def _power(base, exponent):
     """*base* raised to *exponent*, or `None` when no real number represents the
     result, as for `(-1).power(0.5)`."""
@@ -165,6 +189,7 @@ class Addition(FHIRPathMathOperator):
 
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
+            FHIRPathTypeError: If the operands cannot be added, such as a date and an integer.
         """
         ALLOWED_TYPES = (
             System.Long,
@@ -183,6 +208,7 @@ class Addition(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        _check_additive_operands(self.operator, left, right)
         if _out_of_decimal_range(left, right):
             return FHIRPathCollection()
         # Perform addition based on the types of the operands
@@ -231,6 +257,7 @@ class Subtraction(FHIRPathMathOperator):
 
         Raises:
             FHIRPathRuntimeError: If either expression evaluates to a non-singleton collection.
+            FHIRPathTypeError: If the operands cannot be subtracted, such as a date and an integer.
         """
         ALLOWED_TYPES = (
             System.Long,
@@ -248,6 +275,7 @@ class Subtraction(FHIRPathMathOperator):
             return FHIRPathCollection()
         left = self.validate_parameter(left, ALLOWED_TYPES).to_python()
         right = self.validate_parameter(right, ALLOWED_TYPES).to_python()
+        _check_additive_operands(self.operator, left, right)
         if _out_of_decimal_range(left, right):
             return FHIRPathCollection()
         # Perform subtraction based on the types of the operands

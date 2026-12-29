@@ -402,6 +402,33 @@ def test_subtraction__strings_raise_type_error():
 
 @pytest.mark.parametrize("operator", [Addition, Subtraction])
 @pytest.mark.parametrize(
+    "left, right",
+    [
+        (Date("@1974-12-25"), 7),
+        (DateTime("@1974-12-25T10:00"), PythonDecimal("7.5")),
+        (Time("@T10:00"), 7),
+        (7, Date("@1974-12-25")),
+        (Date("@1974-12-25"), Date("@1974-12-25")),
+    ],
+)
+def test_additive_operator_evaluate__date_time_without_quantity_raises_type_error(
+    operator, left, right
+):
+    with pytest.raises(FHIRPathTypeError):
+        operator(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env)
+
+
+@pytest.mark.parametrize(
+    "left, right",
+    [("a", 1), (1, "a"), ("a", Date("@1974-12-25")), (Date("@1974-12-25"), "a")],
+)
+def test_addition_evaluate__string_and_non_string_raise_type_error(left, right):
+    with pytest.raises(FHIRPathTypeError):
+        Addition(Literal(left), Literal(right)).evaluate(FHIRPathCollection(), env)
+
+
+@pytest.mark.parametrize("operator", [Addition, Subtraction])
+@pytest.mark.parametrize(
     "value", [Date("@1974-12-25"), DateTime("@1974-12-25T10:00"), Time("@T10:00")]
 )
 def test_date_time_arithmetic__quantity_without_time_unit_raises(operator, value):
