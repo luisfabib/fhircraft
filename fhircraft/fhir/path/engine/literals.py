@@ -376,8 +376,16 @@ class Decimal(PythonDecimal, FHIRPathLiteral):
 def _wrap_decimal_operation(name: str):
     base_method = getattr(PythonDecimal, name)
 
-    def method(self, *args):
-        result = base_method(self, *(Decimal._coerce(arg) for arg in args))
+    # The operation runs on plain Python decimals. Where Python lacks the C
+    # `_decimal` extension, `decimal` is written in Python and its operations call
+    # each other on their operands (`a - b` is `a.__add__(-b, context=...)`), which
+    # must not reach the methods of this class.
+    def plain(value: Any) -> Any:
+        value = Decimal._coerce(value)
+        return PythonDecimal(value) if isinstance(value, Decimal) else value
+
+    def method(self, *args, **kwargs):
+        result = base_method(plain(self), *map(plain, args), **kwargs)
         if result is NotImplemented:
             return result
         if isinstance(result, PythonDecimal):

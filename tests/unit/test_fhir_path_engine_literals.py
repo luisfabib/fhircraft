@@ -1,6 +1,8 @@
 from datetime import timedelta, timezone, datetime, date, time
 from inspect import isabstract
 import operator
+import subprocess
+import sys
 from decimal import Decimal as PythonDecimal
 
 import pytest
@@ -811,6 +813,38 @@ def test_decimal_new__rejects_values_outside_limits(value):
 def test_decimal_new__rejects_invalid_values(value):
     with pytest.raises(FHIRPathRuntimeError):
         Decimal(value)
+
+
+def test_decimal_arithmetic__supports_pure_python_decimal_module():
+    # Python builds without the C `_decimal` extension fall back to `_pydecimal`
+    code = """
+import sys
+sys.modules["_decimal"] = None
+import decimal, operator
+from fhircraft.fhir.path.engine.literals import Decimal
+
+assert decimal.Decimal.__module__ == "decimal" and "_pydecimal" in sys.modules
+left, right = "-5.5", "1.2"
+for name in ("add", "sub", "mul", "truediv", "floordiv", "mod"):
+    operation = getattr(operator, name)
+    expected = operation(decimal.Decimal(left), decimal.Decimal(right))
+    for result in (
+        operation(Decimal(left), Decimal(right)),
+        operation(Decimal(left), decimal.Decimal(right)),
+        operation(decimal.Decimal(left), Decimal(right)),
+    ):
+        assert type(result) is Decimal and result == expected, (name, result)
+for operation in (operator.neg, operator.pos, abs):
+    result = operation(Decimal(left))
+    assert type(result) is Decimal and result == operation(decimal.Decimal(left))
+assert Decimal("1.5") ** 2 == Decimal("2.25")
+assert 2 ** Decimal("3") == Decimal("8")
+assert divmod(Decimal("5.5"), Decimal("2")) == (Decimal("2"), Decimal("1.5"))
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True
+    )
+    assert completed.returncode == 0, completed.stderr
 
 
 def test_decimal_mul__rejects_overflow_beyond_range():
