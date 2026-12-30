@@ -9,7 +9,7 @@ repo_url = "https://github.com/luisfabib/fhircraft"
 repo_name = "luisfabib/fhircraft"
 
 copyright = """
-Copyright &copy; 2024 - 2026 Luis Fábregas-Ibáñez and contributors
+Copyright &copy; 2024 - present: Luis Fábregas-Ibáñez and contributors
 """
 
 # Implicit navigation
